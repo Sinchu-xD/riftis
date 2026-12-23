@@ -1,11 +1,11 @@
 """Runs inside the sandbox. Loads the agent and passes its tool calls to Riftis through a pipe."""
 import functools
-import importlib.util
 import json
 import os
 import sys
 import threading
 import traceback
+import types
 
 
 class Tools(dict):
@@ -39,10 +39,11 @@ def main(function):
 
     start = json.loads(replies.readline())
     try:
-        spec = importlib.util.spec_from_file_location("agent", "agent.py")
-        agent = importlib.util.module_from_spec(spec)
-        sys.modules["agent"] = agent
-        spec.loader.exec_module(agent)
+        # Not a normal import, because that needs the full path, which the Windows sandbox refuses.
+        agent = sys.modules["agent"] = types.ModuleType("agent")
+        agent.__file__ = "agent.py"
+        with open("agent.py", "rb") as file:
+            exec(compile(file.read(), "agent.py", "exec"), vars(agent))
         getattr(agent, function)(start["task"], Tools(start["tools"], call))
     except Exception:
         traceback.print_exc()

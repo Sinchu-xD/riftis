@@ -1,7 +1,9 @@
 """Start one Python process that Windows itself keeps away from the network, your files and your settings.
 
-Four Windows features work together, and none needs administrator rights:
+Five Windows features work together, and none needs administrator rights:
 - an AppContainer with no capabilities blocks the network and personal files;
+- removing the last privilege blocks every new socket. The AppContainer alone is not enough: Windows checks only the
+  first UDP message between two ports, so an agent could reuse the port of a program that was allowed;
 - a restricted token also blocks the user's registry, where saved environment variables may hold keys;
 - a mitigation policy blocks the screen and every other window call;
 - a job object limits memory, forbids child processes and kills the worker if Riftis stops.
@@ -14,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import zipfile
 from ctypes import wintypes
 from pathlib import Path
 
@@ -24,7 +27,43 @@ import msvcrt
 MEMORY_LIMIT = 512 * 1024 * 1024
 RUNS = Path(__file__).resolve().parent.parent / "runs"
 USERS, APP_PACKAGES = "S-1-5-32-545", "S-1-15-2-1"
-NOT_COPIED = ("test", "site-packages", "idlelib", "tkinter", "turtledemo", "ensurepip", "__pycache__")
+NOT_COPIED = ("test", "site-packages", "idlelib", "tkinter", "turtledemo", "ensurepip", "__pycache__", "_test*", "_ctypes_test*")
+
+# Runs before the agent exists. Without its last privilege the process cannot open a file by its full path, so this
+# keeps Python's own library in memory. It must not leave a socket open, because an open one would keep working.
+BOOT = r"""
+import importlib, importlib.abc, importlib.util, io, os, sys, zipfile
+import tokenize  # the library below needs it to read any module, itself included
+class Library(importlib.abc.ExecutionLoader, importlib.abc.MetaPathFinder):
+    def __init__(self, archive):
+        self.archive = zipfile.ZipFile(io.BytesIO(archive))
+        self.names = set(self.archive.namelist())
+    def find(self, name):
+        path = name.replace(".", "/")
+        return next((p for p in (path + "/__init__.py", path + ".py") if p in self.names), None)
+    def find_spec(self, name, path=None, target=None):
+        return importlib.util.spec_from_loader(name, self) if self.find(name) else None
+    def is_package(self, name):
+        return self.find(name).endswith("/__init__.py")
+    def get_filename(self, name):
+        return os.path.join(sys.prefix, "Lib", *self.find(name).split("/"))
+    def get_source(self, name):
+        return importlib.util.decode_source(self.archive.read(self.find(name)))
+for file in os.listdir(os.path.join(sys.prefix, "DLLs")):
+    if file.endswith(".pyd") and file != "_asyncio.pyd":  # slow to load, and asyncio cannot run without sockets
+        try:
+            importlib.import_module(file.split(".")[0])
+        except ImportError:  # a few need the screen, which is blocked
+            pass
+with open(os.path.join(sys.prefix, "library.zip"), "rb") as file:
+    sys.meta_path[2:] = [Library(file.read())]  # after the built-in and frozen modules
+sys.argv = sys.argv[1:]
+with open(sys.argv[0], "rb") as file:
+    program = compile(file.read(), sys.argv[0], "exec")
+os.write(1, b"R")
+if os.read(0, 1) == b"G":  # the privilege is gone
+    exec(program, {"__name__": "__main__"})
+"""
 
 DWORD, HANDLE, PTR, SIZE = wintypes.DWORD, wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t
 
@@ -85,6 +124,7 @@ _free_attributes.argtypes, _free_attributes.restype = (PTR,), None
 _open_token = _function("advapi32", "OpenProcessToken", HANDLE, DWORD, PTR)
 _token_info = _function("advapi32", "GetTokenInformation", HANDLE, ctypes.c_int, PTR, DWORD, PTR)
 _set_token_info = _function("advapi32", "SetTokenInformation", HANDLE, ctypes.c_int, PTR, DWORD)
+_adjust_privileges = _function("advapi32", "AdjustTokenPrivileges", HANDLE, wintypes.BOOL, PTR, DWORD, PTR, PTR)
 _restrict_token = _function("advapi32", "CreateRestrictedToken", HANDLE, DWORD, DWORD, PTR, DWORD, PTR, DWORD, PTR, PTR)
 _sid_to_text = _function("advapi32", "ConvertSidToStringSidW", PTR, PTR)
 _text_to_sid = _function("advapi32", "ConvertStringSidToSidW", wintypes.LPCWSTR, PTR)
@@ -102,6 +142,10 @@ _delete_profile = ctypes.WinDLL("userenv").DeleteAppContainerProfile
 _delete_profile.argtypes, _delete_profile.restype = (wintypes.LPCWSTR,), ctypes.HRESULT
 
 
+class OnePrivilege(ctypes.Structure):
+    _fields_ = [("count", DWORD), ("low", DWORD), ("high", wintypes.LONG), ("attributes", DWORD)]
+
+
 class Worker:
     """A running sandboxed process and the three pipes that connect it to Riftis."""
 
@@ -114,7 +158,7 @@ class Worker:
 
 @contextlib.contextmanager
 def start(arguments, folder, seconds=None):
-    """Run Python with these arguments in `folder`, which the process can read but not change.
+    """Run a Python file from `folder` with these arguments. The process can read the files there but not change them.
 
     `seconds` is not needed here: Windows ends the process together with Riftis.
     """
@@ -149,7 +193,7 @@ def start(arguments, folder, seconds=None):
                                 stderr=handles[2], attributes=ctypes.addressof(attributes))
         # The process gets these variables only. Windows insists on LOCALAPPDATA for an AppContainer.
         environment = ctypes.create_unicode_buffer(f"LOCALAPPDATA={folder}\0SYSTEMROOT={os.environ['SYSTEMROOT']}\0")
-        command = subprocess.list2cmdline([str(python), "-I", "-B", "-X", "utf8", *arguments])
+        command = subprocess.list2cmdline([str(python), "-I", "-B", "-X", "utf8", "-c", BOOT, *arguments])
         flags = 0x80000 | 0x400 | 0x08000000  # extended startup, Unicode environment, no console window
         process = ProcessInformation()
         _create_process(token, str(python), ctypes.create_unicode_buffer(command), None, None, True, flags,
@@ -161,6 +205,10 @@ def start(arguments, folder, seconds=None):
         worker = Worker(job, *ours)
         cleanup.callback(_wait, process.process, 10_000)  # its files stay locked until it is gone
         cleanup.callback(worker.kill)
+        if worker.stdout.read(1) != b"R":
+            raise OSError(f"the sandbox did not start: {worker.stderr.read().decode(errors='replace')}")
+        _remove_last_privilege(process.process)
+        worker.stdin.write(b"G")
         yield worker
 
 
@@ -180,7 +228,7 @@ def _forget_dead_runs():
 
 def _runtime():
     """A private copy of Python that a sandbox may read, so the installed one keeps its permissions."""
-    target = RUNS / f"python-{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    target = RUNS / f"sandbox-python-{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     if target.exists():
         return target
     RUNS.mkdir(exist_ok=True)
@@ -194,6 +242,9 @@ def _runtime():
                 shutil.copy(file, copy)
         for name in ("DLLs", "Lib"):
             shutil.copytree(source / name, copy / name, ignore=shutil.ignore_patterns(*NOT_COPIED))
+        with zipfile.ZipFile(copy / "library.zip", "w", zipfile.ZIP_DEFLATED) as library:
+            for file in (copy / "Lib").rglob("*.py"):
+                library.write(file, file.relative_to(copy / "Lib"))
         try:
             copy.rename(target)  # one step, so nobody can see a half-finished copy
         except OSError:
@@ -245,6 +296,18 @@ def _reduced_token(cleanup, container):
     _get_dacl(descriptor, ctypes.byref(present), ctypes.byref(dacl), ctypes.byref(defaulted))
     _set_token_info(reduced, 6, ctypes.byref(dacl), ctypes.sizeof(dacl))
     return reduced, _text(logon)
+
+
+def _remove_last_privilege(process):
+    """Take "bypass traverse checking" away for good. Every full path, and every network device, then needs permission."""
+    token = HANDLE()
+    _open_token(process, 0x28, ctypes.byref(token))  # adjust privileges, query
+    try:
+        _adjust_privileges(token, False, ctypes.byref(OnePrivilege(1, 23, 0, 4)), 0, None, None)  # 4 = remove
+        if ctypes.get_last_error():  # it reports success even if it removed nothing
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        _close(token)
 
 
 def _limited_job(cleanup):

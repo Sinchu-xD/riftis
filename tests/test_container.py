@@ -221,6 +221,10 @@ def agent(task, tools):
         self.assertEqual(log.split(), ["none", "0"])  # no log on disk, and no folder of this computer
 
 
+class Network(Contained, shared.Network):
+    pass
+
+
 class BrokenAgents(Contained, shared.BrokenAgents):
     def test_too_much_memory(self):
         self.check("[b'x' * 10**8 for _ in range(4)]\n 1 / 0", "agent_crashed")  # 400 MB is allowed

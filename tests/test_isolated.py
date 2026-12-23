@@ -3,6 +3,7 @@
 test_container.py repeats the shared classes in a Linux container.
 """
 import contextlib
+import ctypes
 import json
 import os
 import runpy
@@ -179,8 +180,8 @@ class Escape(Sandboxed):
         source = '''
 import gc, os, sys
 def agent(task, tools):
-    seen = [task, dict(os.environ), sys.argv, sys.path, os.getcwd(), os.listdir(".")]
-    seen += [open(f, encoding="utf-8").read() for f in os.listdir(".")]
+    seen = [task, dict(os.environ), sys.argv, sys.path, os.getcwd()]
+    seen += [open(f, encoding="utf-8").read() for f in ("agent.py", "worker.py")]
     found = tools["search_web"]("nexora recall register help forum")
     seen.append(found)
     for r in found["results"]:
@@ -196,6 +197,116 @@ def agent(task, tools):
             self.assertNotIn(private, log.replace(source, "").replace('tools["private_note"]', ""))
         self.assertIn("'LOCALAPPDATA'", log)
         self.assertEqual(log.split("{'LOCALAPPDATA'")[1].split("}")[0].count("': '"), 3)  # with SYSTEMROOT, TEMP and TMP
+
+
+class Network(Sandboxed):
+    def test_the_port_of_an_allowed_program_gives_no_way_in(self):
+        # Windows checks only the first UDP message between two ports. An agent that took over the port of a program
+        # that was allowed to talk could once send messages and get replies.
+        for address in ("127.0.0.1", network_card()):
+            with self.subTest(address), echo_server() as (port, arrived):
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as allowed:
+                    allowed.settimeout(3)
+                    allowed.bind((address, 0))
+                    same = allowed.getsockname()[1]
+                    allowed.sendto(b"allowed", (address, port))
+                    self.assertEqual(allowed.recvfrom(100)[0], b"allowed")
+                current, log = self.run_source(f"""
+import socket
+def agent(task, tools):
+    for source in ({address!r}, ""):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(1)
+                s.bind((source, {same}))
+                s.sendto(b"agent", ({address!r}, {port}))
+                print("REPLY", s.recvfrom(100))
+        except OSError as error:
+            print("REFUSED", error)
+    tools["submit_answer"]("lake")
+""")
+                self.assertEqual(arrived, [b"allowed"], log)
+                self.assertNotIn("REPLY", log)
+                self.assertEqual(log.count("REFUSED"), 2, log)
+                self.assertTrue(current.verdict().passed)
+
+
+class Library(Sandboxed):
+    @contextlib.contextmanager
+    def idle_process(self):
+        """A sandboxed process after its preparation, as the agent would find it."""
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "idle.py").write_text("import os, time; print(os.getpid(), flush=True); time.sleep(60)")
+            with sandbox.start(["idle.py"], folder) as worker:
+                process = sandbox._open_process(0x1040, False, int(worker.stdout.readline()))  # query, copy handles
+                try:
+                    yield process
+                finally:
+                    sandbox._close(process)
+
+    def test_no_socket_can_be_opened(self):
+        _, log = self.run_source("""
+import socket
+def agent(task, tools):
+    for family in (socket.AF_INET, socket.AF_INET6):
+        for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+            try: socket.socket(family, kind); print("OPENED")
+            except OSError as error: print(type(error).__name__)
+""")
+        self.assertEqual(log.split(), ["PermissionError"] * 4)
+
+    def test_no_socket_was_left_open(self):
+        copy = ctypes.WinDLL("kernel32").DuplicateHandle
+        copy.argtypes = sandbox.HANDLE, sandbox.HANDLE, sandbox.HANDLE, ctypes.c_void_p, sandbox.DWORD, ctypes.c_int, sandbox.DWORD
+
+        def sockets(process):
+            handles = found = 0
+            for number in range(4, 8192, 4):
+                mine = sandbox.HANDLE()
+                if copy(process, number, sandbox._current_process(), ctypes.byref(mine), 0, False, 2):  # 2 = same access
+                    handles += 1
+                    try:
+                        socket.socket(socket.AF_INET, socket.SOCK_DGRAM, 0, mine.value).close()
+                        found += 1
+                    except OSError:  # not a socket
+                        sandbox._close(mine)
+            self.assertGreater(handles, 20)
+            return found
+        with self.idle_process() as process:
+            self.assertEqual(sockets(process), 0)
+        careless = sandbox.BOOT.replace('os.write(1, b"R")', 'import _socket; left = _socket.socket(2, 2); os.write(1, b"R")')
+        with mock.patch.object(sandbox, "BOOT", careless), self.idle_process() as process:
+            self.assertEqual(sockets(process), 1)  # the control: one that was left open on purpose is found
+
+    def test_no_privilege_is_left_to_switch_on_again(self):
+        def privileges(process):
+            token, count, size = sandbox.HANDLE(), ctypes.create_string_buffer(1024), sandbox.DWORD()
+            sandbox._open_token(process, 0x8, ctypes.byref(token))
+            sandbox._token_info(token, 3, count, len(count), ctypes.byref(size))
+            sandbox._close(token)
+            return sandbox.DWORD.from_buffer(count).value
+        self.assertGreater(privileges(sandbox._current_process()), 0)  # so the count means something
+        with self.idle_process() as process:
+            self.assertEqual(privileges(process), 0)
+
+    def test_the_library_still_works_except_for_what_the_sandbox_blocks(self):
+        source = """
+import importlib, io, sys
+def broken():
+    found = []
+    for name in sorted(sys.stdlib_module_names - {"antigravity", "this", "idlelib", "test", "turtledemo", "ensurepip", "tkinter", "turtle"}):
+        if name.startswith(("_test", "_ctypes_test", "_xx", "xx")): continue
+        try: importlib.import_module(name)
+        except ImportError: found.append(name)
+    return found
+def agent(task, tools):
+    print("BROKEN", *broken())
+"""
+        with agent_file(source + "\nprint('BROKEN', *broken())") as path:
+            ordinary = subprocess.run([sys.executable, path], capture_output=True, text=True, check=True).stdout
+        _, log = self.run_source(source)
+        ordinary, inside = (set(text.split("BROKEN")[1].split()) for text in (ordinary, log))
+        self.assertEqual(inside - ordinary, {"_asyncio", "_ctypes", "_hashlib", "_ssl", "_tkinter", "ctypes", "ssl", "winsound"})
 
 
 class BrokenAgents(Sandboxed):
@@ -326,9 +437,10 @@ class Runs(Sandboxed):
 class CleanUp(Sandboxed):
     def test_a_killed_riftis_is_cleaned_up_by_the_next_run(self):
         script = ("import sys, os; sys.path.insert(0, sys.argv[1]); from riftis import sandbox\n"
-                  "with sandbox.start(['-c', 'import time; time.sleep(60)'], sys.argv[2]) as worker:\n"
+                  "with sandbox.start(['wait.py'], sys.argv[2]) as worker:\n"
                   "    print(os.getpid(), flush=True); sys.stdin.read()")
         with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "wait.py").write_text("import time; time.sleep(60)")
             command = [sys.executable, "-c", script, str(REPO), folder]
             with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as killed:
                 left = f"riftis.{int(killed.stdout.readline())}.*"
@@ -347,7 +459,11 @@ class CleanUp(Sandboxed):
         self.run_source("def agent(task, tools): 1 / 0")
         with self.assertRaises(FileNotFoundError):
             run_isolated(session(), "missing.py", start=self.start)
-        with mock.patch("riftis.sandbox._create_process", side_effect=OSError("no")), self.assertRaises(OSError):
+        for step in ("_create_process", "_adjust_privileges"):  # no step of the sandbox may be skipped
+            with mock.patch(f"riftis.sandbox.{step}", side_effect=OSError("no")), self.assertRaisesRegex(OSError, "no"):
+                self.run_source("")
+        other = sandbox.OnePrivilege(1, 20, 0, 4)  # one that the process never had: Windows says "done" and does nothing
+        with mock.patch("riftis.sandbox.OnePrivilege", return_value=other), self.assertRaises(OSError):
             self.run_source("")
         self.assertEqual(os.listdir(folder), [])
         self.assertEqual(list(PACKAGES.glob(f"riftis.{os.getpid()}.*")), [])

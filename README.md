@@ -97,7 +97,9 @@ If your agent needs Python packages, list them in a file and add `--packages req
 
 Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads.
 
-The first run in the Windows sandbox makes a 41 MB copy of Python in `runs/`, which you can delete at any time.
+Windows checks only the first UDP message between two ports, so an ordinary Windows sandbox lets a program reach this computer through a port that an allowed program has just used. Riftis closes this by taking away the right to open any network connection before the agent loads.
+
+The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, which you can delete at any time.
 
 ## Layout
 
@@ -118,7 +120,7 @@ The first run in the Windows sandbox makes a 41 MB copy of Python in `runs/`, wh
 
 - Neither sandbox has a known way out, but no outside expert has reviewed them, so do not use them for malware.
 - The container was tested only with Docker Desktop on Windows with an Intel processor. The Windows sandbox works only on Windows.
-- An agent is one file. In the Windows sandbox it can import only Python's standard library, without `ssl` and `ctypes`.
+- An agent is one file. In the Windows sandbox it can import only Python's standard library, without `ssl` and `ctypes`, and `asyncio.run`, pipes and folder listings do not work.
 - Packages are downloaded from pypi.org and are as trustworthy as their authors. They run only inside the container, next to the agent.
 - If Riftis itself is killed during a run, the container ends by itself within about a minute. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.

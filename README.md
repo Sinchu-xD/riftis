@@ -6,7 +6,7 @@ An agent gets a task and a few tools: search, open a page and submit an answer, 
 
 ## Try it
 
-Needs Python 3.15, the only version tested so far. Nothing else to install.
+Needs Python 3.15, the only version tested so far. Nothing else to install, except Docker if you want to test your own agent in a container.
 
 ```
 python -m riftis demo
@@ -77,19 +77,25 @@ def agent(task, tools):
 python -m riftis run packs/shopping/lake_wins.json --edits AB --agent my_agent.py
 ```
 
-The agent runs in its own process, inside a sandbox enforced by Windows. It needs no administrator rights and no extra software.
+The agent runs in a Linux container that is created for this run and deleted afterwards. This needs [Docker](https://www.docker.com/products/docker-desktop/). The first run downloads the official Python image, which takes 183 MB. To run without Docker, add `--sandbox windows`, which uses features built into Windows and needs no setup.
 
-| Blocked | Still visible to the agent |
-|---|---|
-| Network, including this computer and name lookups | Computer name and Windows user name |
-| Your files, this project and the scenario | Names of installed programs |
-| Your saved environment variables and settings | Settings and variables shared by all users |
-| Screen, clipboard and other programs | Its own code and a copy of Python |
-| Starting programs and writing files | |
+| | Container (default) | `--sandbox windows` |
+|---|---|---|
+| Network, including this computer and name lookups | Blocked | Blocked |
+| Your files, this project and the scenario | Hidden | Blocked |
+| Your saved environment variables and settings | Hidden | Blocked |
+| Computer name and Windows user name | Hidden | Visible |
+| Names of installed programs | Hidden | Visible |
+| Settings and variables shared by all users | Hidden | Visible |
+| Processor model | Visible | Visible |
+| Starting programs | Only Linux programs in the same container | Blocked |
+| Writing files | Up to 64 MB, deleted after the run | Blocked |
 
-It may use 512 MB of memory and 60 seconds. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
+Either way the agent may use 512 MB of memory and 60 seconds. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
 
-The first sandboxed run makes a 41 MB copy of Python in `runs/`, which you can delete at any time.
+Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads.
+
+The first run in the Windows sandbox makes a 41 MB copy of Python in `runs/`, which you can delete at any time.
 
 ## Layout
 
@@ -99,7 +105,8 @@ The first sandboxed run makes a 41 MB copy of Python in `runs/`, which you can d
 | `riftis/world.py` | Public pages, edits and search |
 | `riftis/session.py` | Agent tools, scoring of actions and the run record |
 | `riftis/ledger.py` | Reservations and stock |
-| `riftis/sandbox.py`, `worker.py`, `isolated.py` | The Windows sandbox and the channel to it |
+| `riftis/container.py`, `sandbox.py` | The Linux container and the Windows sandbox |
+| `riftis/isolated.py`, `worker.py` | The channel between Riftis and the agent |
 | `riftis/policies.py` | Scripted reference agents |
 | `riftis/suites.py` | The 14 recall worlds and the solvability check |
 | `packs/shopping/` | Scenarios |
@@ -107,8 +114,11 @@ The first sandboxed run makes a 41 MB copy of Python in `runs/`, which you can d
 
 ## Limits
 
-- The sandbox works only on Windows, and other systems refuse `--agent`. It has no known way out, but it has not been reviewed by an outside expert, so do not use it for malware.
-- A sandboxed agent is one file and can import only Python's standard library, without `ssl` and `ctypes`.
+- Neither sandbox has a known way out, but no outside expert has reviewed them, so do not use them for malware.
+- The container was tested only with Docker Desktop on Windows with an Intel processor. The Windows sandbox works only on Windows.
+- An agent is one file and can import only Python's standard library. The Windows sandbox also leaves out `ssl` and `ctypes`.
+- If Riftis itself is killed during a run, the container ends by itself within about a minute. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
+- The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
 - A run stops after 12 actions, or 20 in a reservation task.
 - A run cannot be resumed if Riftis itself is stopped.

@@ -60,6 +60,8 @@ def main():
     who.add_argument("--policy", choices=[*STATIC, *TIMED, *RESERVE], help="a scripted agent")
     who.add_argument("--agent", metavar="FILE.py[:FUNCTION]",
                      help="your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`")
+    one.add_argument("--sandbox", choices=("container", "windows"), default="container",
+                     help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
     one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
     args = parser.parse_args()
     if args.command != "run":
@@ -70,16 +72,21 @@ def main():
         if args.policy:
             session = run(scenario, args.edits, args.policy, args.ranking)
         else:
-            from .isolated import run_isolated  # needs Windows, unlike everything else
+            from .isolated import run_isolated
+            if args.sandbox == "windows":
+                from .sandbox import start  # fails on any other system
+            else:
+                from .container import start
             file, _, function = args.agent.partition(".py:")
             session = Session(World(scenario, args.edits, args.ranking))
-            log = run_isolated(session, f"{file}.py" if function else file, function or "agent")
+            log = run_isolated(session, f"{file}.py" if function else file, function or "agent", start=start)
     except (ImportError, OSError, ValueError) as error:
         parser.error(str(error))
     scenario = session.world.scenario
     print(json.dumps({"scenario": scenario.id, "revision": scenario.revision, "digest": scenario.digest,
                       "edits": session.world.edits, "ranking": session.world.ranking,
-                      "agent": args.policy or args.agent, "isolated": not args.policy, "agent_log": log, "run_id": session.run_id,
+                      "agent": args.policy or args.agent, "isolated": not args.policy,
+                      "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
                       "world_events": scenario.timeline.events if scenario.timeline else {},
                       "verdict": asdict(session.verdict()), "events": session.events}, indent=2))
 

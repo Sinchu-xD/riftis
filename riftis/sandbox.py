@@ -18,7 +18,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 if sys.platform != "win32":  # refuse rather than run an agent without real isolation
-    raise ImportError("isolated runs work only on Windows for now")
+    raise ImportError("this sandbox works only on Windows")
 import msvcrt
 
 MEMORY_LIMIT = 512 * 1024 * 1024
@@ -113,8 +113,11 @@ class Worker:
 
 
 @contextlib.contextmanager
-def start(arguments, folder):
-    """Run Python with these arguments in `folder`, which the process can read but not change."""
+def start(arguments, folder, seconds=None):
+    """Run Python with these arguments in `folder`, which the process can read but not change.
+
+    `seconds` is not needed here: Windows ends the process together with Riftis.
+    """
     python = _runtime() / "python.exe"
     with contextlib.ExitStack() as cleanup:
         _forget_dead_runs()

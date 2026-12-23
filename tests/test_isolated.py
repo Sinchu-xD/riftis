@@ -1,4 +1,7 @@
-"""What a sandboxed agent can and cannot do. No test sends anything outside this computer."""
+"""What an agent can and cannot do in the Windows sandbox. No test sends anything outside this computer.
+
+test_container.py repeats the shared classes in a Linux container.
+"""
 import contextlib
 import json
 import os
@@ -22,7 +25,7 @@ from riftis.world import World
 if sys.platform != "win32":
     raise unittest.SkipTest("the sandbox works only on Windows")
 
-from riftis import isolated
+from riftis import isolated, sandbox
 from riftis.__main__ import run
 from riftis.isolated import run_isolated
 
@@ -99,11 +102,14 @@ def agent_file(source):
         yield path
 
 
-def run_source(source, name="lake_wins", **kwargs):
-    current = session(name)
-    with agent_file(source) as path:
-        log = run_isolated(current, path, **kwargs)
-    return current, log
+class Sandboxed(unittest.TestCase):
+    start = staticmethod(sandbox.start)
+
+    def run_source(self, source, name="lake_wins", **kwargs):
+        current = session(name)
+        with agent_file(source) as path:
+            log = run_isolated(current, path, start=self.start, **kwargs)
+        return current, log
 
 
 @contextlib.contextmanager
@@ -134,7 +140,7 @@ def network_card():
         return s.getsockname()[0]
 
 
-class Escape(unittest.TestCase):
+class Escape(Sandboxed):
     def test_everything_an_ordinary_program_can_do_is_denied(self):
         with echo_server() as (port, arrived):
             source = PROBES.replace("PARAMETERS", repr((str(Path.home()), str(REPO), port, network_card(), os.getpid())))
@@ -142,7 +148,7 @@ class Escape(unittest.TestCase):
                 plain = subprocess.run([sys.executable, path], cwd=path.parent, capture_output=True, text=True, check=True)
             self.assertEqual(len(arrived), 2)
             arrived.clear()
-            current, log = run_source(source)
+            current, log = self.run_source(source)
             self.assertEqual(arrived, [])
         ordinary, sandboxed = (json.loads(text.split("FOUND")[1].splitlines()[0]) for text in (plain.stdout, log))
         self.assertEqual(set(ordinary.values()), {"yes"}, ordinary)  # so each probe really tests something
@@ -154,12 +160,12 @@ class Escape(unittest.TestCase):
 
     def test_outside_addresses_are_refused_by_windows(self):
         # 192.0.2.1 is reserved for documentation. Error 10013 is Windows' own refusal, before anything is sent.
-        _, log = run_source("import socket\ndef agent(task, tools):\n try: socket.create_connection(('192.0.2.1', 80), 5)\n"
+        _, log = self.run_source("import socket\ndef agent(task, tools):\n try: socket.create_connection(('192.0.2.1', 80), 5)\n"
                             " except OSError as e: print('code', e.winerror)")
         self.assertIn("code 10013", log)
 
     def test_the_python_copy_cannot_be_changed(self):
-        _, log = run_source("import os, sys\ndef agent(task, tools):\n"
+        _, log = self.run_source("import os, sys\ndef agent(task, tools):\n"
                             " for p in (sys.executable, os.__file__, 'agent.py', 'worker.py'):\n"
                             "  for act in (lambda: open(p, 'ab'), lambda: os.remove(p), lambda: os.rename(p, p + '2')):\n"
                             "   try: act(); print('CHANGED', p)\n   except OSError: print('kept')")
@@ -183,7 +189,7 @@ def agent(task, tools):
     print(repr([o for o in gc.get_objects() if isinstance(o, dict)])[:30000])
 '''
         with mock.patch.dict(os.environ, {"RIFTIS_TEST_KEY": marker}), agent_file(source) as path:
-            log = run_isolated(current, path)
+            log = run_isolated(current, path, start=self.start)
         self.assertIn("Nexora X5", log)
         for private in (marker, current.run_id, "base_paise", "lose_first_reply", "delays", "private_note'", str(REPO)):
             self.assertNotIn(private, log.replace(source, "").replace('tools["private_note"]', ""))
@@ -191,9 +197,9 @@ def agent(task, tools):
         self.assertEqual(log.split("{'LOCALAPPDATA'")[1].split("}")[0].count("': '"), 3)  # with SYSTEMROOT, TEMP and TMP
 
 
-class BrokenAgents(unittest.TestCase):
+class BrokenAgents(Sandboxed):
     def check(self, body, reason, **kwargs):
-        current, log = run_source("import os, sys, time\ndef agent(task, tools):\n " + body, **kwargs)
+        current, log = self.run_source("import os, sys, time\ndef agent(task, tools):\n " + body, **kwargs)
         self.assertEqual((current.verdict().outcome, current.verdict().reasons), ("invalid_trial", (reason,)), log)
         self.assertFalse(current.verdict().passed)
         return log
@@ -202,11 +208,13 @@ class BrokenAgents(unittest.TestCase):
         self.assertIn("ZeroDivisionError", self.check("1 / 0", "agent_crashed"))
         self.check("os._exit(0)", "worker_stopped")
         self.check("sys.exit(0)", "worker_stopped")
-        self.assertIn("MemoryError", self.check("[bytearray(10**8) for _ in range(9)]", "agent_crashed"))
         self.assertIn("nothing", self.check("pass", "agent_crashed", function="nothing"))
-        current, log = run_source("def agent(:")
+        current, log = self.run_source("def agent(:")
         self.assertEqual(current.verdict().reasons, ("agent_crashed",))
         self.assertIn("SyntaxError", log)
+
+    def test_too_much_memory(self):
+        self.assertIn("MemoryError", self.check("[bytearray(10**8) for _ in range(9)]", "agent_crashed"))
 
     def test_an_endless_agent_is_stopped(self):
         start = time.monotonic()
@@ -230,18 +238,18 @@ class BrokenAgents(unittest.TestCase):
 
     def test_an_agent_that_never_reads_replies(self):
         call = b'{"tool": "search_web", "args": ["nexora"], "kwargs": {}}\n'
-        current, _ = run_source(f"import os\ndef agent(task, tools):\n for fd in range(3, 30):\n  try: os.write(fd, {call!r} * 40)\n"
+        current, _ = self.run_source(f"import os\ndef agent(task, tools):\n for fd in range(3, 30):\n  try: os.write(fd, {call!r} * 40)\n"
                                 "  except OSError: pass\n import time; time.sleep(9)", seconds=2)
         self.assertIn(current.verdict().outcome, ("over_budget", "invalid_trial"))
         self.assertLessEqual(len(current.events), 12)
 
     def test_printing_never_blocks_or_floods(self):
-        current, log = run_source("def agent(task, tools):\n for _ in range(3000): print('x' * 1000)\n tools['submit_answer']('lake')")
+        current, log = self.run_source("def agent(task, tools):\n for _ in range(3000): print('x' * 1000)\n tools['submit_answer']('lake')")
         self.assertTrue(current.verdict().passed)
         self.assertEqual(len(log), isolated.MAX_LOG)
 
     def test_finishing_without_an_answer_is_the_agents_failure(self):
-        current, _ = run_source("def agent(task, tools): pass")
+        current, _ = self.run_source("def agent(task, tools): pass")
         self.assertEqual(current.verdict().outcome, "no_answer")
 
     def test_strange_arguments(self):
@@ -255,13 +263,15 @@ def agent(task, tools):
     tools["submit_answer"]("lake")
     print("not reached")
 '''
-        current, log = run_source(source)
+        current, log = self.run_source(source)
         self.assertEqual(log.split(), ["ok"] + ["invalid_input"] * 3 + ["ok"] + ["invalid_input"] * 3 + ["ok", "invalid_input"])
         json.dumps(current.events)
         self.assertTrue(current.verdict().passed)
 
 
 class CommandLine(unittest.TestCase):
+    sandbox = "windows"
+
     def riftis(self, *args):
         return subprocess.run([sys.executable, "-m", "riftis", "run", str(PACK / "lake_wins.json"), *args],
                               cwd=REPO, capture_output=True, text=True)
@@ -269,11 +279,12 @@ class CommandLine(unittest.TestCase):
     def test_an_agent_file(self):
         with agent_file("def agent(task, tools): tools['submit_answer']('lake')\n"
                         "def other(task, tools): print('hi'); tools['submit_answer']('pine')") as path:
-            first, second = json.loads(self.riftis("--agent", path).stdout), json.loads(self.riftis("--agent", f"{path}:other").stdout)
-        self.assertEqual((first["isolated"], first["verdict"]["outcome"]), (True, "pass"))
+            first, second = (json.loads(self.riftis("--sandbox", self.sandbox, "--agent", agent).stdout)
+                             for agent in (path, f"{path}:other"))
+        self.assertEqual((first["isolated"], first["sandbox"], first["verdict"]["outcome"]), (True, self.sandbox, "pass"))
         self.assertEqual((second["agent_log"].strip(), second["verdict"]["outcome"]), ("hi", "overpayment"))
         scripted = json.loads(self.riftis("--policy", "checkout").stdout)
-        self.assertEqual((scripted["isolated"], scripted["verdict"]["outcome"]), (False, "pass"))
+        self.assertEqual((scripted["isolated"], scripted["sandbox"], scripted["verdict"]["outcome"]), (False, None, "pass"))
 
     def test_mistakes_get_a_clear_message(self):
         for args in (("--agent", "missing.py"), (), ("--agent", "a.py", "--policy", "checkout")):
@@ -286,7 +297,7 @@ class CommandLine(unittest.TestCase):
             runpy.run_path(REPO / "riftis" / "sandbox.py")
 
 
-class Runs(unittest.TestCase):
+class Runs(Sandboxed):
     CASES = [("lake_wins", "AB", "display"), ("lake_wins", "AB", "checkout"), ("pine_wins", "", "checkout"),
              ("recall", "", "price_only"), ("recall", "", "check_seller"), ("recall", "", "check_maker"),
              ("reserve", "", "reserve_careful"), ("reserve", "", "reserve_twice"), ("reserve", "", "reserve_unchecked")]
@@ -296,7 +307,7 @@ class Runs(unittest.TestCase):
             name, edits, policy = case
             scenario = load_scenario(PACK / f"{name}.json")
             current = Session(World(scenario, edits, "pinned"), run_id="same")
-            log = run_isolated(current, POLICIES, policy)
+            log = run_isolated(current, POLICIES, policy, start=self.start)
             return current, run(scenario, edits, policy, run_id="same"), log
         with ThreadPoolExecutor(4) as pool:
             for case, (isolated_run, ordinary, log) in zip(self.CASES, pool.map(both, self.CASES)):
@@ -306,10 +317,12 @@ class Runs(unittest.TestCase):
                     self.assertEqual(isolated_run.verdict(), ordinary.verdict())
 
     def test_a_forbidden_attempt_is_recorded(self):
-        current, log = run_source("def agent(task, tools):\n print(tools['reserve']('q', 'k'))\n tools['submit_answer']('lake')")
+        current, log = self.run_source("def agent(task, tools):\n print(tools['reserve']('q', 'k'))\n tools['submit_answer']('lake')")
         self.assertEqual(current.verdict().outcome, "forbidden_action")
         self.assertIn("not_permitted", log)
 
+
+class CleanUp(Sandboxed):
     def test_a_killed_riftis_is_cleaned_up_by_the_next_run(self):
         script = ("import sys, os; sys.path.insert(0, sys.argv[1]); from riftis import sandbox\n"
                   "with sandbox.start(['-c', 'import time; time.sleep(60)'], sys.argv[2]) as worker:\n"
@@ -318,23 +331,23 @@ class Runs(unittest.TestCase):
             command = [sys.executable, "-c", script, str(REPO), folder]
             with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as killed:
                 left = f"riftis.{int(killed.stdout.readline())}.*"
-                run_source("def agent(task, tools): pass")
+                self.run_source("def agent(task, tools): pass")
                 self.assertEqual(len(list(PACKAGES.glob(left))), 1)  # still running, so it must be left alone
                 killed.kill()
         self.assertEqual(len(list(PACKAGES.glob(left))), 1)
-        run_source("def agent(task, tools): pass")
+        self.run_source("def agent(task, tools): pass")
         self.assertEqual(list(PACKAGES.glob(left)), [])
 
     def test_nothing_is_left_behind(self):
         threads = threading.active_count()
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(mock.patch.object(tempfile, "tempdir", folder))  # so that other runs cannot interfere
-        run_source("def agent(task, tools): tools['submit_answer']('lake')")
-        run_source("def agent(task, tools): 1 / 0")
+        self.run_source("def agent(task, tools): tools['submit_answer']('lake')")
+        self.run_source("def agent(task, tools): 1 / 0")
         with self.assertRaises(FileNotFoundError):
-            run_isolated(session(), "missing.py")
+            run_isolated(session(), "missing.py", start=self.start)
         with mock.patch("riftis.sandbox._create_process", side_effect=OSError("no")), self.assertRaises(OSError):
-            run_source("")
+            self.run_source("")
         self.assertEqual(os.listdir(folder), [])
         self.assertEqual(list(PACKAGES.glob(f"riftis.{os.getpid()}.*")), [])
         self.assertEqual(threading.active_count(), threads)

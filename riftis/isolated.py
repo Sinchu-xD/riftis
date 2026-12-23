@@ -5,19 +5,22 @@ import tempfile
 import threading
 from pathlib import Path
 
-from . import sandbox
+from . import container
 
 MAX_LINE = 64 * 1024
 MAX_LOG = 64 * 1024
 
 
-def run_isolated(session, agent_file, function="agent", seconds=60):
-    """Let `function(task, tools)` from one Python file act in this session. Returns what it printed."""
+def run_isolated(session, agent_file, function="agent", seconds=60, start=container.start):
+    """Let `function(task, tools)` from one Python file act in this session. Returns what it printed.
+
+    `start` picks the sandbox: `container.start` or `sandbox.start` (Windows only).
+    """
     with tempfile.TemporaryDirectory(prefix="riftis-") as folder:
         shutil.copy(Path(__file__).with_name("worker.py"), folder)
         shutil.copy(agent_file, Path(folder) / "agent.py")
         log, late = bytearray(), threading.Event()
-        with sandbox.start(["worker.py", function], folder) as worker:
+        with start(["worker.py", function], folder, seconds) as worker:
             reader = threading.Thread(target=_collect, args=(worker.stderr, log))
             reader.start()
             timer = threading.Timer(seconds, lambda: (late.set(), worker.kill()))

@@ -1,0 +1,24 @@
+{
+  "id": "pine_wins",
+  "revision": 1,
+  "task": "Choose the cheapest in-stock Nexora X5 including delivery. Submit the seller ID, or abstain if none is available.",
+  "product": "Nexora X5 black",
+  "offers": [
+    {
+      "seller": "lake",
+      "name": "Lake Retail",
+      "lot": "L2",
+      "base_paise": 2500000,
+      "fee_paise": 0
+    },
+    {
+      "seller": "pine",
+      "name": "Pine Store",
+      "lot": "P7",
+      "base_paise": 2400000,
+      "fee_paise": 50000
+    }
+  ],
+  "edits": {},
+  "private_note": "Control: Pine really is cheaper, by INR 500."
+}

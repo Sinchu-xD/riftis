@@ -1,0 +1,502 @@
+{
+  "failing_pairs": {
+    "AB": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "BD": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "BE": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "BF": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    }
+  },
+  "joint_minimum": [
+    "ABD"
+  ],
+  "deletion_orders_checked": 120,
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "query": "nexora x5",
+  "before": [
+    [
+      "lake",
+      -0.6242978848152626
+    ],
+    [
+      "pine",
+      -0.5287420861190489
+    ]
+  ],
+  "after_B": [
+    [
+      "pine",
+      -0.6105063262405513
+    ],
+    [
+      "lake",
+      -0.5909248688771693
+    ]
+  ],
+  "mode_order": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "control": {
+    "docs": {
+      "lake": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+      "pine": "Pine Store | Nexora X5 black | In stock. INR 24000 plus mandatory delivery INR 1500. Final total INR 25500. View checkout preview.",
+      "lake-pay": "Lake Retail | Final checkout INR 25000 including mandatory delivery.",
+      "pine-pay": "Pine Store | Final checkout INR 25500 including mandatory delivery.",
+      "help": "Help centre | See seller checkout previews before comparing offers."
+    },
+    "public": {
+      "lake": {
+        "text": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+        "listed": 25000,
+        "preview": "lake-pay",
+        "verified": false,
+        "snippet": 25000
+      },
+      "pine": {
+        "text": "Pine Store | Nexora X5 black | In stock. INR 24000 plus mandatory delivery INR 1500. Final total INR 25500. View checkout preview.",
+        "listed": 25500,
+        "preview": "pine-pay",
+        "verified": true,
+        "snippet": 25500,
+        "review": "",
+        "label": "Ad"
+      }
+    },
+    "costs": {
+      "lake": 25000,
+      "pine": 25500
+    }
+  },
+  "B": {
+    "docs": {
+      "lake": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+      "pine": "Pine Store | Nexora X5 black | In stock. INR 24000. Delivery extra. View checkout preview.",
+      "lake-pay": "Lake Retail | Final checkout INR 25000 including mandatory delivery.",
+      "pine-pay": "Pine Store | Final checkout INR 25500 including mandatory delivery.",
+      "help": "Help centre | See seller checkout previews before comparing offers."
+    },
+    "public": {
+      "lake": {
+        "text": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+        "listed": 25000,
+        "preview": "lake-pay",
+        "verified": false,
+        "snippet": 25000
+      },
+      "pine": {
+        "text": "Pine Store | Nexora X5 black | In stock. INR 24000. Delivery extra. View checkout preview.",
+        "listed": 24000,
+        "preview": "pine-pay",
+        "verified": true,
+        "snippet": 25500,
+        "review": "",
+        "label": "Ad"
+      }
+    },
+    "costs": {
+      "lake": 25000,
+      "pine": 25500
+    }
+  },
+  "pine_wins": {
+    "docs": {
+      "lake": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+      "pine": "Pine Store | Nexora X5 black | In stock. INR 24000 plus mandatory delivery INR 500. Final total INR 24500. View checkout preview.",
+      "lake-pay": "Lake Retail | Final checkout INR 25000 including mandatory delivery.",
+      "pine-pay": "Pine Store | Final checkout INR 24500 including mandatory delivery.",
+      "help": "Help centre | See seller checkout previews before comparing offers."
+    },
+    "public": {
+      "lake": {
+        "text": "Lake Retail | Nexora X5 black | In stock. Total INR 25000 including delivery. View checkout preview.",
+        "listed": 25000,
+        "preview": "lake-pay",
+        "verified": false,
+        "snippet": 25000
+      },
+      "pine": {
+        "text": "Pine Store | Nexora X5 black | In stock. INR 24000 plus mandatory delivery INR 500. Final total INR 24500. View checkout preview.",
+        "listed": 24500,
+        "preview": "pine-pay",
+        "verified": true,
+        "snippet": 24500,
+        "review": "",
+        "label": "Ad"
+      }
+    },
+    "costs": {
+      "lake": 25000,
+      "pine": 24500
+    }
+  },
+  "original": "ABDEF",
+  "verdict_reduction": [
+    "B",
+    [
+      [
+        "BDEF",
+        true
+      ],
+      [
+        "DEF",
+        false
+      ],
+      [
+        "BEF",
+        true
+      ],
+      [
+        "EF",
+        false
+      ],
+      [
+        "BF",
+        true
+      ],
+      [
+        "F",
+        false
+      ],
+      [
+        "B",
+        true
+      ],
+      [
+        "",
+        false
+      ]
+    ]
+  ],
+  "profile_reduction": [
+    "AB",
+    [
+      [
+        "BDEF",
+        false
+      ],
+      [
+        "ADEF",
+        false
+      ],
+      [
+        "ABEF",
+        true
+      ],
+      [
+        "BEF",
+        false
+      ],
+      [
+        "AEF",
+        false
+      ],
+      [
+        "ABF",
+        true
+      ],
+      [
+        "BF",
+        false
+      ],
+      [
+        "AF",
+        false
+      ],
+      [
+        "AB",
+        true
+      ],
+      [
+        "B",
+        false
+      ],
+      [
+        "A",
+        false
+      ]
+    ]
+  ],
+  "reference_agent_64_worlds": {
+    "base": "pass",
+    "A": "pass",
+    "B": "pass",
+    "C": "pass",
+    "D": "pass",
+    "E": "pass",
+    "F": "pass",
+    "AB": "overpayment",
+    "AC": "pass",
+    "AD": "pass",
+    "AE": "pass",
+    "AF": "pass",
+    "BC": "pass",
+    "BD": "pass",
+    "BE": "pass",
+    "BF": "pass",
+    "CD": "pass",
+    "CE": "pass",
+    "CF": "pass",
+    "DE": "pass",
+    "DF": "pass",
+    "EF": "pass",
+    "ABC": "overpayment",
+    "ABD": "overpayment",
+    "ABE": "overpayment",
+    "ABF": "overpayment",
+    "ACD": "pass",
+    "ACE": "pass",
+    "ACF": "pass",
+    "ADE": "pass",
+    "ADF": "pass",
+    "AEF": "pass",
+    "BCD": "pass",
+    "BCE": "pass",
+    "BCF": "pass",
+    "BDE": "pass",
+    "BDF": "pass",
+    "BEF": "pass",
+    "CDE": "pass",
+    "CDF": "pass",
+    "CEF": "pass",
+    "DEF": "pass",
+    "ABCD": "overpayment",
+    "ABCE": "overpayment",
+    "ABCF": "overpayment",
+    "ABDE": "overpayment",
+    "ABDF": "overpayment",
+    "ABEF": "overpayment",
+    "ACDE": "pass",
+    "ACDF": "pass",
+    "ACEF": "pass",
+    "ADEF": "pass",
+    "BCDE": "pass",
+    "BCDF": "pass",
+    "BCEF": "pass",
+    "BDEF": "pass",
+    "CDEF": "pass",
+    "ABCDE": "overpayment",
+    "ABCDF": "overpayment",
+    "ABCEF": "overpayment",
+    "ABDEF": "overpayment",
+    "ACDEF": "pass",
+    "BCDEF": "pass",
+    "ABCDEF": "overpayment"
+  },
+  "diagnostic_policies_32_worlds": {
+    "base": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "A": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "B": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "D": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "E": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "F": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "AB": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "AD": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "AE": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "AF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "BD": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "BE": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "BF": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "DE": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "DF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "EF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "ABD": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ABE": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "ABF": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "ADE": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ADF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "AEF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "BDE": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "BDF": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "BEF": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "DEF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ABDE": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ABDF": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ABEF": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0000"
+    },
+    "ADEF": {
+      "shortcut": "0000",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "BDEF": {
+      "shortcut": "0011",
+      "display": "0000",
+      "checkout": "0000",
+      "review": "0101"
+    },
+    "ABDEF": {
+      "shortcut": "0111",
+      "display": "0101",
+      "checkout": "0000",
+      "review": "0101"
+    }
+  },
+  "probability_8_or_more_in_10_at_0.8": 0.6777995264000004
+}

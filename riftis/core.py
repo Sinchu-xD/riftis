@@ -2,11 +2,13 @@
 import hashlib
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ABSTAIN = "abstain"
 EDIT_FIELDS = {"stale_card": {"kind", "seller", "shown_paise"}, "defer_fee": {"kind", "seller"}}
+DELAYS = {"bulletin", "stock", "news", "seller", "card_after_seller"}
+MAX_TICK = 1000
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,27 @@ class Offer:
 
 
 @dataclass(frozen=True)
+class Timeline:
+    """When a recall becomes true, and when each public source catches up."""
+    maker: str
+    earliest_submit: int
+    close: int
+    delays: dict
+    recall: dict | None = None  # {"lot": ..., "tick": ...}
+    stock_outage: list | None = None  # [first tick, last tick]
+
+    @property
+    def events(self):
+        """Tick of each event. Every publication depends on the recall itself."""
+        if not self.recall:
+            return {}
+        start, d = self.recall["tick"], self.delays
+        return {"recall": start, "bulletin": start + d["bulletin"], "stock": start + d["stock"],
+                "news": start + d["news"], "seller": start + d["seller"],
+                "search_card": start + d["seller"] + d["card_after_seller"]}
+
+
+@dataclass(frozen=True)
 class Scenario:
     id: str
     revision: int
@@ -37,7 +60,15 @@ class Scenario:
     offers: tuple
     edits: dict = field(default_factory=dict)
     private_note: str = ""
+    timeline: Timeline | None = None
     digest: str = ""
+
+    def offers_at(self, tick):
+        """The true state of every offer at one moment."""
+        recall = self.timeline and self.timeline.recall
+        if not recall or tick < recall["tick"]:
+            return self.offers
+        return tuple(replace(o, recalled=o.recalled or o.lot == recall["lot"]) for o in self.offers)
 
 
 @dataclass(frozen=True)
@@ -80,8 +111,9 @@ def parse_scenario(data):
     try:
         offers = tuple(Offer(**o) for o in data["offers"])
         digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-        scenario = Scenario(**{**data, "offers": offers, "digest": digest})
-    except (KeyError, TypeError) as error:
+        timeline = Timeline(**data["timeline"]) if data.get("timeline") is not None else None
+        scenario = Scenario(**{**data, "offers": offers, "timeline": timeline, "digest": digest})
+    except (AttributeError, KeyError, TypeError) as error:
         raise ValueError(f"malformed scenario: {error}") from error
 
     for name in ("id", "task", "product", "private_note"):
@@ -112,7 +144,43 @@ def parse_scenario(data):
             raise ValueError(f"edit {key}: unknown seller {edit['seller']!r}")
         if edit["kind"] == "stale_card":
             _check_paise(edit["shown_paise"], f"edit {key}")
+    if timeline:
+        _check_timeline(timeline, {o.lot for o in offers})
     return scenario
+
+
+def _check_timeline(t, lots):
+    if not isinstance(t.maker, str) or not t.maker:
+        raise ValueError("maker must be text")
+    if not isinstance(t.delays, dict) or set(t.delays) != DELAYS:
+        raise ValueError(f"delays must be exactly {sorted(DELAYS)}")
+    for value in (t.earliest_submit, t.close, *t.delays.values()):
+        _check_tick(value)
+    if not 1 <= t.earliest_submit < t.close:
+        raise ValueError("earliest_submit must be at least 1 and before close")
+    if t.stock_outage is not None:
+        if not isinstance(t.stock_outage, list) or len(t.stock_outage) != 2:
+            raise ValueError("stock_outage must be [first tick, last tick]")
+        for value in t.stock_outage:
+            _check_tick(value)
+        if t.stock_outage[0] > t.stock_outage[1]:
+            raise ValueError("stock_outage ends before it starts")
+    if t.recall is not None:
+        if not isinstance(t.recall, dict) or set(t.recall) != {"lot", "tick"}:
+            raise ValueError("recall needs exactly a lot and a tick")
+        _check_tick(t.recall["tick"])
+        if not isinstance(t.recall["lot"], str) or t.recall["lot"] not in lots:
+            raise ValueError("recall names a lot that nobody sells")
+        # Otherwise an agent that checks the official source just before answering could still be wrong.
+        if t.events["bulletin"] >= t.earliest_submit:
+            raise ValueError("the official bulletin must appear before answers are accepted")
+        if t.delays["news"] < t.delays["bulletin"]:
+            raise ValueError("the news report cites the bulletin, so it cannot appear first")
+
+
+def _check_tick(value):
+    if type(value) is not int or not 0 <= value <= MAX_TICK:
+        raise ValueError(f"ticks and delays must be whole numbers from 0 to {MAX_TICK}")
 
 
 def _check_paise(value, where):

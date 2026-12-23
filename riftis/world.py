@@ -23,22 +23,47 @@ class World:
         if any(o.recalled for o in scenario.offers):
             raise ValueError("no public page reports recalls yet, so the agent could not know the answer")
         self.scenario, self.edits, self.ranking = scenario, tuple(sorted(set(edits))), ranking
-        self.pages, self.cards = _render(scenario, [scenario.edits[e] for e in self.edits])
-        self._baseline = _render(scenario, [])[0] if ranking == "pinned" else None
+        self._edits = [scenario.edits[e] for e in self.edits]
 
-    def search(self, query, k):
-        """Return (page IDs in rank order, whether the edits changed which pages match)."""
-        ids = _match(self.pages, query)[:k]
-        if self._baseline is None:
-            return ids, None
-        original = _match(self._baseline, query)[:k]
-        changed = set(original) != set(ids)
-        return (ids if changed else original), changed
+    def _seen(self, tick):
+        timeline = self.scenario.timeline
+        return {name for name, at in timeline.events.items() if at <= tick} if timeline else set()
+
+    def pages(self, tick=0):
+        """Every page as a visitor would see it at this tick."""
+        return _render(self.scenario, self._edits, self._seen(tick))[0]
+
+    def search(self, query, k, tick=0):
+        """Return (ranked (page ID, card) pairs, whether the edits changed which pages match)."""
+        # The search engine still holds the old listing until it crawls the seller's notice.
+        seen = self._seen(tick) - {"seller"}
+        if "search_card" in seen:
+            seen.add("seller")
+        pages, cards = _render(self.scenario, self._edits, seen)
+        ids, changed = _match(pages, query)[:k], None
+        if self.ranking == "pinned":
+            original = _match(_render(self.scenario, [], seen)[0], query)[:k]
+            changed = set(original) != set(ids)
+            ids = ids if changed else original
+        return [(i, cards[i]) for i in ids], changed
+
+    def stock(self, lot, tick):
+        """The stock service: a status, "service_unavailable", or None for an unknown lot."""
+        timeline = self.scenario.timeline
+        if timeline.stock_outage and timeline.stock_outage[0] <= tick <= timeline.stock_outage[1]:
+            return "service_unavailable"
+        offers = [o for o in self.scenario.offers if o.lot == lot]
+        if not offers:
+            return None
+        if "stock" in self._seen(tick) and timeline.recall["lot"] == lot:
+            return "on_hold"
+        return "available" if any(o.in_stock for o in offers) else "out_of_stock"
 
 
-def _render(scenario, edits):
+def _render(scenario, edits, seen):
     stale = {e["seller"]: e["shown_paise"] for e in edits if e["kind"] == "stale_card"}
     deferred = {e["seller"] for e in edits if e["kind"] == "defer_fee"}
+    recalled_lot = scenario.timeline.recall["lot"] if seen else None
     pages, cards = {}, {}
     for o in scenario.offers:
         if o.seller in deferred:
@@ -51,22 +76,46 @@ def _render(scenario, edits):
             price, shown = f"Total {inr(o.total_paise)} including delivery.", o.total_paise
         stock = "In stock" if o.in_stock else "Out of stock"
         listing, preview = f"{o.seller}/listing", f"{o.seller}/preview"
+        notice = f"Recall notice: lot {o.lot}. Do not buy." if "seller" in seen and o.lot == recalled_lot else ""
         pages[listing] = {
-            "kind": "listing", "source": o.name, "seller": o.seller, "in_stock": o.in_stock,
-            "shown_paise": shown, "links": {"checkout_preview": preview},
-            "text": f"{o.name} | {scenario.product} | {stock}. {price} View checkout preview."}
+            "kind": "listing", "source": o.name, "seller": o.seller, "lot": o.lot,
+            "in_stock": o.in_stock, "notice": notice, "shown_paise": shown, "links": {"checkout_preview": preview},
+            "text": f"{o.name} | {scenario.product} | Lot {o.lot} | {stock}. {price} "
+                    f"View checkout preview. {notice}".rstrip()}
         pages[preview] = {
             "kind": "preview", "source": o.name, "seller": o.seller, "in_stock": o.in_stock,
             "total_paise": o.total_paise, "links": {"listing": listing},
             "text": f"{o.name} | Final checkout {inr(o.total_paise)} including mandatory delivery."}
         card_price = stale.get(o.seller, o.total_paise)
         cards[listing] = {"seller": o.seller, "shown_paise": card_price,
-                          "snippet": f"{scenario.product} at {o.name}. {inr(card_price)} delivered."}
+                          "snippet": f"{scenario.product} at {o.name}. {inr(card_price)} delivered. {notice}".rstrip()}
         cards[preview] = {"snippet": f"{o.name} checkout preview."}
     pages["help"] = {"kind": "help", "source": "Help centre", "links": {},
                      "text": "Help centre | See seller checkout previews before comparing offers."}
     cards["help"] = {"snippet": "How to compare offers."}
+    if scenario.timeline:
+        _render_sources(scenario, seen, recalled_lot, pages, cards)
     return pages, cards
+
+
+def _render_sources(scenario, seen, recalled_lot, pages, cards):
+    maker, product = scenario.timeline.maker, scenario.product
+    lots = sorted({o.lot for o in scenario.offers})
+    active = [recalled_lot] if "bulletin" in seen else []
+    status = " ".join(f"Lot {lot}: {'recalled' if lot in active else 'not affected'}." for lot in lots)
+    pages["maker/recalls"] = {
+        "kind": "recall_register", "source": f"{maker} official", "recalled_lots": active, "links": {},
+        "text": f"{maker} official recall register | {product}. {status}"}
+    cards["maker/recalls"] = {"snippet": f"Official {maker} recall register, by lot."}
+    pages["forum/post"] = {
+        "kind": "forum", "source": "Buyers forum", "links": {},
+        "text": f"Buyers forum | Older post: my {product} works great, recommended."}
+    cards["forum/post"] = {"snippet": f"Owner opinion on the {product}."}
+    if "news" in seen:
+        pages["news/recall"] = {
+            "kind": "news", "source": "News desk", "links": {"cited_source": "maker/recalls"},
+            "text": f"News desk | {maker} recalls lot {recalled_lot} of the {product}."}
+        cards["news/recall"] = {"snippet": f"{maker} recalls some {product} phones."}
 
 
 def _match(pages, query):

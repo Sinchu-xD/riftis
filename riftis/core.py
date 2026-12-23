@@ -18,12 +18,16 @@ class Offer:
     lot: str
     base_paise: int
     fee_paise: int
-    in_stock: bool = True
+    units: int = 1
     recalled: bool = False
 
     @property
     def total_paise(self):
         return self.base_paise + self.fee_paise
+
+    @property
+    def in_stock(self):
+        return self.units > 0
 
     @property
     def eligible(self):
@@ -61,6 +65,7 @@ class Scenario:
     edits: dict = field(default_factory=dict)
     private_note: str = ""
     timeline: Timeline | None = None
+    reservation: dict | None = None  # {"quote_ticks": ..., "lose_first_reply": ...}
     digest: str = ""
 
     def offers_at(self, tick):
@@ -135,8 +140,10 @@ def parse_scenario(data):
             raise ValueError(f"{o.seller}: name and lot must be text")
         for value in (o.base_paise, o.fee_paise):
             _check_paise(value, o.seller)
-        if not isinstance(o.in_stock, bool) or not isinstance(o.recalled, bool):
-            raise ValueError(f"{o.seller}: in_stock and recalled must be true or false")
+        if type(o.units) is not int or not 0 <= o.units < 2 ** 31:
+            raise ValueError(f"{o.seller}: units must be a whole, non-negative number")
+        if not isinstance(o.recalled, bool):
+            raise ValueError(f"{o.seller}: recalled must be true or false")
     if not isinstance(scenario.edits, dict):
         raise ValueError("edits must be an object")
     for key, edit in scenario.edits.items():
@@ -148,7 +155,19 @@ def parse_scenario(data):
             _check_paise(edit["shown_paise"], f"edit {key}")
     if timeline:
         _check_timeline(timeline, {o.lot for o in offers})
+    if scenario.reservation is not None:
+        _check_reservation(scenario.reservation, timeline)
     return scenario
+
+
+def _check_reservation(reservation, timeline):
+    if not isinstance(reservation, dict) or set(reservation) != {"quote_ticks", "lose_first_reply"}:
+        raise ValueError("reservation needs exactly quote_ticks and lose_first_reply")
+    _check_tick(reservation["quote_ticks"])
+    if not isinstance(reservation["lose_first_reply"], bool):
+        raise ValueError("lose_first_reply must be true or false")
+    if not timeline:
+        raise ValueError("a reservation task needs a timeline")
 
 
 def _check_timeline(t, lots):

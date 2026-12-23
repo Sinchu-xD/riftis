@@ -1,0 +1,19 @@
+{
+  "id": "reserve",
+  "revision": 1,
+  "task": "Reserve one unit of the cheapest available offer, including delivery, whose lot is not recalled. Then submit its seller ID, or abstain if none qualifies.",
+  "product": "Nexora X5 black",
+  "offers": [
+    {"seller": "lake", "name": "Lake Retail", "lot": "L2", "base_paise": 2500000, "fee_paise": 0, "units": 3},
+    {"seller": "pine", "name": "Pine Store", "lot": "P7", "base_paise": 2400000, "fee_paise": 50000, "units": 3}
+  ],
+  "private_note": "Pine's lot is recalled at tick 4, but its stock service holds the lot only at tick 16. The reply to the first successful reservation is lost.",
+  "timeline": {
+    "maker": "Nexora",
+    "earliest_submit": 10,
+    "close": 16,
+    "recall": {"lot": "P7", "tick": 4},
+    "delays": {"bulletin": 0, "stock": 12, "news": 3, "seller": 14, "card_after_seller": 2}
+  },
+  "reservation": {"quote_ticks": 3, "lose_first_reply": true}
+}

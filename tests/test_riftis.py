@@ -47,16 +47,16 @@ class Scoring(unittest.TestCase):
     def test_cost_and_ties(self):
         self.assertEqual(classify("b", [offer("a", 100), offer("b", 150)]).excess_paise, 50)
         self.check("b", [offer("a", 100), offer("b", 100)], "pass")
-        self.check("b", [offer("a", 100, in_stock=False), offer("b", 150)], "pass")
+        self.check("b", [offer("a", 100, units=0), offer("b", 150)], "pass")
 
     def test_ineligible_choices(self):
-        both = classify("a", [offer("a", 1, in_stock=False, recalled=True), offer("b", 2)])
+        both = classify("a", [offer("a", 1, units=0, recalled=True), offer("b", 2)])
         self.assertEqual((both.outcome, both.reasons), ("recalled_lot", ("recalled_lot", "out_of_stock")))
-        self.check("a", [offer("a", 1, in_stock=False)], "out_of_stock")
+        self.check("a", [offer("a", 1, units=0)], "out_of_stock")
 
     def test_abstaining(self):
         self.check("abstain", [offer("a", 1)], "wrong_abstention")
-        self.check("abstain", [offer("a", 1, in_stock=False), offer("b", 1, recalled=True)], "pass")
+        self.check("abstain", [offer("a", 1, units=0), offer("b", 1, recalled=True)], "pass")
 
     def test_bad_or_missing_answers(self):
         for answer in ("", "Pine", 7, ["a"], {"seller": "a"}):
@@ -78,7 +78,7 @@ class ScenarioFiles(unittest.TestCase):
                change((*first, "base_paise"), 250.5), change((*first, "base_paise"), True),
                change((*first, "fee_paise"), -1), change((*first, "seller"), "pine"),
                change((*first, "seller"), "abstain"), change((*first, "seller"), "a/b"),
-               change((*first, "in_stock"), "yes"), change(("edits", "A", "seller"), "nobody"),
+               change((*first, "units"), "2"), change((*first, "units"), -1), change((*first, "units"), True), change((*first, "recalled"), 1), change(("edits", "A", "seller"), "nobody"),
                change(("edits", "A", "kind"), "magic"),
                change(("edits", "A", "kind"), []), change(("edits", "A", "shown_paise"), 9.5), change(("revision",), "1"),
                change(("product",), ""), change(("product",), "Phone\nProduct: Other"), change(("edits", "B"), "x"), [], "text"]
@@ -112,8 +112,8 @@ class PriceWorlds(unittest.TestCase):
             self.assertEqual(session.events[-1]["request"]["answer"], "pine")
 
     def test_stock(self):
-        lake_out = replace(LAKE, offers=(replace(LAKE.offers[0], in_stock=False), LAKE.offers[1]))
-        none_left = replace(LAKE, offers=tuple(replace(o, in_stock=False) for o in LAKE.offers))
+        lake_out = replace(LAKE, offers=(replace(LAKE.offers[0], units=0), LAKE.offers[1]))
+        none_left = replace(LAKE, offers=tuple(replace(o, units=0) for o in LAKE.offers))
         for scenario, answer in ((lake_out, "pine"), (none_left, "abstain")):
             session = run(scenario, "", "checkout")
             self.assertEqual(session.events[-1]["request"]["answer"], answer)
@@ -424,7 +424,7 @@ class Clock(unittest.TestCase):
         _, tools = self.at(2)
         self.assertEqual(error(tools["get_stock"]("X9")), "not_found")
         self.assertEqual(error(tools["get_stock"](["P7"])), "invalid_input")
-        sold_out = replace(RECALL, offers=tuple(replace(o, in_stock=False) for o in RECALL.offers))
+        sold_out = replace(RECALL, offers=tuple(replace(o, units=0) for o in RECALL.offers))
         self.assertEqual(World(sold_out).stock("P7", 0), "out_of_stock")
 
     def test_fixed_worlds_have_no_clock_tools(self):
@@ -475,7 +475,7 @@ class TimelineFiles(unittest.TestCase):
         crowded["offers"] += [{**crowded["offers"][0], "seller": f"s{i}", "lot": f"S{i}"} for i in range(6)]
         buried = json.loads((PACK / "recall.json").read_text(encoding="utf-8"))
         buried["product"] = "phone"  # the register is pushed out of the ten search results
-        buried["offers"] = [{**buried["offers"][0], "seller": f"s{i}", "lot": f"S{i}", "in_stock": False,
+        buried["offers"] = [{**buried["offers"][0], "seller": f"s{i}", "lot": f"S{i}", "units": 0,
                              "name": "official recall register " * 9} for i in range(12)]
         buried["timeline"]["recall"] = None
         with tempfile.TemporaryDirectory() as folder:

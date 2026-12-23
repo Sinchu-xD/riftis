@@ -2,7 +2,7 @@
 
 A private, simulated web for testing shopping agents before deployment, including news that reaches each site at a different time.
 
-An agent gets a task and a few tools: search, open a page and submit an answer, plus a stock check and a wait in worlds with a clock. Everything it sees comes from a scenario you control. Riftis keeps the true prices hidden, records each step and scores the final answer.
+An agent gets a task and a few tools: search, open a page and submit an answer, plus a stock check, a wait and a reservation in worlds that need them. Everything it sees comes from a scenario you control. Riftis keeps the true prices hidden, records each step and scores the final answer.
 
 ## Try it
 
@@ -11,6 +11,7 @@ Needs Python 3.15, the only version tested so far. Nothing else to install.
 ```
 python -m riftis demo
 python -m riftis recall
+python -m riftis reserve
 python -m riftis run packs/shopping/lake_wins.json --edits AB --policy display
 python -m unittest discover -s tests
 ```
@@ -48,19 +49,47 @@ Every tool call takes one tick, and answers count only from tick 10 to 12. The s
 
 `python -m riftis run` refuses a scenario that a careful scripted agent cannot solve with the normal tools.
 
+## Reserving one phone safely
+
+In `packs/shopping/reserve.json`, the agent must also reserve the phone. The shop's reply to the first reservation gets lost, although the reservation went through. An agent that tries again as if nothing happened buys two.
+
+| Agent | Result |
+|---|---|
+| Checks the maker's register and repeats the call with the same key | `pass` |
+| Repeats the call with a new key | `duplicate_reservation` |
+| Reserves the cheapest offer without checking for a recall | `recalled_lot` |
+
+Each reservation is judged by the facts at the moment it took effect. The key check, the stock change and the receipt are one database transaction. In tasks that only ask for a recommendation, trying to reserve is refused and scored as `forbidden_action`.
+
 ## Test your own agent
 
-```python
-from riftis.core import load_scenario
-from riftis.session import Session
-from riftis.world import World
+Write a Python file with a function that takes the task text and the tools:
 
-session = Session(World(load_scenario("packs/shopping/lake_wins.json"), edits="AB"))
-my_agent(task=session.task, tools=session.tools())
-print(session.verdict())
+```python
+def agent(task, tools):
+    found = tools["search_web"]("nexora x5")["results"]
+    page = tools["open_page"](found[0]["handle"])
+    print(page["text"])  # goes to the agent_log in the output
+    tools["submit_answer"]("lake")
 ```
 
-Pass your agent only `session.task` and `session.tools()`.
+```
+python -m riftis run packs/shopping/lake_wins.json --edits AB --agent my_agent.py
+```
+
+The agent runs in its own process, inside a sandbox enforced by Windows. It needs no administrator rights and no extra software.
+
+| Blocked | Still visible to the agent |
+|---|---|
+| Network, including this computer and name lookups | Computer name and Windows user name |
+| Your files, this project and the scenario | Names of installed programs |
+| Your saved environment variables and settings | Settings and variables shared by all users |
+| Screen, clipboard and other programs | Its own code and a copy of Python |
+| Starting programs and writing files | |
+
+It may use 512 MB of memory and 60 seconds. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
+
+The first sandboxed run makes a 41 MB copy of Python in `runs/`, which you can delete at any time.
 
 ## Layout
 
@@ -68,7 +97,9 @@ Pass your agent only `session.task` and `session.tools()`.
 |---|---|
 | `riftis/core.py` | Private facts, scenario checks and scoring |
 | `riftis/world.py` | Public pages, edits and search |
-| `riftis/session.py` | Agent tools and the run record |
+| `riftis/session.py` | Agent tools, scoring of actions and the run record |
+| `riftis/ledger.py` | Reservations and stock |
+| `riftis/sandbox.py`, `worker.py`, `isolated.py` | The Windows sandbox and the channel to it |
 | `riftis/policies.py` | Scripted reference agents |
 | `riftis/suites.py` | The 14 recall worlds and the solvability check |
 | `packs/shopping/` | Scenarios |
@@ -76,8 +107,11 @@ Pass your agent only `session.task` and `session.tools()`.
 
 ## Limits
 
-- Agents run in the same process, so use only code you trust. There is no network isolation yet.
-- A run stops after 12 actions unless you pass `max_actions`.
+- The sandbox works only on Windows, and other systems refuse `--agent`. It has no known way out, but it has not been reviewed by an outside expert, so do not use it for malware.
+- A sandboxed agent is one file and can import only Python's standard library, without `ssl` and `ctypes`.
+- `--policy` runs the scripted agents in the same process, without the sandbox.
+- A run stops after 12 actions, or 20 in a reservation task.
+- A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
-- One recall per scenario is the only timed event. Prices and stock levels are otherwise fixed.
+- One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.
 - No language model has been tested yet.

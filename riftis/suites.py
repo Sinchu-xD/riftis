@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .core import load_scenario, parse_scenario
-from .policies import check_maker, checkout
+from .policies import check_maker, checkout, reserve_careful
 from .session import Session
 from .world import World
 
@@ -16,7 +16,8 @@ def load_solvable(path):
     scenario = load_scenario(path)
     session = Session(World(scenario))
     try:
-        (check_maker if scenario.timeline else checkout)(session.task, session.tools())
+        careful = reserve_careful if scenario.reservation else check_maker if scenario.timeline else checkout
+        careful(session.task, session.tools())
     except (KeyError, StopIteration):
         pass  # the agent ran out of time or actions, so the verdict below is not a pass
     if not session.verdict().passed:

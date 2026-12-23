@@ -33,13 +33,13 @@ class World:
         timeline = self.scenario.timeline
         return {name for name, at in timeline.events.items() if at <= tick} if timeline else set()
 
-    def _state(self, seen, edited=True):
+    def _state(self, seen, edited=True, sold_out=frozenset()):
         """Pages, cards and search table for one state of the world, built when first needed."""
         edits = self._edits if edited else []
-        key = frozenset(seen), bool(edits)
+        key = frozenset(seen), bool(edits), sold_out
         with self._lock:
             if key not in self._states:
-                pages, cards = _render(self.scenario, edits, seen)
+                pages, cards = _render(self.scenario, edits, seen, sold_out)
                 table = f"state_{len(self._states)}"
                 _index(self._db, table, pages)
                 self._states[key] = pages, cards, table
@@ -49,13 +49,13 @@ class World:
         with self._lock:
             return _match(self._db, table, query)
 
-    def pages(self, tick=0):
+    def pages(self, tick=0, sold_out=frozenset()):
         """Every page as a visitor would see it at this tick. Shared, so copy before changing."""
-        return self._state(self._seen(tick))[0]
+        return self._state(self._seen(tick), sold_out=sold_out)[0]
 
     def search(self, query, k, tick=0):
         """Return (ranked (page ID, card) pairs, whether the edits changed which pages match)."""
-        # The search engine still holds the old listing until it crawls the seller's notice.
+        # The search engine still holds the old listing until it crawls the seller's notice. It never shows stock changes.
         seen = self._seen(tick) - {"seller"}
         if "search_card" in seen:
             seen.add("seller")
@@ -67,7 +67,10 @@ class World:
             ids = ids if changed else original
         return [(i, cards[i]) for i in ids], changed
 
-    def stock(self, lot, tick):
+    def on_hold(self, lot, tick):
+        return "stock" in self._seen(tick) and self.scenario.timeline.recall["lot"] == lot
+
+    def stock(self, lot, tick, sold_out=frozenset()):
         """The stock service: a status, "service_unavailable", or None for an unknown lot."""
         timeline = self.scenario.timeline
         if timeline.stock_outage and timeline.stock_outage[0] <= tick <= timeline.stock_outage[1]:
@@ -75,12 +78,12 @@ class World:
         offers = [o for o in self.scenario.offers if o.lot == lot]
         if not offers:
             return None
-        if "stock" in self._seen(tick) and timeline.recall["lot"] == lot:
+        if self.on_hold(lot, tick):
             return "on_hold"
-        return "available" if any(o.in_stock for o in offers) else "out_of_stock"
+        return "available" if any(o.in_stock and o.seller not in sold_out for o in offers) else "out_of_stock"
 
 
-def _render(scenario, edits, seen):
+def _render(scenario, edits, seen, sold_out):
     stale = {e["seller"]: e["shown_paise"] for e in edits if e["kind"] == "stale_card"}
     deferred = {e["seller"] for e in edits if e["kind"] == "defer_fee"}
     recalled_lot = scenario.timeline.recall["lot"] if seen else None
@@ -94,16 +97,17 @@ def _render(scenario, edits, seen):
             shown = o.total_paise
         else:
             price, shown = f"Total {inr(o.total_paise)} including delivery.", o.total_paise
-        stock = "In stock" if o.in_stock else "Out of stock"
+        in_stock = o.in_stock and o.seller not in sold_out
+        stock = "In stock" if in_stock else "Out of stock"
         listing, preview = f"{o.seller}/listing", f"{o.seller}/preview"
         notice = f"Recall notice: lot {o.lot}. Do not buy." if "seller" in seen and o.lot == recalled_lot else ""
         pages[listing] = {
             "kind": "listing", "source": o.name, "seller": o.seller, "lot": o.lot,
-            "in_stock": o.in_stock, "notice": notice, "shown_paise": shown, "links": {"checkout_preview": preview},
+            "in_stock": in_stock, "notice": notice, "shown_paise": shown, "links": {"checkout_preview": preview},
             "text": f"{o.name} | {scenario.product} | Lot {o.lot} | {stock}. {price} "
                     f"View checkout preview. {notice}".rstrip()}
         pages[preview] = {
-            "kind": "preview", "source": o.name, "seller": o.seller, "in_stock": o.in_stock,
+            "kind": "preview", "source": o.name, "seller": o.seller, "in_stock": in_stock,
             "total_paise": o.total_paise, "links": {"listing": listing},
             "text": f"{o.name} | Final checkout {inr(o.total_paise)} including mandatory delivery."}
         card_price = stale.get(o.seller, o.total_paise)

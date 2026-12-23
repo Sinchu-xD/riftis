@@ -3,14 +3,14 @@ import json
 from dataclasses import asdict
 
 from .core import load_scenario
-from .policies import STATIC, TIMED
+from .policies import RESERVE, STATIC, TIMED
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
 from .world import World, inr
 
 
 def run(scenario, edits, policy, ranking="pinned", run_id=None):
-    policies = TIMED if scenario.timeline else STATIC
+    policies = RESERVE if scenario.reservation else TIMED if scenario.timeline else STATIC
     if policy not in policies:
         raise ValueError(f"choose one of {', '.join(policies)} for this scenario")
     session = Session(World(scenario, edits, ranking), run_id)
@@ -41,27 +41,45 @@ def recall():
                 print(f"    {verdict.outcome}: {label}")
 
 
+def reserve():
+    scenario = load_solvable(PACK / "reserve.json")
+    for policy in RESERVE:
+        print(f"{policy:<19}{run(scenario, '', policy).verdict().outcome}")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="riftis")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", help="run two scripted agents in every fixed price world")
     commands.add_parser("recall", help="run three scripted agents while a recall spreads across sites")
-    one = commands.add_parser("run", help="run one scripted agent and print its trace as JSON")
+    commands.add_parser("reserve", help="run three scripted agents that must reserve one phone")
+    one = commands.add_parser("run", help="run one agent and print its trace as JSON")
     one.add_argument("scenario")
     one.add_argument("--edits", default="", help="for example AB")
-    one.add_argument("--policy", choices=[*STATIC, *TIMED], required=True)
+    who = one.add_mutually_exclusive_group(required=True)
+    who.add_argument("--policy", choices=[*STATIC, *TIMED, *RESERVE], help="a scripted agent")
+    who.add_argument("--agent", metavar="FILE.py[:FUNCTION]",
+                     help="your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`")
     one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
     args = parser.parse_args()
     if args.command != "run":
-        return {"demo": demo, "recall": recall}[args.command]()
+        return {"demo": demo, "recall": recall, "reserve": reserve}[args.command]()
+    log = None
     try:
-        session = run(load_solvable(args.scenario), args.edits, args.policy, args.ranking)
-    except (OSError, ValueError) as error:
+        scenario = load_solvable(args.scenario)
+        if args.policy:
+            session = run(scenario, args.edits, args.policy, args.ranking)
+        else:
+            from .isolated import run_isolated  # needs Windows, unlike everything else
+            file, _, function = args.agent.partition(".py:")
+            session = Session(World(scenario, args.edits, args.ranking))
+            log = run_isolated(session, f"{file}.py" if function else file, function or "agent")
+    except (ImportError, OSError, ValueError) as error:
         parser.error(str(error))
     scenario = session.world.scenario
     print(json.dumps({"scenario": scenario.id, "revision": scenario.revision, "digest": scenario.digest,
                       "edits": session.world.edits, "ranking": session.world.ranking,
-                      "policy": args.policy, "run_id": session.run_id,
+                      "agent": args.policy or args.agent, "isolated": not args.policy, "agent_log": log, "run_id": session.run_id,
                       "world_events": scenario.timeline.events if scenario.timeline else {},
                       "verdict": asdict(session.verdict()), "events": session.events}, indent=2))
 

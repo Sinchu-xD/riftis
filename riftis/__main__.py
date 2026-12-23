@@ -1,4 +1,5 @@
 import argparse
+import functools
 import json
 from dataclasses import asdict
 
@@ -62,10 +63,13 @@ def main():
                      help="your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`")
     one.add_argument("--sandbox", choices=("container", "windows"), default="container",
                      help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
+    one.add_argument("--packages", metavar="requirements.txt", help="packages to install in the container before the run")
     one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
     args = parser.parse_args()
     if args.command != "run":
         return {"demo": demo, "recall": recall, "reserve": reserve}[args.command]()
+    if args.packages and (args.policy or args.sandbox == "windows"):
+        parser.error("--packages works only with --agent in a container")
     log = None
     try:
         scenario = load_solvable(args.scenario)
@@ -76,7 +80,9 @@ def main():
             if args.sandbox == "windows":
                 from .sandbox import start  # fails on any other system
             else:
-                from .container import start
+                from .container import start, with_packages
+                if args.packages:
+                    start = functools.partial(start, image=with_packages(args.packages))
             file, _, function = args.agent.partition(".py:")
             session = Session(World(scenario, args.edits, args.ranking))
             log = run_isolated(session, f"{file}.py" if function else file, function or "agent", start=start)

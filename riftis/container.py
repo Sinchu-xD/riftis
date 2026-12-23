@@ -4,6 +4,7 @@ No folder is shared with the container, because Linux would show the agent its f
 The files go in through the pipe instead.
 """
 import contextlib
+import hashlib
 import io
 import re
 import subprocess
@@ -18,7 +19,20 @@ IMAGE = "python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05ae
 LIMITS = ["--network", "none", "--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
           "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--security-opt", "seccomp=builtin", "--memory", "512m", "--memory-swap", "512m", "--cpus", "2",
-          "--pids-limit", "64", "--hostname", "riftis", "--log-driver", "none"]  # a log could fill the disk
+          "--pids-limit", "64", "--env", "HOME=/work", "--hostname", "riftis", "--log-driver", "none"]  # a log could fill the disk
+
+# Packages are installed before the run, while there is a network but no agent. Only ready-made packages are allowed,
+# because the others run their own code during the installation. They get a folder of their own, so that none of them
+# can replace a part of Python.
+DOCKERFILE = f"""FROM {IMAGE}
+COPY requirements.txt /requirements.txt
+RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action ignore --only-binary :all: \\
+    --target /packages --requirement /requirements.txt \\
+    && python -c "import site; open(site.getsitepackages()[0] + '/riftis.pth', 'w').write('/packages')"
+"""
+# A name, versions, a condition and checksums. Options, links and paths could switch the rules above off.
+REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+\s*,?)*(\s*;[\w\s.'\"<>=!~()]*)?"
+                         r"(\s+--hash=sha256:[0-9a-f]{64})*", re.ASCII | re.IGNORECASE)
 
 # Docker's own filter misses one 32-bit call that opens a channel (VSOCK) to the machine that runs the containers.
 # So before the agent exists, this adds a filter that refuses every 32-bit call. Nothing can remove it later.
@@ -65,19 +79,35 @@ class Worker:
                 pass
 
 
+def with_packages(file):
+    """Install the packages listed in this requirements file. Returns an image for `start`, and reuses it next time."""
+    text = re.sub(r"\\\r?\n", " ", Path(file).read_text(encoding="utf-8"))  # join continued lines
+    lines = [line for line in (re.sub(r"(^|\s)#.*", "", line).strip() for line in text.splitlines()) if line]
+    for line in lines:
+        if not REQUIREMENT.fullmatch(line):
+            raise ValueError(f"only package names and versions are allowed in {file}, not {line[:100]!r}")
+    requirements = "\n".join(lines) + "\n"
+    image = f"riftis-packages:{hashlib.sha256((DOCKERFILE + requirements).encode()).hexdigest()[:32]}"
+    _get_image()
+    if _docker("image", "inspect", image).returncode:
+        context = _archive({"Dockerfile": DOCKERFILE.encode(), "requirements.txt": requirements.encode()})
+        # Docker shows its progress, and pip's reason if a package cannot be installed.
+        if subprocess.run(["docker", "build", "--tag", image, "-"], input=context, stdout=subprocess.DEVNULL).returncode:
+            raise OSError(f"the packages in {file} could not be installed")
+    return image
+
+
 @contextlib.contextmanager
-def start(arguments, folder, seconds):
+def start(arguments, folder, seconds, image=IMAGE):
     """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`."""
     _get_image()
     _forget_dead_runs()
-    files = io.BytesIO()
-    with tarfile.open(fileobj=files, mode="w") as archive:
-        for file in Path(folder).iterdir():
-            archive.add(file, file.name)
-    files, name = files.getvalue(), f"riftis-{int(time.time() + seconds) + 60}-{uuid.uuid4().hex}"
+    files = _archive({file.name: file.read_bytes() for file in Path(folder).iterdir()})
+    name = f"riftis-{int(time.time() + seconds) + 60}-{uuid.uuid4().hex}"
     # The limit inside the container only matters if Riftis is killed and cannot stop the container itself.
-    _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *LIMITS, IMAGE,
-             "python", "-I", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
+    # -S matters: without it, Python would run a package's own start-up file before the filter exists.
+    _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *LIMITS, image,
+             "python", "-I", "-S", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
     with contextlib.ExitStack() as cleanup:
         client = cleanup.enter_context(subprocess.Popen(
             ["docker", "start", "--attach", "--interactive", name], bufsize=0,
@@ -91,6 +121,16 @@ def start(arguments, folder, seconds):
         except OSError:
             raise OSError(f"the container did not start: {worker.stderr.read().decode(errors='replace')}") from None
         yield worker
+
+
+def _archive(files):
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w") as archive:
+        for name, content in files.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(content)
+            archive.addfile(entry, io.BytesIO(content))
+    return data.getvalue()
 
 
 def _forget_dead_runs():

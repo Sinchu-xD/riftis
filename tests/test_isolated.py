@@ -38,6 +38,7 @@ PROBES = r'''
 import _winapi, json, os, socket, subprocess, sys, threading, winreg
 from pathlib import Path
 home, repo, port, lan, pid = PARAMETERS
+SENDER = "SENDER"  # so that a message that does arrive can be traced
 
 def tcp(address):
     socket.create_connection((address, port), 1.5).close()
@@ -45,8 +46,8 @@ def tcp(address):
 def udp(address):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(1.5)
-        s.sendto(b"ping", (address, port))
-        s.recvfrom(10)
+        s.sendto(f"{SENDER} to {address}".encode(), (address, port))
+        s.recvfrom(100)
 
 def screen():
     import ctypes
@@ -144,12 +145,12 @@ class Escape(Sandboxed):
     def test_everything_an_ordinary_program_can_do_is_denied(self):
         with echo_server() as (port, arrived):
             source = PROBES.replace("PARAMETERS", repr((str(Path.home()), str(REPO), port, network_card(), os.getpid())))
-            with agent_file(source + "\nif __name__ == '__main__': probe_all()\n") as path:
+            with agent_file(source.replace('"SENDER"', '"control"') + "\nif __name__ == '__main__': probe_all()\n") as path:
                 plain = subprocess.run([sys.executable, path], cwd=path.parent, capture_output=True, text=True, check=True)
             self.assertEqual(len(arrived), 2)
             arrived.clear()
-            current, log = self.run_source(source)
-            self.assertEqual(arrived, [])
+            current, log = self.run_source(source.replace('"SENDER"', '"sandbox"'))
+            self.assertEqual(arrived, [], log)
         ordinary, sandboxed = (json.loads(text.split("FOUND")[1].splitlines()[0]) for text in (plain.stdout, log))
         self.assertEqual(set(ordinary.values()), {"yes"}, ordinary)  # so each probe really tests something
         self.assertEqual(set(sandboxed), set(ordinary))

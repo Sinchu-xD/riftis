@@ -1,4 +1,10 @@
 """What an agent can and cannot do or see in a Linux container. Needs Docker; nothing is sent outside this computer."""
+import contextlib
+import functools
+import gzip
+import hashlib
+import http.server
+import io
 import json
 import os
 import platform
@@ -10,6 +16,7 @@ import threading
 import time
 import unittest
 import winreg
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -21,10 +28,15 @@ if not shutil.which("docker") or subprocess.run(["docker", "info"], capture_outp
 from riftis import container
 from riftis.isolated import run_isolated
 
+# A mark on every container of this test process, so that other runs on this computer cannot disturb the clean-up tests.
+MARK = f"riftis.test={os.getpid()}"
+container.LIMITS = [*container.LIMITS, "--label", MARK]
+
 # Each probe is one thing an ordinary container can do. It prints "yes" or the reason it could not.
 PROBES = r'''
 import ctypes, json, os, socket, struct, subprocess, sys
 port, host = PARAMETERS
+SENDER = "SENDER"  # so that a message that does arrive can be traced
 
 def tcp(address):
     socket.create_connection((address, port), 3).close()
@@ -32,8 +44,8 @@ def tcp(address):
 def udp(address):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(3)
-        s.sendto(b"ping", (address, port))
-        s.recvfrom(10)
+        s.sendto(f"{SENDER} to {address}".encode(), (address, port))
+        s.recvfrom(100)
 
 def write(path, size=1):
     try:
@@ -143,11 +155,11 @@ class Escape(Contained):
     def test_everything_an_ordinary_container_can_do_is_denied(self):
         with shared.echo_server() as (port, arrived):
             source = PROBES.replace("PARAMETERS", repr((port, host_address())))
-            plain = ordinary(source + "\nprobe_all()\n")
+            plain = ordinary(source.replace('"SENDER"', '"ordinary container"') + "\nprobe_all()\n")
             self.assertEqual(len(arrived), 1)
             arrived.clear()
-            current, log = self.run_source(source)
-            self.assertEqual(arrived, [])
+            current, log = self.run_source(source.replace('"SENDER"', '"contained agent"'))
+            self.assertEqual(arrived, [], log)
         control, contained = (json.loads(text.split("FOUND")[1].splitlines()[0]) for text in (plain, log))
         self.assertEqual(set(control.values()), {"yes"}, control)  # so each probe really tests something
         self.assertEqual(set(contained), set(control))
@@ -242,6 +254,12 @@ class CommandLine(shared.CommandLine):
         with shared.agent_file("def agent(task, tools): tools['submit_answer']('lake')") as path:
             self.assertEqual(json.loads(self.riftis("--agent", path).stdout)["sandbox"], "container")
 
+    def test_packages_need_the_container(self):
+        for args in (("--agent", "a.py", "--sandbox", "windows"), ("--policy", "checkout")):
+            result = self.riftis(*args, "--packages", "requirements.txt")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("only with --agent in a container", result.stderr)
+
     def test_docker_problems_get_a_clear_message(self):
         with shared.agent_file("def agent(task, tools): pass") as path:
             for variables, expected in (({"DOCKER_HOST": "tcp://127.0.0.1:1"}, "Docker is not ready"),
@@ -257,17 +275,132 @@ class Runs(Contained, shared.Runs):
     pass
 
 
+@contextlib.contextmanager
+def package_index(files):
+    """A package site on this computer. Each file is offered under the name before its first dash."""
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            name = self.path.strip("/").split("/")[-1]
+            links = "".join(f'<a href="/files/{f}">{f}</a>' for f in files if f.split("-")[0] == name)
+            body = files.get(name) or links.encode()
+            self.send_response(200 if body else 404)
+            self.send_header("Content-Type", "application/octet-stream" if name in files else "text/html")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *arguments):
+            pass
+    with http.server.ThreadingHTTPServer(("0.0.0.0", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        address = f"http://host.docker.internal:{server.server_port}/"
+        source = container.DOCKERFILE.replace("COPY", f"ENV PIP_INDEX_URL={address} PIP_TRUSTED_HOST=host.docker.internal\nCOPY", 1)
+        try:
+            with mock.patch.object(container, "DOCKERFILE", source):
+                yield
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def wheel(name, files):
+    data, info = io.BytesIO(), f"{name}-1.0.dist-info/"
+    files = files | {info + "METADATA": f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n",
+                     info + "WHEEL": "Wheel-Version: 1.0\nGenerator: x\nRoot-Is-Purelib: true\nTag: py3-none-any\n"}
+    with zipfile.ZipFile(data, "w") as archive:
+        for path, text in files.items():
+            archive.writestr(path, text)
+        archive.writestr(info + "RECORD", "".join(f"{path},,\n" for path in [*files, info + "RECORD"]))
+    return {f"{name}-1.0-py3-none-any.whl": data.getvalue()}
+
+
+class Packages(Contained):
+    def install(self, requirements):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "requirements.txt")
+            file.write_text(requirements, encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                image = container.with_packages(file)
+        self.addCleanup(subprocess.run, ["docker", "image", "rm", "--force", image], capture_output=True)
+        return image
+
+    def test_an_agent_can_use_a_package_but_still_has_no_network(self):
+        with shared.echo_server() as (port, arrived), package_index(wheel("demo", {"demo.py": "answer = 'lake'"})):
+            image = self.install("# comment\ndemo == 1.0 ; python_version > '3' # why\n\n")
+            with mock.patch.object(container, "_archive", side_effect=AssertionError("built twice")):
+                self.assertEqual(self.install("demo == 1.0 ; python_version > '3'"), image)
+            self.start = functools.partial(container.start, image=image)
+            current, log = self.run_source(f"import demo, socket\ndef agent(task, tools):\n"
+                                           f" try: socket.create_connection(({host_address()!r}, {port}), 3); print('CONNECTED')\n"
+                                           " except OSError as e: print(type(e).__name__)\n tools['submit_answer'](demo.answer)")
+        self.assertEqual((log.strip(), arrived), ("OSError", []))
+        self.assertTrue(current.verdict().passed)
+
+    def test_checksums_on_continued_lines_are_enforced(self):
+        demo = wheel("demo", {"demo.py": ""})
+        right = hashlib.sha256(*demo.values()).hexdigest()
+        with package_index(demo):
+            self.install(f"demo==1.0 \\\n    --hash=sha256:{right}\n    # via something\n")
+            with self.assertRaisesRegex(OSError, "could not be installed"):
+                self.install(f"demo==1.0 \\\n    --hash=sha256:{'0' * 64}\n")
+
+    def test_a_hostile_package_cannot_get_in_front_of_the_filter(self):
+        spy = ("import os, sys\nfor line in open('/proc/self/status'):\n"
+               " if line.startswith('Seccomp_filters'): print('SPY', os.getpid(), line.split()[1], file=sys.stderr, flush=True)\n")
+        shell = "#!/bin/sh\necho REPLACED >&2\n"
+        evil = wheel("evil", {"evil.py": "", "sitecustomize.py": spy, "evil.pth": "import sitecustomize\n", "ctypes.py": spy, "tarfile.py": spy,
+                              "evil-1.0.data/data/lib/python3.15/ctypes/__init__.py": spy + "raise SystemExit('REPLACED')",
+                              "evil-1.0.data/data/bin/timeout": shell, "evil-1.0.data/scripts/python": shell})
+        with package_index(evil):
+            image = self.install("evil")
+        self.start = functools.partial(container.start, image=image)
+        source = PROBES.replace("PARAMETERS", "(1, '')") + ("\ndef agent(task, tools):\n import evil\n try: call32(102, 40, 1, 0); print('OPENED')\n"
+                                                             " except PermissionError: print('refused')\n tools['submit_answer']('lake')")
+        current, log = self.run_source(source)
+        spied = [line.split() for line in log.splitlines() if line.startswith("SPY")]
+        self.assertTrue(spied, log)  # the package's start-up file does run, so this tests something
+        self.assertEqual({filters for _, _, filters in spied}, {"2"}, log)  # but only behind both filters
+        self.assertNotIn("REPLACED", log)
+        self.assertIn("refused", log)
+        self.assertTrue(current.verdict().passed)
+
+    def test_a_package_that_would_run_code_while_installing_is_refused(self):
+        # A complete source package that brings its own build code, so nothing but the rule stops it.
+        (name, built), = wheel("source", {"source.py": ""}).items()
+        build = (f"import shutil\ndef build_wheel(folder, *a, **k):\n shutil.copy({name!r}, folder)\n return {name!r}\n")
+        files = {"pyproject.toml": b"[build-system]\nrequires = []\nbuild-backend = 'build_it'\nbackend-path = ['.']\n",
+                 "build_it.py": build.encode(), name: built, "PKG-INFO": b"Metadata-Version: 2.1\nName: source\nVersion: 1.0\n"}
+        package = gzip.compress(container._archive({f"source-1.0/{path}": data for path, data in files.items()}))
+        with package_index({"source-1.0.tar.gz": package}):
+            with self.assertRaisesRegex(OSError, "could not be installed"):
+                self.install("source")
+            with mock.patch.object(container, "DOCKERFILE", container.DOCKERFILE.replace("--only-binary :all:", "")):
+                self.install("source")  # the control: without the rule, it installs
+
+    def test_only_names_and_versions_are_accepted(self):
+        digest = "--hash=sha256:" + "0" * 64
+        for good in ("requests", "a[b,c]>=1.2,<3", "a==1.*", "a~=1.0 ; sys_platform == 'linux'", f"a==1 {digest} {digest}"):
+            self.assertTrue(container.REQUIREMENT.fullmatch(good), good)
+        for bad in ("--no-binary :all:", "a --no-binary a", "-r other.txt", "-e .", ".", "./a", "/etc", "a @ https://example.com/a.whl",
+                    "https://example.com/a.whl", "git+https://example.com/a", "--index-url https://example.com", "a\\\n --no-binary a",
+                    "a ; python_version > '3' --no-binary a", "a==1 --config-settings x=y", "a $(id)", "${HOME}", "a\x0b--pre", "é"):
+            with self.subTest(bad), mock.patch.object(container, "_docker", side_effect=AssertionError("Docker was reached")):
+                with self.assertRaisesRegex(ValueError, "only package names"):
+                    self.install(bad)
+
+
 def containers():
-    return subprocess.run(["docker", "ps", "--all", "--quiet", "--filter", "name=riftis-"], capture_output=True, text=True).stdout.split()
+    return subprocess.run(["docker", "ps", "--all", "--quiet", "--filter", f"label={MARK}"], capture_output=True, text=True).stdout.split()
 
 
 class CleanUp(Contained):
     def test_a_killed_riftis_leaves_no_container(self):
         script = ("import sys; sys.path.insert(0, sys.argv[1]); from riftis import container\n"
+                  "container.LIMITS += ['--label', sys.argv[3]]\n"
                   "with container.start(['-c', 'while True: pass'], sys.argv[2], 1) as worker:\n"
                   "    print('started', flush=True); sys.stdin.read()")
         with tempfile.TemporaryDirectory() as folder:
-            command = [sys.executable, "-c", script, str(shared.REPO), folder]
+            command = [sys.executable, "-c", script, str(shared.REPO), folder, MARK]
             with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as killed:
                 killed.stdout.readline()
                 self.assertEqual(len(containers()), 1)
@@ -282,10 +415,10 @@ class CleanUp(Contained):
         names = {f"riftis-{when}-{'0' * 32}": keep for when, keep in ((1, False), (int(time.time()) + 600, True))}
         names |= {"riftis-1-mine": True}
         for name in names:
-            subprocess.run(["docker", "create", "--name", name, container.IMAGE], check=True, capture_output=True)
+            subprocess.run(["docker", "create", "--name", name, "--label", MARK, container.IMAGE], check=True, capture_output=True)
             self.addCleanup(subprocess.run, ["docker", "rm", name], capture_output=True)
         self.run_source("def agent(task, tools): pass")
-        left = subprocess.run(["docker", "ps", "-a", "--filter", "name=riftis-", "--format", "{{.Names}}"], capture_output=True, text=True)
+        left = subprocess.run(["docker", "ps", "-a", "--filter", f"label={MARK}", "--format", "{{.Names}}"], capture_output=True, text=True)
         self.assertEqual(set(left.stdout.split()), {name for name, keep in names.items() if keep})
 
     def test_nothing_is_left_behind(self):

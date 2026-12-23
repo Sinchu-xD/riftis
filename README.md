@@ -93,6 +93,8 @@ The agent runs in a Linux container that is created for this run and deleted aft
 
 Either way the agent may use 512 MB of memory and 60 seconds. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
 
+If your agent needs Python packages, list them in a file and add `--packages requirements.txt`. They are installed once, before the run, and the agent still has no network when it runs. The list may hold only package names and versions, and only packages with a ready-made version (a wheel) for Python 3.15 on Linux can be used. Pin exact versions, such as `requests==2.32.5`, if every computer should get the same ones. The installed set is kept as a Docker image named `riftis-packages`, which you can delete at any time.
+
 Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads.
 
 The first run in the Windows sandbox makes a 41 MB copy of Python in `runs/`, which you can delete at any time.
@@ -116,7 +118,8 @@ The first run in the Windows sandbox makes a 41 MB copy of Python in `runs/`, wh
 
 - Neither sandbox has a known way out, but no outside expert has reviewed them, so do not use them for malware.
 - The container was tested only with Docker Desktop on Windows with an Intel processor. The Windows sandbox works only on Windows.
-- An agent is one file and can import only Python's standard library. The Windows sandbox also leaves out `ssl` and `ctypes`.
+- An agent is one file. In the Windows sandbox it can import only Python's standard library, without `ssl` and `ctypes`.
+- Packages are downloaded from pypi.org and are as trustworthy as their authors. They run only inside the container, next to the agent.
 - If Riftis itself is killed during a run, the container ends by itself within about a minute. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.

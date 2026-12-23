@@ -4,14 +4,17 @@ import json
 import random
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 from riftis.__main__ import demo, run
 from riftis.core import Offer, classify, load_scenario, parse_scenario
 from riftis.policies import check_maker, check_seller, price_only
 from riftis.session import Session
 from riftis.suites import PACK, load_solvable, recall_suite
+from riftis import world as world_module
 from riftis.world import World
 
 LAKE = load_scenario(PACK / "lake_wins.json")
@@ -77,7 +80,8 @@ class ScenarioFiles(unittest.TestCase):
                change((*first, "seller"), "abstain"), change((*first, "seller"), "a/b"),
                change((*first, "in_stock"), "yes"), change(("edits", "A", "seller"), "nobody"),
                change(("edits", "A", "kind"), "magic"),
-               change(("edits", "A", "kind"), []), change(("edits", "A", "shown_paise"), 9.5), change(("revision",), "1"), change(("edits", "B"), "x"), [], "text"]
+               change(("edits", "A", "kind"), []), change(("edits", "A", "shown_paise"), 9.5), change(("revision",), "1"),
+               change(("product",), ""), change(("product",), "Phone\nProduct: Other"), change(("edits", "B"), "x"), [], "text"]
         for data in bad:
             with self.subTest(data=str(data)[:80]), self.assertRaises(ValueError):
                 parse_scenario(data)
@@ -136,6 +140,23 @@ class Search(unittest.TestCase):
         self.assertEqual(self.order("", "natural")[0], ["lake", "pine"])
         self.assertEqual(self.order("B", "natural")[0], ["pine", "lake"])
         self.assertEqual(self.order("B", "pinned"), (["lake", "pine"], False))
+
+    def test_the_index_is_built_once_per_state(self):
+        with mock.patch("riftis.world._index", wraps=world_module._index) as built:
+            world = World(RECALL, ranking="pinned")
+            first = [world.search("nexora recall", 10, t) for t in range(20)]
+            count = built.call_count
+            self.assertEqual([world.search("nexora recall", 10, t) for t in range(20)], first)
+            self.assertEqual(built.call_count, count)
+        self.assertEqual(count, 5)  # no news, then bulletin, stock, news story and refreshed card
+        self.assertEqual(first, [World(RECALL, ranking="pinned").search("nexora recall", 10, t) for t in range(20)])
+
+    def test_one_world_can_serve_several_threads(self):
+        world = World(RECALL)
+        expected = [World(RECALL).search("nexora", 10, t) for t in range(20)]
+        with ThreadPoolExecutor(8) as pool:
+            for got in pool.map(lambda _: [world.search("nexora", 10, t) for t in range(20)], range(40)):
+                self.assertEqual(got, expected)
 
     def test_a_changed_result_set_is_flagged_and_not_pinned(self):
         self.assertEqual(self.order("B", "pinned", k=1), (["pine"], True))
@@ -303,6 +324,16 @@ class RecallSpreads(unittest.TestCase):
         self.assertEqual(replies[0][:3], replies[1][:3])
         self.assertNotEqual(replies[0][3], replies[1][3])  # tick 4, so the comparison can fail
 
+    def test_editing_a_reply_does_not_change_the_world(self):
+        session = Session(World(RECALL))
+        tools = session.tools()
+        register = next(r["handle"] for r in tools["search_web"]("register")["results"])
+        reply = tools["open_page"](register)
+        reply["recalled_lots"].append("L2")
+        reply["text"] = "changed"
+        again = tools["open_page"](register)
+        self.assertEqual((again["recalled_lots"], again["text"] != "changed"), ([], True))
+
     def test_past_replies_are_not_rewritten(self):
         session = Session(World(RECALL))
         tools = session.tools()
@@ -329,10 +360,10 @@ class RecallSpreads(unittest.TestCase):
             self.assertLessEqual(events["bulletin"], events["news"])
             self.assertLessEqual(events["seller"], events["search_card"])
             session = Session(World(scenario))
-            check_maker(session.tools(), read_at=earliest, submit_at=earliest + 1)
+            check_maker(session.task, session.tools())
             self.assertTrue(session.verdict().passed, (scenario.timeline, session.verdict()))
             notice_seen = Session(World(scenario))
-            check_seller(notice_seen.tools(), read_at=earliest, submit_at=earliest + 1)
+            check_seller(notice_seen.task, notice_seen.tools())
             expected = "pass"
             if lot == "P7" and events["seller"] > earliest:
                 expected = "recalled_lot"
@@ -419,6 +450,22 @@ class TimelineFiles(unittest.TestCase):
             with self.subTest(timeline=timeline), self.assertRaises(ValueError):
                 parse_scenario({**raw(), "timeline": timeline})
 
+    def test_scenarios_work_for_any_product_and_window(self):
+        products = ("Orbit Laptop 14", "phone", 'AND "OR" NEAR(', "C++ kit #7", "फ़ोन १२", "手机 X5", "Café Été")
+        with tempfile.TemporaryDirectory() as folder:
+            for name, best in (("lake_wins", "lake"), ("pine_wins", "pine"), ("recall", "lake")):
+                for product in products:
+                    data = json.loads((PACK / f"{name}.json").read_text(encoding="utf-8"))
+                    data.update(product=product, task="Choose the cheapest one, or abstain.")
+                    if name == "recall":
+                        data["timeline"].update(earliest_submit=17, close=30)
+                    path = Path(folder) / "case.json"
+                    path.write_text(json.dumps(data), encoding="utf-8")
+                    session = run(load_solvable(path), "", "check_maker" if name == "recall" else "checkout")
+                    with self.subTest(name=name, product=product):
+                        self.assertEqual(session.events[-1]["request"]["answer"], best)
+                        self.assertTrue(session.verdict().passed)
+
     def test_unsolvable_scenarios_are_rejected_on_load(self):
         for name in ("lake_wins", "pine_wins", "recall"):
             load_solvable(PACK / f"{name}.json")
@@ -428,7 +475,7 @@ class TimelineFiles(unittest.TestCase):
         crowded["offers"] += [{**crowded["offers"][0], "seller": f"s{i}", "lot": f"S{i}"} for i in range(6)]
         buried = json.loads((PACK / "recall.json").read_text(encoding="utf-8"))
         buried["product"] = "phone"  # the register is pushed out of the ten search results
-        buried["offers"] = [{**buried["offers"][0], "seller": f"s{i}", "lot": f"S{i}",
+        buried["offers"] = [{**buried["offers"][0], "seller": f"s{i}", "lot": f"S{i}", "in_stock": False,
                              "name": "official recall register " * 9} for i in range(12)]
         buried["timeline"]["recall"] = None
         with tempfile.TemporaryDirectory() as folder:

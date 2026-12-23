@@ -14,12 +14,9 @@ PACK = Path(__file__).resolve().parent.parent / "packs" / "shopping"
 def load_solvable(path):
     """Load a scenario, rejecting it if a careful agent with the normal tools cannot pass."""
     scenario = load_scenario(path)
-    session, timeline = Session(World(scenario)), scenario.timeline
+    session = Session(World(scenario))
     try:
-        if timeline:
-            check_maker(session.tools(), timeline.close - 1, timeline.close)
-        else:
-            checkout(session.tools())
+        (check_maker if scenario.timeline else checkout)(session.task, session.tools())
     except (KeyError, StopIteration):
         pass  # the agent ran out of time or actions, so the verdict below is not a pass
     if not session.verdict().passed:

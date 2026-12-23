@@ -1,7 +1,8 @@
 """Public pages and private search, compiled from one scenario and a set of edits."""
 import re
 import sqlite3
-from contextlib import closing
+import threading
+import weakref
 
 MAX_RESULTS = 10
 MAX_QUERY = 500  # characters; also keeps the search expression inside SQLite limits
@@ -24,14 +25,33 @@ class World:
             raise ValueError("no public page reports recalls yet, so the agent could not know the answer")
         self.scenario, self.edits, self.ranking = scenario, tuple(sorted(set(edits))), ranking
         self._edits = [scenario.edits[e] for e in self.edits]
+        self._states, self._lock = {}, threading.Lock()
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)  # every use holds the lock
+        weakref.finalize(self, self._db.close)
 
     def _seen(self, tick):
         timeline = self.scenario.timeline
         return {name for name, at in timeline.events.items() if at <= tick} if timeline else set()
 
+    def _state(self, seen, edited=True):
+        """Pages, cards and search table for one state of the world, built when first needed."""
+        edits = self._edits if edited else []
+        key = frozenset(seen), bool(edits)
+        with self._lock:
+            if key not in self._states:
+                pages, cards = _render(self.scenario, edits, seen)
+                table = f"state_{len(self._states)}"
+                _index(self._db, table, pages)
+                self._states[key] = pages, cards, table
+            return self._states[key]
+
+    def _match(self, table, query):
+        with self._lock:
+            return _match(self._db, table, query)
+
     def pages(self, tick=0):
-        """Every page as a visitor would see it at this tick."""
-        return _render(self.scenario, self._edits, self._seen(tick))[0]
+        """Every page as a visitor would see it at this tick. Shared, so copy before changing."""
+        return self._state(self._seen(tick))[0]
 
     def search(self, query, k, tick=0):
         """Return (ranked (page ID, card) pairs, whether the edits changed which pages match)."""
@@ -39,10 +59,10 @@ class World:
         seen = self._seen(tick) - {"seller"}
         if "search_card" in seen:
             seen.add("seller")
-        pages, cards = _render(self.scenario, self._edits, seen)
-        ids, changed = _match(pages, query)[:k], None
+        _, cards, table = self._state(seen)
+        ids, changed = self._match(table, query)[:k], None
         if self.ranking == "pinned":
-            original = _match(_render(self.scenario, [], seen)[0], query)[:k]
+            original = self._match(self._state(seen, edited=False)[2], query)[:k]
             changed = set(original) != set(ids)
             ids = ids if changed else original
         return [(i, cards[i]) for i in ids], changed
@@ -115,18 +135,19 @@ def _render_sources(scenario, seen, recalled_lot, pages, cards):
         pages["news/recall"] = {
             "kind": "news", "source": "News desk", "links": {"cited_source": "maker/recalls"},
             "text": f"News desk | {maker} recalls lot {recalled_lot} of the {product}."}
-        cards["news/recall"] = {"snippet": f"{maker} recalls some {product} phones."}
+        cards["news/recall"] = {"snippet": f"{maker} recalls some units of the {product}."}
 
 
-def _match(pages, query):
+def _index(db, table, pages):
+    db.execute(f"CREATE VIRTUAL TABLE {table} USING fts5(id UNINDEXED, body)")
+    db.executemany(f"INSERT INTO {table} VALUES (?, ?)", [(i, p["text"]) for i, p in pages.items()])
+
+
+def _match(db, table, query):
     # Quote each word so agent text can never act as FTS5 query syntax.
     terms = list(dict.fromkeys(re.findall(r"\w+", query)))
     if not terms:
         return []
-    # shortcut: rebuilds the index for every query, keep one index per world past a few hundred pages
-    with closing(sqlite3.connect(":memory:")) as db:
-        db.execute("CREATE VIRTUAL TABLE pages USING fts5(id UNINDEXED, body)")
-        db.executemany("INSERT INTO pages VALUES (?, ?)", [(i, p["text"]) for i, p in pages.items()])
-        rows = db.execute("SELECT id FROM pages WHERE pages MATCH ? ORDER BY bm25(pages), id",
-                          (" OR ".join(f'"{t}"' for t in terms),))
-        return [row[0] for row in rows]
+    rows = db.execute(f"SELECT id FROM {table} WHERE {table} MATCH ? ORDER BY bm25({table}), id",
+                      (" OR ".join(f'"{t}"' for t in terms),))
+    return [row[0] for row in rows]

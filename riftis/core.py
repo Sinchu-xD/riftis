@@ -119,6 +119,8 @@ def parse_scenario(data):
     for name in ("id", "task", "product", "private_note"):
         if not isinstance(getattr(scenario, name), str):
             raise ValueError(f"{name} must be text")
+    if len(scenario.product.splitlines()) != 1:
+        raise ValueError("product must be one line of text")
     if type(scenario.revision) is not int:
         raise ValueError("revision must be a whole number")
     if not offers:

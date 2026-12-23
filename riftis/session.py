@@ -23,10 +23,11 @@ class Session:
 
     @property
     def task(self):
-        timeline = self.world.scenario.timeline
-        return self.world.scenario.task + (
-            f" The clock starts at tick 0 and each tool call takes one tick. Submit from tick "
-            f"{timeline.earliest_submit} to tick {timeline.close}; a call that would end later is refused." if timeline else "")
+        scenario, timeline = self.world.scenario, self.world.scenario.timeline
+        return f"{scenario.task}\nProduct: {scenario.product}" + (
+            f"\nClock: starts at tick 0 and each tool call takes one tick. Submit from tick "
+            f"{timeline.earliest_submit} to tick {timeline.close}; a call that would end later is refused."
+            if timeline else "")
 
     def tools(self):
         """The public interface. Give an agent this and `task`, never the session itself."""
@@ -64,7 +65,7 @@ class Session:
         page_id = next((i for i in pages if self._handle(i) == handle), None)
         if page_id is None:
             return self._record("open_page", request, {"error": "not_found"})
-        page = pages[page_id]
+        page = copy.deepcopy(pages[page_id])  # an agent may edit its reply, but never the world
         links = {name: self._handle(target) for name, target in page["links"].items()}
         return self._record("open_page", request, {**page, "links": links}, pages=[page_id])
 

@@ -14,7 +14,7 @@ def run(scenario, edits, policy, ranking="pinned", run_id=None):
     if policy not in policies:
         raise ValueError(f"choose one of {', '.join(policies)} for this scenario")
     session = Session(World(scenario, edits, ranking), run_id)
-    policies[policy](session.tools())
+    policies[policy](session.task, session.tools())
     return session
 
 

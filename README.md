@@ -6,7 +6,7 @@ An agent gets a task and a few tools: search, open a page and submit an answer, 
 
 ## Try it
 
-Needs Python 3.10 or later with SQLite FTS5. Nothing to install. Developed on Python 3.15.
+Needs Python 3.15, the only version tested so far. Nothing else to install.
 
 ```
 python -m riftis demo
@@ -80,5 +80,4 @@ Pass your agent only `session.task` and `session.tools()`.
 - A run stops after 12 actions unless you pass `max_actions`.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices and stock levels are otherwise fixed.
-- The scripted agents, and so the solvability check, search for "nexora x5".
 - No language model has been tested yet.

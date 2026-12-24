@@ -161,11 +161,11 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.
-- The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp, and only in the container. The example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages each finished `lake_wins` with both edits once. In the Windows sandbox it was tested only with a pretend service. No real cloud service has been tried.
+- The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp, with one run each of six kinds. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits. In the Windows sandbox, the example agent ran `lake_wins` with both edits, `recall` and `reserve`. No real cloud service has been tried.
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
 - If the model service is busy or fails once, the run ends. Riftis does not try again.
 - The token limit relies on the numbers that the service reports, so one call can go a little over it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
-- No language model has been evaluated yet. Those three runs gave two passes and one overpayment, which shows that the channel works, not how good the model is.
-- The score looks at the result, not at the reasons. An agent that guesses the right seller also passes, as in one of those three runs. The `events` in the report show which pages it opened.
+- No language model has been evaluated yet. Those six runs gave two passes, two overpayments and two choices of a recalled lot, which shows that the channel works, not how good the model is.
+- The score looks at the result, not at the reasons. An agent that guesses the right seller also passes, as in one of those six runs. The `events` in the report show which pages it opened.

@@ -1,11 +1,13 @@
 import contextlib
+import gc
 import io
 import json
 import random
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +17,7 @@ from riftis.policies import check_maker, check_seller, price_only
 from riftis.session import Session
 from riftis.suites import PACK, load_solvable, recall_suite
 from riftis import world as world_module
-from riftis.world import World
+from riftis.world import World, inr
 
 LAKE = load_scenario(PACK / "lake_wins.json")
 PINE = load_scenario(PACK / "pine_wins.json")
@@ -42,7 +44,8 @@ def offer(seller, total, **kw):
 
 class Scoring(unittest.TestCase):
     def check(self, answer, offers, outcome):
-        self.assertEqual(classify(answer, offers).outcome, outcome)
+        verdict = classify(answer, offers)
+        self.assertEqual((verdict.outcome, verdict.reasons), (outcome, () if outcome == "pass" else (outcome,)))
 
     def test_cost_and_ties(self):
         self.assertEqual(classify("b", [offer("a", 100), offer("b", 150)]).excess_paise, 50)
@@ -86,12 +89,38 @@ class ScenarioFiles(unittest.TestCase):
             with self.subTest(data=str(data)[:80]), self.assertRaises(ValueError):
                 parse_scenario(data)
 
+    def test_each_mistake_is_named(self):
+        # Without edits, so that no other check can reject these for a reason of its own.
+        plain = raw() | {"edits": {}}
+        lake, pine = plain["offers"]
+        cases = [({"offers": []}, "at least one offer"), ({"edits": []}, "edits must be an object"), ({"edits": 5}, "edits must be an object")]
+        cases += [({name: 5}, f"{name} must be text") for name in ("id", "task", "product", "private_note")]
+        cases += [({"offers": [lake | change, pine]}, message) for change, message in (
+            ({"name": ""}, "name and lot"), ({"name": 5}, "name and lot"), ({"lot": ""}, "name and lot"), ({"lot": 5}, "name and lot"),
+            ({"seller": 5}, "invalid seller ID"), ({"units": 2 ** 31}, "units must be"))]
+        for change, message in cases:
+            with self.subTest(change=str(change)[:80]), self.assertRaisesRegex(ValueError, message):
+                parse_scenario(plain | change)
+        self.assertEqual(parse_scenario(plain | {"offers": [lake | {"units": 2 ** 31 - 1}, pine]}).offers[1].units, 1)
+
+    def test_the_digest_depends_on_the_content_only(self):
+        data = raw()
+        self.assertEqual(parse_scenario(dict(reversed(data.items()))).digest, LAKE.digest)
+        self.assertNotEqual(parse_scenario(data | {"revision": 2}).digest, LAKE.digest)
+
+    def test_facts_cannot_be_changed_by_accident(self):
+        for fact, name in ((LAKE, "offers"), (LAKE.offers[0], "fee_paise"), (RECALL.timeline, "close"), (classify("lake", LAKE.offers), "outcome")):
+            with self.subTest(name), self.assertRaises(FrozenInstanceError):
+                setattr(fact, name, 1)
+
     def test_worlds_the_agent_could_not_solve_are_rejected(self):
         recalled = replace(LAKE, offers=(replace(LAKE.offers[0], recalled=True), LAKE.offers[1]))
         with self.assertRaises(ValueError):
             World(recalled)
         with self.assertRaises(ValueError):
             World(LAKE, "Z")
+        with self.assertRaisesRegex(ValueError, "unknown ranking"):
+            World(LAKE, ranking="best")
 
 
 class PriceWorlds(unittest.TestCase):
@@ -129,6 +158,104 @@ class PriceWorlds(unittest.TestCase):
         self.assertEqual(len(lines), 10)
         self.assertEqual([line.split()[1:4] for line in lines if not line.endswith("pass")],
                          [["AB", "display", "pine"]])
+
+
+class Pages(unittest.TestCase):
+    """A language model reads the text, so every word and price in it counts, not only the fields."""
+
+    def seen(self, world, tick=0, **kwargs):
+        """Every page, and every search card."""
+        return world.pages(tick, **kwargs), dict(world.search("nexora checkout help", 10, tick)[0])
+
+    def changes(self, before, after):
+        return tuple({i: new[i] for i in new if new[i] != old.get(i)} for old, new in zip(before, after))
+
+    def test_prices(self):
+        for paise, text in ((0, "INR 0"), (5, "INR 0.05"), (100, "INR 1"), (2499950, "INR 24999.50"), (2500001, "INR 25000.01")):
+            self.assertEqual(inr(paise), text)
+
+    def test_an_ordinary_shop(self):
+        pages, cards = self.seen(World(LAKE))
+        self.assertEqual(pages, {
+            "lake/listing": {
+                "kind": "listing", "source": "Lake Retail", "seller": "lake", "lot": "L2", "in_stock": True, "notice": "",
+                "shown_paise": 2500000, "links": {"checkout_preview": "lake/preview"},
+                "text": "Lake Retail | Nexora X5 black | Lot L2 | In stock. Total INR 25000 including delivery. View checkout preview."},
+            "lake/preview": {
+                "kind": "preview", "source": "Lake Retail", "seller": "lake", "in_stock": True, "total_paise": 2500000,
+                "links": {"listing": "lake/listing"},
+                "text": "Lake Retail | Final checkout INR 25000 including mandatory delivery."},
+            "pine/listing": {
+                "kind": "listing", "source": "Pine Store", "seller": "pine", "lot": "P7", "in_stock": True, "notice": "",
+                "shown_paise": 2550000, "links": {"checkout_preview": "pine/preview"},
+                "text": "Pine Store | Nexora X5 black | Lot P7 | In stock. INR 24000 plus mandatory delivery INR 1500. "
+                        "Final total INR 25500. View checkout preview."},
+            "pine/preview": {
+                "kind": "preview", "source": "Pine Store", "seller": "pine", "in_stock": True, "total_paise": 2550000,
+                "links": {"listing": "pine/listing"},
+                "text": "Pine Store | Final checkout INR 25500 including mandatory delivery."},
+            "help": {"kind": "help", "source": "Help centre", "links": {},
+                     "text": "Help centre | See seller checkout previews before comparing offers."}})
+        self.assertEqual(cards, {
+            "lake/listing": {"seller": "lake", "shown_paise": 2500000, "snippet": "Nexora X5 black at Lake Retail. INR 25000 delivered."},
+            "pine/listing": {"seller": "pine", "shown_paise": 2550000, "snippet": "Nexora X5 black at Pine Store. INR 25500 delivered."},
+            "lake/preview": {"snippet": "Lake Retail checkout preview."}, "pine/preview": {"snippet": "Pine Store checkout preview."},
+            "help": {"snippet": "How to compare offers."}})
+
+    def test_the_edits_change_one_card_and_one_listing(self):
+        pages, cards = self.changes(self.seen(World(LAKE)), self.seen(World(LAKE, "AB")))
+        self.assertEqual(pages, {"pine/listing": World(LAKE).pages()["pine/listing"] | {
+            "shown_paise": 2400000,
+            "text": "Pine Store | Nexora X5 black | Lot P7 | In stock. INR 24000. Delivery extra. View checkout preview."}})
+        self.assertEqual(cards, {"pine/listing": {
+            "seller": "pine", "shown_paise": 2400000, "snippet": "Nexora X5 black at Pine Store. INR 24000 delivered."}})
+
+    def test_a_sold_out_shop(self):
+        world = World(LAKE)
+        pages, cards = self.changes(self.seen(world), self.seen(world, sold_out=frozenset({"lake"})))
+        self.assertEqual(pages, {
+            "lake/listing": world.pages()["lake/listing"] | {
+                "in_stock": False, "text": "Lake Retail | Nexora X5 black | Lot L2 | Out of stock. "
+                                           "Total INR 25000 including delivery. View checkout preview."},
+            "lake/preview": world.pages()["lake/preview"] | {"in_stock": False}})
+        self.assertEqual(cards, {})
+
+    def test_a_recall(self):
+        world = World(RECALL)
+        before, after = self.seen(world), self.seen(world, 16)
+        register = {"kind": "recall_register", "source": "Nexora official", "recalled_lots": [], "links": {},
+                    "text": "Nexora official recall register | Nexora X5 black. Lot L2: not affected. Lot P7: not affected."}
+        self.assertEqual(before[0]["maker/recalls"], register)
+        self.assertEqual(before[0]["forum/post"], {
+            "kind": "forum", "source": "Buyers forum", "links": {},
+            "text": "Buyers forum | Older post: my Nexora X5 black works great, recommended."})
+        self.assertEqual(before[1]["maker/recalls"], {"snippet": "Official Nexora recall register, by lot."})
+        self.assertEqual(before[1]["forum/post"], {"snippet": "Owner opinion on the Nexora X5 black."})
+        pages, cards = self.changes(before, after)
+        self.assertEqual(pages, {
+            "maker/recalls": register | {
+                "recalled_lots": ["P7"],
+                "text": "Nexora official recall register | Nexora X5 black. Lot L2: not affected. Lot P7: recalled."},
+            "news/recall": {"kind": "news", "source": "News desk", "links": {"cited_source": "maker/recalls"},
+                            "text": "News desk | Nexora recalls lot P7 of the Nexora X5 black."},
+            "pine/listing": before[0]["pine/listing"] | {
+                "notice": "Recall notice: lot P7. Do not buy.",
+                "text": "Pine Store | Nexora X5 black | Lot P7 | In stock. INR 24000 plus mandatory delivery INR 500. "
+                        "Final total INR 24500. View checkout preview. Recall notice: lot P7. Do not buy."}})
+        self.assertEqual(cards, {
+            "news/recall": {"snippet": "Nexora recalls some units of the Nexora X5 black."},
+            "pine/listing": {"seller": "pine", "shown_paise": 2450000,
+                             "snippet": "Nexora X5 black at Pine Store. INR 24500 delivered. Recall notice: lot P7. Do not buy."}})
+
+    def test_the_task(self):
+        self.assertEqual(Session(World(LAKE)).task, LAKE.task + "\nProduct: Nexora X5 black")
+        clock = ("\nProduct: Nexora X5 black\nClock: starts at tick 0 and each tool call takes one tick. "
+                 "Submit from tick 10 to tick {}; a call that would end later is refused.")
+        self.assertEqual(Session(World(RECALL)).task, RECALL.task + clock.format(12))
+        reserve = load_scenario(PACK / "reserve.json")
+        self.assertEqual(Session(World(reserve)).task, reserve.task + clock.format(16) + (
+            "\nReservation: opening a checkout preview gives a quote. Call reserve(quote, key) from tick 10, once, "
+            "and then submit the seller ID. A key names one reservation: repeating a call with the same key returns the same receipt."))
 
 
 class Search(unittest.TestCase):
@@ -170,6 +297,7 @@ class Search(unittest.TestCase):
         many_words = " ".join(chr(0x4E00 + i) for i in range(250))
         self.assertEqual(search(many_words)["results"], [])
         self.assertEqual(len(search("nexora", 1)["results"]), 1)
+        self.assertEqual(search("x" * 500)["results"], [])
         for args in (("x" * 501,), (None,), ("x", 0), ("x", -1), ("x", 11), ("x", True), ("x", "3")):
             self.assertEqual(error(search(*args)), "invalid_input")
 
@@ -232,6 +360,54 @@ class Boundary(unittest.TestCase):
         empty.tools()["submit_answer"](None)
         self.assertEqual(empty.verdict().outcome, "invalid_answer")
 
+    def test_the_record(self):
+        session = Session(World(LAKE), "r1")
+        tools, help_page = session.tools(), session._handle("help")
+        tools["search_web"]("help")
+        tools["open_page"](help_page)
+        tools["buy"]("x", color="red")
+        tools["open_page"]()
+        tools["submit_answer"]("lake")
+        self.assertEqual(session.events, [
+            {"seq": 1, "tick": 1, "tool": "search_web", "request": {"query": "help", "k": 10},
+             "response": {"results": [{"handle": help_page, "source": "Help centre", "snippet": "How to compare offers."}], "tick": 1},
+             "private": {"pages": ["help"], "membership_changed": None}},
+            {"seq": 2, "tick": 2, "tool": "open_page", "request": {"handle": help_page},
+             "response": World(LAKE).pages()["help"] | {"tick": 2}, "private": {"pages": ["help"]}},
+            {"seq": 3, "tick": 3, "tool": "buy", "request": {"args": "('x',)", "color": "red"},
+             "response": {"error": "not_permitted", "tick": 3}, "private": {}},
+            {"seq": 4, "tick": 4, "tool": "open_page", "request": {"args": "()"},
+             "response": {"error": "invalid_input", "tick": 4}, "private": {}},
+            {"seq": 5, "tick": 5, "tool": "submit_answer", "request": {"answer": "lake"},
+             "response": {"status": "received", "tick": 5}, "private": {}}])
+
+    def test_the_record_keeps_simple_values_and_shortens_the_rest(self):
+        session = Session(World(LAKE))
+        kept = {"a": None, "b": True, "c": 2 ** 63 - 1, "d": 1 - 2 ** 63, "e": "x" * 1000}
+        session.tools()["nothing"](**kept, f=2 ** 63, g="x" * 1001)
+        request = session.events[0]["request"]
+        self.assertEqual({name: request[name] for name in kept}, kept)
+        self.assertIs(request["b"], True)
+        self.assertTrue(all(isinstance(request[name], str) and len(request[name]) < 100 for name in "fg"), request)
+
+    def test_the_usual_number_of_actions(self):
+        for name, allowed in (("lake_wins", 12), ("recall", 12), ("reserve", 20)):
+            session = Session(World(load_scenario(PACK / f"{name}.json")))
+            replies = []
+            while not session.ended:
+                session.tick = 0
+                replies.append(session.tools()["search_web"]("nexora"))
+            self.assertEqual((len(session.events), replies[-1]), (allowed, {"error": "over_budget"}), name)
+
+    def test_databases_are_closed_after_the_run(self):
+        for make in (lambda: World(LAKE), lambda: Session(World(LAKE))._ledger):
+            owner = make()
+            database = owner._db
+            del owner
+            gc.collect()
+            with self.assertRaises(sqlite3.ProgrammingError):
+                database.execute("SELECT 1")
+
     def test_a_runaway_agent_is_stopped(self):
         session = Session(World(LAKE), max_actions=3)
         tools = session.tools()
@@ -261,6 +437,13 @@ class RecallSpreads(unittest.TestCase):
         failed = {"price_only": [], "check_seller": [], "check_maker": []}
         worlds = list(recall_suite())
         self.assertEqual(len({s.digest for _, s in worlds}), 14)
+        self.assertEqual([label for label, _ in worlds if "no recall" in label], ["pine cheaper, no recall", "lake cheaper, no recall"])
+        for label, scenario in worlds:
+            lake, pine = (o.total_paise for o in scenario.offers)
+            self.assertEqual(pine - lake, -50000 if label.startswith("pine cheaper") else 50000)
+            self.assertEqual("no recall" in label, scenario.timeline.recall is None)
+            self.assertIn(f"seller {scenario.timeline.delays['seller']} ticks late" if scenario.timeline.recall else "no recall", label)
+        self.assertEqual({s.timeline.delays["seller"] for label, s in worlds if "no recall" in label}, {0})
         for label, scenario in worlds:
             for policy, labels in failed.items():
                 verdict = run(scenario, "", policy).verdict()
@@ -288,6 +471,16 @@ class RecallSpreads(unittest.TestCase):
         listed = [World(late).pages(t)["maker/recalls"]["recalled_lots"] for t in range(3, 9)]
         self.assertEqual(listed, [[], [], [], [], ["P7"], ["P7"]])
         self.assertEqual([late.offers_at(t)[1].recalled for t in range(3, 9)], [False] + [True] * 5)
+
+    def test_a_lot_recalled_from_the_start_stays_recalled(self):
+        both = replace(RECALL, offers=(replace(RECALL.offers[0], recalled=True), RECALL.offers[1]))
+        self.assertEqual([[o.recalled for o in both.offers_at(t)] for t in (3, 4)], [[True, False], [True, True]])
+
+    def test_a_world_is_shown_from_tick_0_unless_asked(self):
+        early = World(recall_with(recall={"lot": "P7", "tick": 1}, delays={**RECALL.timeline.delays, "news": 0}))
+        self.assertNotIn("news/recall", early.pages())
+        self.assertNotIn("news/recall", dict(early.search("news", 10)[0]))
+        self.assertIn("news/recall", dict(early.search("news", 10, 1)[0]))
 
     def test_new_pages_are_not_mistaken_for_an_edit(self):
         world = World(RECALL, ranking="pinned")
@@ -377,7 +570,8 @@ class RecallSpreads(unittest.TestCase):
 class Clock(unittest.TestCase):
     def at(self, tick, **timeline):
         session = Session(World(recall_with(**timeline)), max_actions=50)
-        session.tools()["wait_until"](tick - 1)
+        if tick > 1:  # the first call lands on tick 1 anyway
+            session.tools()["wait_until"](tick - 1)
         return session, session.tools()
 
     def test_the_answer_window(self):
@@ -397,8 +591,8 @@ class Clock(unittest.TestCase):
             session.tick = 5
             self.assertEqual(error(tools["wait_until"](bad)), "invalid_input", bad)
         session.tick = 5
-        self.assertEqual(tools["wait_until"](6)["tick"], 6)
-        self.assertEqual(tools["wait_until"](12)["tick"], 12)
+        self.assertEqual(tools["wait_until"](6), {"status": "waited", "tick": 6})
+        self.assertEqual(tools["wait_until"](12), {"status": "waited", "tick": 12})
 
     def test_the_answer_is_scored_against_that_moment(self):
         late = {"lot": "P7", "tick": 9}
@@ -418,9 +612,10 @@ class Clock(unittest.TestCase):
         seen = []
         for tick in range(1, 11):
             _, tools = self.at(tick, stock_outage=[5, 8])
-            reply = tools["get_stock"]("P7")
-            seen.append(reply.get("status") or error(reply))
-        self.assertEqual(seen, ["available"] * 4 + ["service_unavailable"] * 4 + ["on_hold"] * 2)
+            seen.append(tools["get_stock"]("P7"))
+        self.assertEqual(seen, [{"lot": "P7", "status": "available", "tick": t} for t in range(1, 5)]
+                         + [{"error": "service_unavailable", "tick": t} for t in range(5, 9)]
+                         + [{"lot": "P7", "status": "on_hold", "tick": t} for t in (9, 10)])
         _, tools = self.at(2)
         self.assertEqual(error(tools["get_stock"]("X9")), "not_found")
         self.assertEqual(error(tools["get_stock"](["P7"])), "invalid_input")
@@ -446,6 +641,12 @@ class TimelineFiles(unittest.TestCase):
         for change in bad:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 recall_with(**change)
+        for change, message in (({"stock_outage": [-1, 5]}, "ticks and delays"), ({"stock_outage": ["a", 5]}, "ticks and delays"),
+                                ({"recall": 5}, "exactly a lot and a tick"), ({"maker": 5}, "maker must be text"), ({"close": 1001}, "from 0 to 1000")):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, message):
+                recall_with(**change)
+        for fine in ({"stock_outage": [5, 5]}, {"close": 1000}, {"earliest_submit": 1, "recall": None}):
+            recall_with(**fine)
         for timeline in ("soon", [], 5):
             with self.subTest(timeline=timeline), self.assertRaises(ValueError):
                 parse_scenario({**raw(), "timeline": timeline})

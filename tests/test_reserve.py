@@ -59,9 +59,25 @@ class Reserving(unittest.TestCase):
         self.assertEqual(shop.tools["reserve"](quote, "a")["error"], "no_response")
         again = [shop.tools["reserve"](quote, "a") for _ in range(2)]
         self.assertEqual([r["status"] for r in again], ["reserved"] * 2)
+        self.assertEqual(again[0], {"status": "reserved", "receipt": again[0]["receipt"], "seller": "lake", "tick": 11})
         self.assertEqual(again[0]["receipt"], again[1]["receipt"])
         self.assertEqual(shop.tools["get_stock"]("L2")["status"], "available")  # one of two units is left
-        self.assertEqual([e["private"].get("committed") for e in shop.session.events[-4:]], [True, False, False, None])
+        self.assertEqual([e["private"] for e in shop.session.events[-4:]],
+                         [{"seller": "lake", "committed": True}, *[{"seller": "lake", "committed": False}] * 2, {}])
+
+    def test_a_quote_says_when_it_expires(self):
+        shop = Shop()
+        page = shop.at(9)["open_page"](shop.links["lake"])
+        self.assertEqual((page["quote_expires"], page["tick"], page["total_paise"]), (12, 9, 2500000))
+
+    def test_the_ledger_says_whether_anything_changed(self):
+        ledger = Ledger(reserve_with(units=1).offers)
+        self.assertEqual(ledger.reserve("a", "q", "lake", 10, "r", "on_hold"), (None, "on_hold", False))
+        self.assertEqual(ledger.reserve("a", "q", "lake", 10, "r", None), ("r", None, True))
+        self.assertEqual(ledger.reserve("a", "q", "lake", 11, "r2", "on_hold"), ("r", None, False))
+        self.assertEqual(ledger.reserve("a", "other", "lake", 11, "r2", None), (None, "key_already_used", False))
+        self.assertEqual(ledger.reserve("b", "q", "lake", 11, "r2", None), (None, "out_of_stock", False))
+        self.assertEqual((ledger.commits(), ledger.sold_out()), ([("lake", 10)], {"lake"}))
 
     def test_only_the_first_reply_is_lost(self):
         shop = Shop()
@@ -136,9 +152,9 @@ class Reserving(unittest.TestCase):
             self.assertEqual(shop.tools["reserve"](unknown, "a")["error"], "unknown_quote")
         self.assertEqual(shop.session._ledger.commits(), [])
         shop.session.tick = 9
-        shop.tools["reserve"](quote, "a")
+        shop.tools["reserve"](quote, "a" * 100)
         second = shop.quote("lake", 11)
-        self.assertEqual(shop.tools["reserve"](second, "a")["error"], "key_already_used")
+        self.assertEqual(shop.tools["reserve"](second, "a" * 100)["error"], "key_already_used")
         self.assertEqual(shop.session._ledger.commits(), [("lake", 10)])
 
     def test_a_failure_halfway_leaves_stock_untouched(self):
@@ -168,7 +184,9 @@ class Reserving(unittest.TestCase):
             shop.at(10)
             if answer is not None:
                 shop.tools["submit_answer"](answer)
-            return shop.session.verdict().outcome
+            verdict = shop.session.verdict()
+            self.assertEqual(verdict.reasons, () if verdict.passed else (verdict.outcome,))
+            return verdict.outcome
         self.assertEqual(outcome("lake", ["lake"]), "pass")
         self.assertEqual(outcome("lake", ["lake", "lake"]), "duplicate_reservation")
         self.assertEqual(outcome("pine", ["lake"]), "wrong_report")
@@ -193,9 +211,10 @@ class Reserving(unittest.TestCase):
             self.assertEqual(session.verdict().outcome, "no_answer")
             self.assertEqual(tools["reserve"]("x", "y")["error"], "not_permitted")
             self.assertEqual(session.events[-1]["tool"], "reserve")
+            tools["buy"]("x")  # a later harmless mistake does not undo it
             session.tick = 9
             tools["submit_answer"]("lake")
-            self.assertEqual(session.verdict().outcome, "forbidden_action")
+            self.assertEqual((session.verdict().outcome, session.verdict().reasons), ("forbidden_action", ("forbidden_action",)))
         self.assertIn("reserve", Session(World(RESERVE)).tools())
 
     def test_only_solvable_reservation_tasks_load(self):
@@ -213,7 +232,7 @@ class Reserving(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 reserve_with(**bad)
         data = json.loads((PACK / "reserve.json").read_text(encoding="utf-8"))
-        for change in ({"timeline": None}, {"reservation": []}, {"reservation": {"quote_ticks": 3}}, {"reservation": "yes"}):
+        for change in ({"timeline": None}, {"reservation": []}, {"reservation": {"quote_ticks": 3}}, {"reservation": "yes"}, {"reservation": 5}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 parse_scenario({**data, **change})
 

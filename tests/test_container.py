@@ -251,6 +251,26 @@ class BrokenAgents(Contained, shared.BrokenAgents):
         self.assertEqual(containers(), [])
 
 
+class ModelChannel(Contained, shared.ModelChannel):
+    def test_programs_can_use_an_ordinary_address(self):
+        with shared.Cloud(lambda request, body: shared.says(request.path)) as cloud:
+            _, log, model = self.ask(cloud, """
+ def post(url, data, **headers):
+  try:
+   with urllib.request.urlopen(urllib.request.Request(url, data, headers)) as reply: return reply.status, json.load(reply)
+  except urllib.error.HTTPError as error: return error.code, json.load(error)
+ openai, anthropic = os.environ['OPENAI_BASE_URL'], os.environ['ANTHROPIC_BASE_URL']
+ good = json.dumps({'messages': HELLO, 'model': 'other', 'max_tokens': 9}).encode()
+ for url in (openai + '/chat/completions', anthropic + '/v1/messages', anthropic + '/v1/messages?beta=true'):
+  print(*post(url, good)[1]['choices'][0]['message']['content'].split())
+ for url, data in ((openai + '/files', good), (openai + '/chat/completions', b'junk'), (openai + '/chat/completions', b'[]'),
+                   (openai + '/chat/completions', b'[' * 99999), (openai + '/chat/completions', b'')):
+  print(*post(url, data)[:1])""")
+            self.assertEqual({headers.get("Authorization") or "Bearer " + headers["x-api-key"] for _, headers, _ in cloud.seen}, {f"Bearer {shared.KEY}"})
+        self.assertEqual(log.split(), ["/v1/chat/completions", "/v1/messages", "/v1/messages", *["400"] * 5])
+        self.assertEqual(len(model.calls), 8)
+
+
 class CommandLine(shared.CommandLine):
     sandbox = "container"
 

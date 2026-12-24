@@ -1,0 +1,265 @@
+"""The channel to a language model, against a pretend cloud service on this computer. No real model or key is used."""
+import contextlib
+import http.server
+import json
+import socket
+import threading
+import time
+import unittest
+
+from riftis import model as channel
+from riftis.model import BudgetSpent, Model, ModelFailed, TimeUp
+
+KEY = "sk-test/7f3a+KEY"
+CHAT, MESSAGES = "/v1/chat/completions", "/v1/messages"
+HELLO = {"messages": [{"role": "user", "content": "hello"}]}
+LIMITED = HELLO | {"max_tokens": 9}
+
+
+def says(text="hi", **more):
+    """An answer in both formats at once."""
+    return {"choices": [{"message": {"role": "assistant", "content": text}}], "content": [{"type": "text", "text": text}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3}} | more
+
+
+class Cloud:
+    """Answers every request with `answer`, which may be a (status, headers, body) or a function of the request."""
+
+    def __init__(self, answer):
+        self.answer, self.seen, outer = answer, [], self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                outer.seen.append((self.path, dict(self.headers), body))
+                answer = outer.answer(self, body) if callable(outer.answer) else outer.answer
+                if answer is None:
+                    return  # the function has already replied
+                status, headers, reply = answer if isinstance(answer, tuple) else (200, {}, answer)
+                reply = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
+                self.send_response(status)
+                for name, value in ({"Content-Length": str(len(reply))} | headers).items():
+                    self.send_header(name, value)
+                self.end_headers()
+                with contextlib.suppress(OSError):
+                    self.wfile.write(reply)
+
+            do_GET = do_POST
+
+            def log_message(self, *arguments):
+                pass
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
+
+    def __enter__(self):
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,))
+        self.thread.start()
+        return self
+
+    def __exit__(self, *error):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+
+    def model(self, key=KEY, **options):
+        return Model(self.url, "test-model", key, **options)
+
+
+class Requests(unittest.TestCase):
+    def test_a_request_goes_through_with_the_key_and_the_chosen_model(self):
+        with Cloud(says()) as cloud:
+            model = cloud.model()
+            self.assertEqual(model.call(CHAT, HELLO | {"model": "expensive", "stream": False, "n": 1, "stop": None}, 5, step=2), (200, says()))
+            model.call(MESSAGES, HELLO | {"max_tokens": 5, "tools": [{"name": "mine"}, {"type": "custom", "name": "mine"}]}, 5)
+            (path, headers, body), (second_path, second_headers, second_body) = cloud.seen
+        self.assertEqual((path, second_path), (CHAT, MESSAGES))
+        self.assertEqual(body, {"model": "test-model", "max_completion_tokens": channel.OUTPUT_TOKENS} | HELLO)
+        self.assertEqual((second_body["model"], second_body["max_tokens"]), ("test-model", 5))
+        self.assertEqual((headers["Authorization"], headers.get("x-api-key")), (f"Bearer {KEY}", None))
+        self.assertEqual((second_headers["x-api-key"], second_headers.get("Authorization")), (KEY, None))
+        self.assertEqual({name: model.calls[0][name] for name in ("after_step", "path", "status", "input_tokens", "output_tokens")},
+                         {"after_step": 2, "path": CHAT, "status": 200, "input_tokens": 7, "output_tokens": 3})
+        self.assertEqual(model.tokens, 20)
+
+    def test_nothing_that_could_reach_the_internet_is_passed_on(self):
+        def part(**content):
+            return {"messages": [{"role": "user", "content": [content]}]}
+        deep, deeper = {"type": "text"}, {}
+        for _ in range(400):
+            deep = {"type": "tool_result", "content": [deep]}
+        for _ in range(100_000):
+            deeper = {"a": deeper}
+        cases = [
+            (CHAT, HELLO | {"web_search_options": {}}), (CHAT, HELLO | {"tools": [{"type": "web_search"}]}),
+            (CHAT, HELLO | {"tools": [{"type": "function", "function": {}}, {"type": "mcp", "server_url": "https://example.com"}]}),
+            (CHAT, HELLO | {"tools": [{"type": "function", "function": deeper}]}), (CHAT, HELLO | {"tools": [{"function": {}}]}), (CHAT, HELLO | {"tools": {"type": "function"}}),
+            (CHAT, part(type="image_url", image_url={"url": "https://example.com/?secret"})),
+            (CHAT, part(type="file", file={"file_id": "1"})), (CHAT, part(type=["text"])), (CHAT, part(text="no type")),
+            (CHAT, {"messages": [{"role": "user", "content": {"type": "text"}}]}), (CHAT, {"messages": "hello"}), (CHAT, {"messages": ["hello"]}),
+            (CHAT, {}), (CHAT, {"messages": [{"role": "assistant", "audio": {"id": "1"}}]}), (CHAT, part(**deep)), (CHAT, HELLO | {"stream": True}), (CHAT, HELLO | {"n": 5}), (CHAT, HELLO | {"store": True}),
+            (CHAT, HELLO | {"temperature": float("nan")}), (CHAT, HELLO | {"max_tokens": -1}), (CHAT, HELLO | {"max_tokens": True}),
+            (CHAT, HELLO | {"max_completion_tokens": "9"}),
+            (MESSAGES, LIMITED | {"tools": [{"type": "web_fetch_20260318", "name": "web_fetch"}]}),
+            (MESSAGES, HELLO), (MESSAGES, LIMITED | {"tools": [{"type": "function"}]}), (MESSAGES, LIMITED | {"mcp_servers": [{"url": "https://example.com"}]}),
+            (MESSAGES, LIMITED | {"container": "x"}), (MESSAGES, LIMITED | {"system": [{"type": "document"}]}), (MESSAGES, LIMITED | {"system": [{"type": "tool_result"}]}),
+            (MESSAGES, {"max_tokens": 9} | part(type="image", source={"type": "url", "url": "https://example.com"})),
+            (MESSAGES, {"max_tokens": 9} | part(type="tool_result", content=[{"type": "document", "source": {"type": "url"}}])),
+            (MESSAGES, {"max_tokens": 9} | part(type="server_tool_use", name="web_search")),
+            ("/v1/responses", HELLO), ("/v1/files", {}), ("/v1/../admin", HELLO), ("//example.com/v1/messages", HELLO), ("", HELLO),
+            ("https://example.com/v1/chat/completions", HELLO), (CHAT + "?a=b", HELLO), (CHAT + "\r\nX: y", HELLO)]
+        with Cloud(says()) as cloud:
+            for number, (path, body) in enumerate(cases):
+                with self.subTest(path=path, number=number, fields=list(body)):
+                    model = cloud.model()
+                    status, reply = model.call(path, body, 5)
+                    self.assertEqual((status, reply["error"]["code"]), (400, "not_allowed_by_riftis"))
+                    self.assertEqual(model.calls[0]["status"], 400)
+                    self.assertEqual(model.calls[0]["path"], path if path in (CHAT, MESSAGES) else "other")  # an agent could send a huge one
+                    json.dumps(model.calls)
+            self.assertEqual(cloud.seen, [])
+
+    def test_a_whole_conversation_can_be_sent_back(self):
+        chat = {"messages": [
+            {"role": "system", "content": "hi"}, {"role": "user", "content": [{"type": "text", "text": "hi"}]},
+            {"role": "assistant", "content": None, "refusal": None, "audio": None, "annotations": [], "reasoning_content": "hm",
+             "tool_calls": [{"id": "1", "type": "function", "function": {"name": "f", "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "1", "content": "done"}], "tools": [{"type": "function", "function": {"name": "f"}}]}
+        messages = {"max_tokens": 9, "system": [{"type": "text", "text": "hi"}], "messages": [
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": [{"type": "thinking", "thinking": "hm", "signature": "x"}, {"type": "tool_use", "id": "1", "name": "f", "input": {}}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "1", "content": [{"type": "text", "text": "done"}]}]}]}
+        with Cloud(says()) as cloud:
+            for path, body in ((CHAT, chat), (MESSAGES, messages)):
+                self.assertEqual(cloud.model().call(path, body, 5)[0], 200)
+                self.assertEqual(cloud.seen[-1][2]["messages"], body["messages"])
+
+    def test_a_redirect_is_not_followed(self):
+        with Cloud(says()) as other, Cloud((307, {"Location": other.url + "/chat/completions"}, b"{}")) as cloud:
+            with self.assertRaises(ModelFailed):
+                cloud.model().call(CHAT, HELLO, 5)
+            self.assertEqual((len(cloud.seen), other.seen), (1, []))
+
+    def test_only_safe_addresses_are_accepted(self):
+        for good in ("https://api.example.com/v1", "http://127.0.0.1:8080/v1", "http://localhost:1/v1/", "http://[::1]:1/v1"):
+            self.assertEqual(Model(good, "m").external, "example" in good)
+        for bad in ("http://api.example.com/v1", "http://192.168.1.5/v1", "http://127.0.0.1.example.com/v1", "ftp://127.0.0.1/", "file:///c:/x",
+                    "127.0.0.1:8080", "", "https://", "https://user:pass@example.com/v1", "https://example.com/v1?key=1", "https://example.com/v1#key", "https://example.com:x/"):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                Model(bad, "m")
+        for options in ({"key": "a\r\nX: y"}, {"key": "a b"}, {"key": "é"}, {"name": ""}, {"max_tokens": 0}):
+            with self.subTest(options), self.assertRaises(ValueError):
+                Model(**{"url": "https://example.com/v1", "name": "m"} | options)
+
+
+class Replies(unittest.TestCase):
+    def test_the_key_never_comes_back(self):
+        # The service repeats the key, once plainly and once with the slash written differently.
+        plain, escaped = json.dumps(says(KEY, **{KEY: 1})).encode(), json.dumps(says(KEY)).replace("/", "\\/").encode()
+        for status in (200, 400, 401, 500):
+            for text in (plain, escaped, b"not json " + KEY.encode()):
+                with self.subTest(status=status, text=text), Cloud((status, {}, text)) as cloud:
+                    model = cloud.model()
+                    try:
+                        reply = model.call(CHAT, HELLO, 5)
+                    except ModelFailed:
+                        reply = None
+                    self.assertNotIn(KEY, json.dumps([reply, model.calls]).replace("\\/", "/"))
+
+    def test_a_service_that_does_not_work_is_not_the_agents_fault(self):
+        answers = {"401": (401, {}, {"error": "bad key"}), "404": (404, {}, {}), "429": (429, {}, {}), "500": (500, {}, b"oops"),
+                   "not json": (200, {}, b"hello"), "a list": (200, {}, []), "an error inside": (200, {}, {"error": {"code": 502}}), "no answer": (200, {}, {"choices": None}), "empty": (200, {}, b""), "deep": (200, {}, b"[" * 100_000),
+                   "too long": (200, {}, json.dumps(says("x" * channel.MAX_REPLY)).encode()), "cut off": (200, {"Content-Length": "999"}, b"{}")}
+        for name, answer in answers.items():
+            with self.subTest(name), Cloud(answer) as cloud:
+                model = cloud.model()
+                with self.assertRaises(ModelFailed):
+                    model.call(CHAT, HELLO, 2)
+                self.assertEqual(len(model.calls), 1)
+                json.dumps(model.calls)
+                if name in ("too long", "cut off"):
+                    self.assertIn(name, model.calls[0]["problem"])
+        with socket.create_server(("127.0.0.1", 0)) as closed:
+            address = f"http://127.0.0.1:{closed.getsockname()[1]}/v1"
+        model = Model(address, "m")
+        with self.assertRaises(ModelFailed):
+            model.call(CHAT, HELLO, 5)
+        self.assertIn("Refused", model.calls[0]["problem"])
+
+    def test_a_refused_request_gives_the_agent_a_code_but_not_the_account(self):
+        refusal = {"error": {"message": "too long for organization org-SECRET", "type": "invalid_request_error", "code": "context_length_exceeded"}}
+        with Cloud((400, {}, refusal)) as cloud:
+            model = cloud.model()
+            status, reply = model.call(CHAT, HELLO, 5)
+        self.assertEqual((status, reply["error"]["code"]), (400, "context_length_exceeded"))
+        self.assertNotIn("org-SECRET", json.dumps(reply))
+        self.assertIn("org-SECRET", json.dumps(model.calls))  # the developer does see it
+        for odd in ([], {"error": "text"}, {"error": {"code": ["x"] * 999}}, b"text"):
+            with self.subTest(odd), Cloud((400, {}, odd)) as cloud:
+                self.assertLessEqual(len(cloud.model().call(CHAT, HELLO, 5)[1]["error"]["code"]), 100)
+
+    def test_a_slow_service_cannot_hold_the_run(self):
+        def drip(first):
+            def answer(request, body):
+                with contextlib.suppress(OSError):
+                    request.wfile.write(first)
+                    for _ in range(100):
+                        request.wfile.write(b" ")
+                        time.sleep(0.05)
+            return answer
+        slow = {"the body": drip(b"HTTP/1.1 200 OK\r\n\r\n"), "the headers": drip(b"HTTP/1.1 200 OK\r\nX: "),
+                "nothing at all": lambda request, body: time.sleep(2)}
+        for name, answer in slow.items():
+            with self.subTest(name), Cloud(answer) as cloud:
+                model, before, began = cloud.model(), threading.active_count(), time.monotonic()
+                with self.assertRaises(TimeUp):
+                    model.call(CHAT, HELLO, 0.5)
+                self.assertLess(time.monotonic() - began, 1)
+                self.assertEqual(len(model.calls), 1)
+                while threading.active_count() > before and time.monotonic() - began < 4:
+                    time.sleep(0.05)
+                self.assertEqual(threading.active_count(), before, "the waiting call was left behind")
+
+
+class Budget(unittest.TestCase):
+    def test_the_token_limit(self):
+        with Cloud(says(usage={"prompt_tokens": 400, "completion_tokens": 100})) as cloud:
+            model = cloud.model(max_tokens=1200)
+            for _ in range(3):
+                model.call(CHAT, HELLO | {"max_tokens": 5000}, 5)
+            with self.assertRaises(BudgetSpent):
+                model.call(CHAT, HELLO, 5)
+            asked = [body["max_tokens"] for _, _, body in cloud.seen]
+        self.assertEqual((len(asked), model.tokens), (3, 1500))
+        self.assertTrue(1200 > asked[0] > 1100 and 700 > asked[1] > 600 and 200 > asked[2] > 100, asked)
+
+    def test_one_huge_request_is_stopped_before_it_costs_anything(self):
+        with Cloud(says()) as cloud:
+            model = cloud.model()
+            with self.assertRaises(BudgetSpent):
+                model.call(CHAT, {"messages": [{"role": "user", "content": "x" * 500_000}]}, 5)
+            self.assertEqual((cloud.seen, model.calls[0]["problem"]), ([], "token limit reached"))
+
+    def test_the_number_of_calls_also_counts_refused_ones(self):
+        with Cloud(says()) as cloud:
+            model = cloud.model()
+            for number in range(channel.MAX_CALLS):
+                model.call(CHAT if number % 2 else "/v1/other", HELLO, 5)
+            with self.assertRaises(BudgetSpent):
+                model.call(CHAT, HELLO, 5)
+        self.assertEqual(len(model.calls), channel.MAX_CALLS)
+
+    def test_a_missing_or_strange_count_is_estimated(self):
+        for usage in (None, [], {}, {"prompt_tokens": -5, "completion_tokens": "9"}, {"prompt_tokens": True, "completion_tokens": 1.5}):
+            with self.subTest(usage), Cloud(says("x" * 4000, usage=usage)) as cloud:
+                model = cloud.model()
+                model.call(CHAT, HELLO, 5)
+                self.assertGreater(model.calls[0]["input_tokens"], 10)
+                self.assertGreater(model.calls[0]["output_tokens"], 1000)
+        with Cloud(says(usage={"input_tokens": 1, "cache_read_input_tokens": 20, "cache_creation_input_tokens": 300, "output_tokens": 4000})) as cloud:
+            model = cloud.model()
+            model.call(MESSAGES, HELLO | {"max_tokens": 9}, 5)
+        self.assertEqual((model.calls[0]["input_tokens"], model.calls[0]["output_tokens"]), (321, 4000))
+
+
+if __name__ == "__main__":
+    unittest.main()

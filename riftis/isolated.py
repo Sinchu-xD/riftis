@@ -3,18 +3,21 @@ import json
 import shutil
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from . import container
+from .model import BudgetSpent, ModelFailed, TimeUp
 
-MAX_LINE = 64 * 1024
+MAX_LINE = 1024 * 1024  # every model request repeats the whole conversation
 MAX_LOG = 64 * 1024
 
 
-def run_isolated(session, agent_file, function="agent", seconds=60, start=container.start):
+def run_isolated(session, agent_file, function="agent", seconds=60, start=container.start, model=None):
     """Let `function(task, tools)` from one Python file act in this session. Returns what it printed.
 
     `start` picks the sandbox: `container.start` or `sandbox.start` (Windows only).
+    `model` is the `Model` that the agent may use, if any.
     """
     with tempfile.TemporaryDirectory(prefix="riftis-") as folder:
         shutil.copy(Path(__file__).with_name("worker.py"), folder)
@@ -26,7 +29,7 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
             timer = threading.Timer(seconds, lambda: (late.set(), worker.kill()))
             timer.start()
             try:
-                problem = _serve(session, worker)
+                problem = _serve(session, worker, model, time.monotonic() + seconds)
             finally:
                 timer.cancel()
                 worker.kill()
@@ -37,9 +40,9 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
     return log.decode("utf-8", "replace")
 
 
-def _serve(session, worker):
+def _serve(session, worker, model, deadline):
     """Answer tool calls until the run ends. Returns the reason if the run broke, otherwise None."""
-    if not _send(worker, {"task": session.task, "tools": list(session.tools())}):
+    if not _send(worker, {"task": session.task, "tools": list(session.tools()), "model": model is not None}):
         return "worker_stopped"
     while not session.ended:
         try:
@@ -57,6 +60,18 @@ def _serve(session, worker):
             case {"tool": str(tool), "args": list(args), "kwargs": dict(kwargs)}:
                 reply = session.call(tool, *args, **kwargs)
                 if not session.ended and not _send(worker, reply):
+                    return "worker_stopped"
+            case {"model": str(path), "body": dict(body)} if model:
+                try:
+                    status, reply = model.call(path, body, deadline - time.monotonic(), len(session.events))
+                except BudgetSpent:
+                    session.ended = "over_budget"
+                    return None
+                except ModelFailed:
+                    return "model_failed"
+                except TimeUp:
+                    return "time_limit"
+                if not _send(worker, {"status": status, "body": reply}):
                     return "worker_stopped"
             case {"end": "finished"}:
                 return None

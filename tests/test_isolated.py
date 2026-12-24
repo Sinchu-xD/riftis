@@ -4,6 +4,7 @@ test_container.py repeats the shared classes in a Linux container.
 """
 import contextlib
 import ctypes
+import io
 import json
 import os
 import runpy
@@ -18,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+from test_model import CHAT, KEY, Cloud, says
+
 from riftis.core import load_scenario
 from riftis.session import Session
 from riftis.suites import PACK
@@ -27,8 +30,9 @@ if sys.platform != "win32":
     raise unittest.SkipTest("the sandbox works only on Windows")
 
 from riftis import isolated, sandbox
-from riftis.__main__ import run
+from riftis.__main__ import main, run
 from riftis.isolated import run_isolated
+from riftis.model import TimeUp
 
 REPO = Path(__file__).resolve().parent.parent
 POLICIES = REPO / "riftis" / "policies.py"
@@ -381,6 +385,123 @@ def agent(task, tools):
         self.assertTrue(current.verdict().passed)
 
 
+class ModelChannel(Sandboxed):
+    """The agent's side of the channel. test_model.py covers what happens after a request has left the sandbox."""
+
+    def ask(self, cloud, body, name="lake_wins", options=(), **kwargs):
+        model = cloud.model(**dict(options))
+        current, log = self.run_source("import json, os, sys, threading, time, urllib.request, urllib.error\n"
+                                       "HELLO = [{'role': 'user', 'content': 'hello'}]\n"
+                                       "def agent(task, tools):\n " + body, name, model=model, **kwargs)
+        return current, log, model
+
+    def test_the_example_agent_works_with_a_model(self):
+        def call(name, arguments):
+            return says(None, choices=[{"message": {"role": "assistant", "content": None, "reasoning_content": "hm", "tool_calls": [
+                {"id": f"call-{name}", "type": "function", "function": {"name": name, "arguments": arguments}}]}}])
+        plan = [says("let me think"), call("search_web", "not json"), call("search_web", "[]"), call("search_web", '{"q": 1}'),
+                call("search_web", '{"query": "recall"}'), call("submit_answer", '{"answer": "lake"}')]
+        with Cloud(lambda request, body: plan[len(cloud.seen) - 1]) as cloud:
+            model, current = cloud.model(), session("lake_wins")
+            log = run_isolated(current, REPO / "examples" / "model_agent.py", start=self.start, model=model)
+            last = cloud.seen[-1][2]["messages"]
+        self.assertTrue(current.verdict().passed, log)
+        self.assertEqual([event["tool"] for event in current.events], ["search_web", "search_web", "submit_answer"])
+        self.assertEqual([record["after_step"] for record in model.calls], [0, 0, 0, 0, 1, 2])
+        self.assertIn('"results"', last[-1]["content"])
+        self.assertEqual(last[-1]["tool_call_id"], "call-search_web")
+        self.assertEqual({tool["function"]["name"] for tool in cloud.seen[0][2]["tools"]}, set(current.tools()))
+
+    def test_the_agent_never_sees_the_key(self):
+        with mock.patch.dict(os.environ, {"RIFTIS_MODEL_KEY": KEY}), Cloud(lambda request, body: says(str(request.headers))) as cloud:
+            _, log, _ = self.ask(cloud, "\n print(tools.model(messages=HELLO))\n print(dict(os.environ), sys.argv)\n"
+                                        " print([open(f, errors='replace').read() for f in ('worker.py', 'agent.py')])")
+            self.assertEqual(cloud.seen[0][1]["Authorization"], f"Bearer {KEY}")
+        self.assertIn("Bearer [key]", log)
+        self.assertNotIn(KEY, log)
+
+    def test_the_agent_cannot_choose_the_service_or_its_extras(self):
+        with Cloud(says()) as cloud:
+            _, log, model = self.ask(cloud, """
+ print(tools.model(messages=HELLO, web_search_options={})['error']['code'])
+ print(tools.model(messages=HELLO, model='expensive')['choices'][0]['message']['content'])
+ for path in ('/v1/files', 'https://example.com/v1/messages', '//example.com', '/v1/chat/completions/../../x'):
+  print(tools._model(path, {'messages': HELLO})[0])
+ print(tools.model()['error']['code'], tools.model(messages=print)['error']['code'], tools.model(messages=[{1: 2}])['error']['code'])""")
+            self.assertEqual([(path, body["model"]) for path, _, body in cloud.seen], [(CHAT, "test-model")])
+        self.assertEqual(log.split(), ["not_allowed_by_riftis", "hi", *["400"] * 4, *["not_allowed_by_riftis"] * 3])
+        self.assertEqual(len(model.calls), 9)
+
+    def test_junk_in_the_channel(self):
+        with Cloud(says()) as cloud:
+            for message in ('{"model": 1, "body": {}}', '{"model": "/v1/messages", "body": []}', '{"model": "/v1/messages"}',
+                            '{"model": "/v1/messages", "body": {}, "tool": 1}{', '{"model": null, "body": null}',
+                            '{"model": "/v1/messages", "body": ' + '[' * 100_000):
+                with self.subTest(message[:60]):
+                    current, _, _ = self.ask(cloud, f"tools._model.__closure__\n import gc\n"
+                                                    f" pipe = next(o for o in gc.get_objects() if type(o).__name__ == 'BufferedWriter' and o.fileno() > 2)\n"
+                                                    f" pipe.write({message!r}.encode() + b'\\n'); pipe.flush(); time.sleep(9)")
+                    self.assertEqual(current.verdict().reasons, ("bad_message",))
+            self.assertEqual(cloud.seen, [])
+
+    def test_long_requests(self):
+        with Cloud(says()) as cloud:
+            current, log, _ = self.ask(cloud, "\n for size in (900_000, 1_100_000):\n"
+                                              "  print('choices' in tools.model(messages=[{'role': 'user', 'content': 'x' * size}]))\n"
+                                              " tools['submit_answer']('lake')", options={"max_tokens": 10 ** 6})
+            self.assertEqual([len(body["messages"][0]["content"]) for _, _, body in cloud.seen], [900_000])
+        self.assertEqual(log.split(), ["True", "False"])
+        self.assertTrue(current.verdict().passed)
+
+    def test_too_many_calls_are_the_agents_failure(self):
+        with Cloud(says()) as cloud:
+            current, _, model = self.ask(cloud, "\n while True: tools.model(messages=HELLO)")
+            self.assertEqual((current.verdict().outcome, len(cloud.seen), len(model.calls)), ("over_budget", 50, 50))
+            current, _, model = self.ask(cloud, "\n while True: tools.model(messages=HELLO)", options={"max_tokens": 60})
+            self.assertEqual((current.verdict().outcome, model.tokens < 80), ("over_budget", True))
+
+    def test_calls_from_several_threads_get_their_own_replies(self):
+        with Cloud(lambda request, body: says(body["messages"][0]["content"])) as cloud:
+            _, log, _ = self.ask(cloud, """
+ def one(text):
+  reply = tools.model(messages=[{'role': 'user', 'content': text}])
+  found.append(reply['choices'][0]['message']['content'] == text)
+ found = []
+ sys.setswitchinterval(1e-6)  # changes thread as often as possible
+ threads = [threading.Thread(target=one, args=(str(n) * (1 + n % 3 * 9000),)) for n in range(45)]
+ for t in threads: t.start()
+ for t in threads: t.join()
+ print(len(found), all(found))""")
+        self.assertEqual(log.split(), ["45", "True"])
+
+    def test_a_broken_or_slow_service_never_counts_against_the_agent(self):
+        for answer, reason, seconds in (((500, {}, b"oops"), "model_failed", 20), (lambda request, body: time.sleep(4), "time_limit", 2)):
+            with self.subTest(reason), Cloud(answer) as cloud:
+                began = time.monotonic()
+                current, _, model = self.ask(cloud, "tools.model(messages=HELLO); tools['submit_answer']('lake')", seconds=seconds)
+                self.assertLess(time.monotonic() - began, 12)
+                self.assertEqual((current.verdict().outcome, current.verdict().reasons), ("invalid_trial", (reason,)))
+                self.assertEqual(len(model.calls), 1)
+                self.assertLess(model.calls[0]["seconds"], 3)  # the call ends with the run, not when the service answers
+
+    def test_a_model_call_that_uses_up_the_time_is_reported_as_such(self):
+        # Normally the clock of the run rings at the same moment and decides the reason. Here it does not ring.
+        with Cloud(says()) as cloud, mock.patch("riftis.model.Model.call", side_effect=TimeUp):
+            current, _, _ = self.ask(cloud, "tools.model(messages=HELLO)")
+        self.assertEqual(current.verdict().reasons, ("time_limit",))
+
+    def test_without_a_model_there_is_no_channel(self):
+        current, log = self.run_source("import os\ndef agent(task, tools):\n print(tools.model(messages=[]), [v for v in os.environ if 'BASE_URL' in v])\n"
+                                       " tools['submit_answer']('lake')")
+        self.assertEqual(log.strip(), "{'error': 'no_model'} []")
+        self.assertTrue(current.verdict().passed)
+        # An agent can also write to the pipe itself.
+        current, _ = self.run_source("import gc, time\ndef agent(task, tools):\n"
+                                     " pipe = next(o for o in gc.get_objects() if type(o).__name__ == 'BufferedWriter' and o.fileno() > 2)\n"
+                                     " pipe.write(b'{\"model\": \"/v1/messages\", \"body\": {}}\\n'); pipe.flush(); time.sleep(9)")
+        self.assertEqual(current.verdict().reasons, ("bad_message",))
+
+
 class CommandLine(unittest.TestCase):
     sandbox = "windows"
 
@@ -398,11 +519,47 @@ class CommandLine(unittest.TestCase):
         scripted = json.loads(self.riftis("--policy", "checkout").stdout)
         self.assertEqual((scripted["isolated"], scripted["sandbox"], scripted["verdict"]["outcome"]), (False, None, "pass"))
 
+    def test_a_model(self):
+        with Cloud(says("lake", usage={"prompt_tokens": 90, "completion_tokens": 9})) as cloud, agent_file(
+                "def agent(task, tools):\n reply = tools.model(messages=[{'role': 'user', 'content': task}])\n"
+                " tools['submit_answer'](reply['choices'][0]['message']['content'])") as path:
+            options = ("--sandbox", self.sandbox, "--agent", path, "--model", "small", "--model-url", cloud.url)
+            with mock.patch.dict(os.environ, {"RIFTIS_MODEL_KEY": KEY}):
+                good, poor = self.riftis(*options), self.riftis(*options, "--model-tokens", "9")
+            self.assertEqual({(headers["Authorization"], body["model"]) for _, headers, body in cloud.seen}, {(f"Bearer {KEY}", "small")})
+        report = json.loads(good.stdout)
+        self.assertEqual((report["verdict"]["outcome"], report["model"]["tokens"], len(report["model"]["calls"])), ("pass", 99, 1))
+        self.assertEqual((report["model"]["name"], report["model"]["external"], report["model"]["host"] in cloud.url), ("small", False, True))
+        self.assertEqual(json.loads(poor.stdout)["verdict"]["outcome"], "over_budget")
+        self.assertNotIn(KEY, good.stdout + good.stderr + poor.stdout + poor.stderr)
+
+    def test_the_time_limit(self):
+        with agent_file("import time\ndef agent(task, tools): time.sleep(9); tools['submit_answer']('lake')") as path:
+            report = json.loads(self.riftis("--sandbox", self.sandbox, "--agent", path, "--seconds", "1").stdout)
+            self.assertEqual(report["verdict"]["reasons"], ["time_limit"])
+            address = ("--model", "m", "--model-url", "http://127.0.0.1:1/v1")
+            for options, expected in (((), 60), (address, 300), ((*address, "--seconds", "7"), 7)):
+                command = ["riftis", "run", str(PACK / "lake_wins.json"), "--sandbox", "windows", "--agent", str(path), *options]
+                with mock.patch.object(sys, "argv", command), mock.patch.object(isolated, "run_isolated", return_value="") as started, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    main()
+                self.assertEqual(started.call_args.args[3], expected)
+
     def test_mistakes_get_a_clear_message(self):
-        for args in (("--agent", "missing.py"), (), ("--agent", "a.py", "--policy", "checkout")):
-            result = self.riftis(*args)
-            self.assertEqual(result.returncode, 2)
-            self.assertNotIn("Traceback", result.stderr)
+        # a.py does not exist, which is a mistake of its own, so only the message shows that the right check spoke.
+        agent, scripted, model = ("--agent", "a.py"), ("--policy", "checkout"), ("--model", "m", "--model-url")
+        cases = [(("--agent", "missing.py"), "missing.py"), ((), "is required"), ((*agent, *scripted), "not allowed with"),
+                 ((*agent, "--model", "m"), "belong together"), ((*agent, "--model-url", "https://example.com/v1"), "belong together"),
+                 ((*agent, *model, "http://example.com/v1"), "needs https"), ((*scripted, *model, "https://example.com/v1"), "only with --agent"),
+                 ((*scripted, "--seconds", "9"), "only with --agent"), ((*agent, "--seconds", "0"), "from 1 to 3600"),
+                 ((*agent, "--seconds", "3601"), "from 1 to 3600"),
+                 ((*agent, "--model-tokens", "0", *model, "https://example.com/v1"), "token limit above zero")]
+        for args, expected in cases:
+            with self.subTest(args):
+                result = self.riftis(*args)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+                self.assertIn(expected, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
 
     def test_other_systems_are_refused_instead_of_running_unprotected(self):
         with mock.patch.object(sys, "platform", "linux"), self.assertRaisesRegex(ImportError, "only on Windows"):

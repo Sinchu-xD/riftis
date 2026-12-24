@@ -91,9 +91,39 @@ The agent runs in a Linux container that is created for this run and deleted aft
 | Starting programs | Only Linux programs in the same container | Blocked |
 | Writing files | Up to 64 MB, deleted after the run | Blocked |
 
-Either way the agent may use 512 MB of memory and 60 seconds. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
+Either way the agent may use 512 MB of memory and 60 seconds, or another limit that you set with `--seconds`. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
 
 If your agent needs Python packages, list them in a file and add `--packages requirements.txt`. They are installed once, before the run, and the agent still has no network when it runs. The list may hold only package names and versions, and only packages with a ready-made version (a wheel) for Python 3.15 on Linux can be used. Pin exact versions, such as `requests==2.32.5`, if every computer should get the same ones. The installed set is kept as a Docker image named `riftis-packages`, which you can delete at any time.
+
+### Give it a language model
+
+The agent has no internet, so Riftis calls the model for it. This works with a model on your own computer, such as one served by [llama.cpp](https://github.com/ggml-org/llama.cpp), and with a cloud service.
+
+```
+python -m riftis run packs/shopping/lake_wins.json --edits AB --agent examples/model_agent.py --model qwen --model-url http://127.0.0.1:8080/v1
+```
+
+For a cloud service, give its `https` address, including `/v1`, and put the key in the environment variable `RIFTIS_MODEL_KEY`. The key stays outside the sandbox. The agent never sees it, and it is removed from everything the service sends back.
+
+The agent can reach the model in two ways:
+
+- `tools.model(messages=[...], tools=[...])` works in both sandboxes. It takes and returns what OpenAI's chat completions do. `examples/model_agent.py` shows a complete agent.
+- The `openai` and `anthropic` packages work in the container without an address or key in your code: `client = openai.OpenAI()`. Add them with `--packages`.
+
+You choose the model with `--model`. Riftis ignores any model name in the agent's own requests.
+
+Many cloud models can search the web, open links or run code by themselves, which would let an agent get around the simulated web. Riftis therefore passes on only text and the agent's own tools, and refuses everything else, including images, files and fields it does not know.
+
+| Limit for one run | |
+|---|---|
+| Model calls | 50 |
+| Tokens, read and written | 100,000, or what you set with `--model-tokens` |
+| Tokens in one answer | 8,192, unless the agent asks for another number |
+| Time | 300 seconds, or what you set with `--seconds` |
+
+An agent that needs more calls or tokens ends as `over_budget`. If the service itself fails, the run counts as `invalid_trial`. Model calls do not move the simulated clock. The report lists each call with its tokens, time and reply, and says whether the service is on another computer (`external`).
+
+### How the sandboxes stay closed
 
 Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads.
 
@@ -111,9 +141,11 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/ledger.py` | Reservations and stock |
 | `riftis/container.py`, `sandbox.py` | The Linux container and the Windows sandbox |
 | `riftis/isolated.py`, `worker.py` | The channel between Riftis and the agent |
+| `riftis/model.py` | Calls to the language model, and what may be sent |
 | `riftis/policies.py` | Scripted reference agents |
 | `riftis/suites.py` | The 14 recall worlds and the solvability check |
 | `packs/shopping/` | Scenarios |
+| `examples/` | An agent that uses a language model |
 | `experiments/reduction/` | Earlier check on shrinking failing tests |
 
 ## Limits
@@ -122,11 +154,18 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - The container was tested only with Docker Desktop on Windows with an Intel processor. The Windows sandbox works only on Windows.
 - An agent is one file. In the Windows sandbox it can import only Python's standard library, without `ssl` and `ctypes`, and `asyncio.run`, pipes and folder listings do not work.
 - Packages are downloaded from pypi.org and are as trustworthy as their authors. They run only inside the container, next to the agent.
-- If Riftis itself is killed during a run, the container ends by itself within about a minute. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
+- If Riftis itself is killed during a run, the container ends by itself when the time limit of the run is over. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
 - A run stops after 12 actions, or 20 in a reservation task.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.
-- No language model has been tested yet.
+- The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp, and only in the container. The example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages each finished `lake_wins` with both edits once. In the Windows sandbox it was tested only with a pretend service. No real cloud service has been tried.
+- Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
+- Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
+- If the model service is busy or fails once, the run ends. Riftis does not try again.
+- The token limit relies on the numbers that the service reports, so one call can go a little over it. A service may still charge for a call that ran out of time.
+- The report keeps the model's replies, but not the requests.
+- No language model has been evaluated yet. Those three runs gave two passes and one overpayment, which shows that the channel works, not how good the model is.
+- The score looks at the result, not at the reasons. An agent that guesses the right seller also passes, as in one of those three runs. The `events` in the report show which pages it opened.

@@ -1,9 +1,11 @@
 import argparse
 import functools
 import json
+import os
 from dataclasses import asdict
 
 from .core import load_scenario
+from .model import MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
@@ -64,13 +66,22 @@ def main():
     one.add_argument("--sandbox", choices=("container", "windows"), default="container",
                      help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
     one.add_argument("--packages", metavar="requirements.txt", help="packages to install in the container before the run")
+    one.add_argument("--model", metavar="NAME", help="the language model that --agent may use")
+    one.add_argument("--model-url", metavar="URL", help="where it runs, such as http://127.0.0.1:8080/v1; "
+                     "a cloud key is read from the environment variable RIFTIS_MODEL_KEY")
+    one.add_argument("--model-tokens", type=int, default=MAX_TOKENS, metavar="N", help="stop the run after about N tokens")
+    one.add_argument("--seconds", type=int, metavar="N", help="time limit for --agent: 60, or 300 with a model")
     one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
     args = parser.parse_args()
     if args.command != "run":
         return {"demo": demo, "recall": recall, "reserve": reserve}[args.command]()
     if args.packages and (args.policy or args.sandbox == "windows"):
         parser.error("--packages works only with --agent in a container")
-    log = None
+    if bool(args.model) != bool(args.model_url) or args.policy and (args.model or args.seconds is not None):
+        parser.error("--model and --model-url belong together, and like --seconds work only with --agent")
+    if args.seconds is not None and not 1 <= args.seconds <= 3600:
+        parser.error("--seconds must be from 1 to 3600")
+    log = model = None
     try:
         scenario = load_solvable(args.scenario)
         if args.policy:
@@ -84,8 +95,11 @@ def main():
                 if args.packages:
                     start = functools.partial(start, image=with_packages(args.packages))
             file, _, function = args.agent.partition(".py:")
+            if args.model:
+                model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens)
             session = Session(World(scenario, args.edits, args.ranking))
-            log = run_isolated(session, f"{file}.py" if function else file, function or "agent", start=start)
+            log = run_isolated(session, f"{file}.py" if function else file, function or "agent",
+                               args.seconds or (300 if model else 60), start, model)
     except (ImportError, OSError, ValueError) as error:
         parser.error(str(error))
     scenario = session.world.scenario
@@ -93,6 +107,8 @@ def main():
                       "edits": session.world.edits, "ranking": session.world.ranking,
                       "agent": args.policy or args.agent, "isolated": not args.policy,
                       "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
+                      "model": model and {"name": model.name, "host": model.host, "external": model.external,
+                                          "tokens": model.tokens, "calls": model.calls},
                       "world_events": scenario.timeline.events if scenario.timeline else {},
                       "verdict": asdict(session.verdict()), "events": session.events}, indent=2))
 

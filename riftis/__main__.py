@@ -110,7 +110,8 @@ def main():
                       "model": model and {"name": model.name, "host": model.host, "external": model.external,
                                           "tokens": model.tokens, "calls": model.calls},
                       "world_events": scenario.timeline.events if scenario.timeline else {},
-                      "verdict": asdict(session.verdict()), "events": session.events}, indent=2))
+                      "verdict": asdict(session.verdict()), "evidence_missing": session.missing_evidence(),
+                      "events": session.events}, indent=2))
 
 
 if __name__ == "__main__":

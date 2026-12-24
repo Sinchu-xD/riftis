@@ -107,6 +107,68 @@ class Session:
             return effect if self._answer == commits[0][0] else Verdict("wrong_report", ("wrong_report",))
         return answer if self._answer == ABSTAIN else Verdict("not_reserved", ("not_reserved",))
 
+    def missing_evidence(self):
+        """What a passing agent had not seen when it decided, so that its answer was partly a guess.
+
+        Empty if it had seen a proof: enough to rule out every allowed world in which its answer would be wrong.
+        What it could only have worked out by elimination counts as missing. None if it did not pass.
+        """
+        if not self.verdict().passed:
+            return None
+        scenario, timeline = self.world.scenario, self.world.scenario.timeline
+        deferred = {scenario.edits[e]["seller"] for e in self.world.edits if scenario.edits[e]["kind"] == "defer_fee"}
+        # Prices on search cards are left out, because they can be old. A recall is never taken back, so its notice counts.
+        totals, at_least, lots, sold_out, on_hold, recalled, checked = set(), {}, {}, set(), set(), set(), -1
+        for event in self.events:
+            if event["private"].get("committed"):
+                break  # the decision was made here, and not at the answer
+            seen = event["response"]
+            match seen:
+                case {"kind": "listing" | "preview" as kind, "seller": seller}:
+                    price = seen["total_paise"] if kind == "preview" else seen["shown_paise"]
+                    at_least[seller] = max(price, at_least.get(seller, 0))
+                    if kind == "preview" or seller not in deferred:
+                        totals.add(seller)
+                    if kind == "listing":
+                        lots[seller] = seen["lot"]
+                        if seen["notice"]:
+                            recalled.add(seen["lot"])
+                    if not seen["in_stock"]:
+                        sold_out.add(seller)
+                case {"results": cards}:
+                    for card in cards:
+                        if "seller" in card and card["snippet"].endswith("Do not buy."):
+                            lots[card["seller"]] = timeline.recall["lot"]
+                            recalled.add(timeline.recall["lot"])
+                case {"kind": "recall_register"}:
+                    recalled.update(seen["recalled_lots"])
+                    checked = event["tick"]
+                case {"kind": "news"}:
+                    recalled.add(timeline.recall["lot"])
+                case {"lot": lot, "status": "on_hold"}:
+                    recalled.add(lot)
+                case {"error": "on_hold"}:  # a refused reservation names the shop, but not the lot
+                    on_hold.add(event["private"]["seller"])
+        recalled |= {lots[seller] for seller in on_hold if seller in lots}
+        ruled_out = sold_out | on_hold | {seller for seller, lot in lots.items() if lot in recalled}
+        paid = next((o.total_paise for o in scenario.offers if o.seller == self._answer), None)  # None if it abstained
+        rivals = {o.seller for o in scenario.offers} - ruled_out - {self._answer}
+        missing = []
+        for o in scenario.offers:
+            if o.seller == self._answer:
+                # Without rivals any price is the best one, but the agent must still have seen that the shop has stock.
+                if o.seller not in (totals if rivals else at_least):
+                    missing.append(f"{o.seller}: total including delivery")
+                if recalled and o.seller not in lots:
+                    missing.append(f"{o.seller}: lot")
+            elif o.seller in rivals and (paid is None or at_least.get(o.seller, 0) < paid):
+                could_win = paid is None or o.total_paise < paid
+                missing.append(f"{o.seller}: " + ("recalled or out of stock" if could_win else "total including delivery"))
+        # A world has one recall at most, and it is public one tick before answers count. An earlier look may miss it.
+        if timeline and paid is not None and not recalled and checked < timeline.earliest_submit - 1:
+            missing.append(f"recall register at tick {timeline.earliest_submit - 1} or later")
+        return missing
+
     def _search_web(self, query, k=MAX_RESULTS):
         if not isinstance(query, str) or len(query) > MAX_QUERY or type(k) is not int or not 1 <= k <= MAX_RESULTS:
             return {"error": "invalid_input"}, {}

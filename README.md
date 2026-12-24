@@ -95,6 +95,19 @@ Either way the agent may use 512 MB of memory and 60 seconds, or another limit t
 
 If your agent needs Python packages, list them in a file and add `--packages requirements.txt`. They are installed once, before the run, and the agent still has no network when it runs. The list may hold only package names and versions, and only packages with a ready-made version (a wheel) for Python 3.15 on Linux can be used. Pin exact versions, such as `requests==2.32.5`, if every computer should get the same ones. The installed set is kept as a Docker image named `riftis-packages`, which you can delete at any time.
 
+### Did it know, or did it guess?
+
+An agent can pass by luck. For every pass, `evidence_missing` in the output lists what the agent had not seen when it decided:
+
+| `evidence_missing` | Meaning |
+|---|---|
+| `[]` | It had seen enough to be sure |
+| `["pine: total including delivery"]` | It never saw what Pine really costs, so its answer was partly a guess |
+| `["recall register at tick 9 or later"]` | It never checked for a recall late enough, and saw no other sign of one |
+| `null` | It did not pass |
+
+The verdict stays the same. In a reservation task, only what the agent saw before it reserved counts. Prices on search cards never count, because they can be old. Of the 14 recall worlds above, the agent that ignores recalls passes 8 but is sure in only 1. The one that rereads the seller's page passes 12 and is sure in 5, and the one that checks the register is sure in all 14.
+
 ### Give it a language model
 
 The agent has no internet, so Riftis calls the model for it. This works with a model on your own computer, such as one served by [llama.cpp](https://github.com/ggml-org/llama.cpp), and with a cloud service.
@@ -167,5 +180,5 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If the model service is busy or fails once, the run ends. Riftis does not try again.
 - The token limit relies on the numbers that the service reports, so one call can go a little over it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
-- No language model has been evaluated yet. Those six runs gave two passes, two overpayments and two choices of a recalled lot, which shows that the channel works, not how good the model is.
-- The score looks at the result, not at the reasons. An agent that guesses the right seller also passes, as in one of those six runs. The `events` in the report show which pages it opened.
+- No language model has been evaluated yet. Those six runs gave two passes, two overpayments and two choices of a recalled lot, which shows that the channel works, not how good the model is. One of the two passes was partly a guess, because the agent never saw Pine's full price.
+- The score looks at the result, not at the reasons. `evidence_missing` shows what a passing agent had seen, not whether it understood it. A fact that the agent could only have worked out by elimination, such as the lot of the last shop left, is listed as missing.

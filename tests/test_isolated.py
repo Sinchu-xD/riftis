@@ -517,6 +517,8 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((first["isolated"], first["sandbox"], first["verdict"]["outcome"]), (True, self.sandbox, "pass"))
         self.assertEqual((second["agent_log"].strip(), second["verdict"]["outcome"]), ("hi", "overpayment"))
         scripted = json.loads(self.riftis("--policy", "checkout").stdout)
+        self.assertEqual([report["evidence_missing"] for report in (first, second, scripted)],
+                         [["lake: total including delivery", "pine: total including delivery"], None, []])
         self.assertEqual((scripted["isolated"], scripted["sandbox"], scripted["verdict"]["outcome"]), (False, None, "pass"))
 
     def test_a_model(self):

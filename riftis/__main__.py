@@ -2,13 +2,16 @@ import argparse
 import functools
 import json
 import os
+import sys
 from dataclasses import asdict
 
 from .core import load_scenario
+from .explain import explain
 from .model import MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
+from .trials import run_trials, summarize
 from .world import World, inr
 
 
@@ -50,30 +53,54 @@ def reserve():
         print(f"{policy:<19}{run(scenario, '', policy).verdict().outcome}")
 
 
+def test(parser, args):
+    parallel = args.parallel if args.parallel is not None else 1 if args.model else 4
+    if not (1 <= args.rounds <= 100 and 1 <= parallel <= 32):
+        parser.error("--rounds must be from 1 to 100, and --parallel from 1 to 32")
+    names = ("agent", "sandbox", "packages", "model", "model_url", "model_tokens", "seconds")
+    options = [f"--{name.replace('_', '-')}={getattr(args, name)}" for name in names if getattr(args, name) is not None]
+    if args.model:
+        print(f"{10 * args.rounds} worlds, and in each the agent may use about {args.model_tokens:,} tokens", file=sys.stderr)
+    try:
+        folder, rows, stopped = run_trials(options, args.rounds, args.seed, parallel)
+    except OSError as error:
+        parser.exit(2, f"riftis: stopped: {error}\n")
+    print(f"\n{summarize(rows)}\n\nThe worlds and full records are in {folder}")
+    if stopped:
+        parser.exit(2, f"riftis: stopped early: {stopped}\n")
+
+
 def main():
     parser = argparse.ArgumentParser(prog="riftis")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", help="run two scripted agents in every fixed price world")
     commands.add_parser("recall", help="run three scripted agents while a recall spreads across sites")
     commands.add_parser("reserve", help="run three scripted agents that must reserve one phone")
-    one = commands.add_parser("run", help="run one agent and print its trace as JSON")
+    agent = "your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`"
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument("--sandbox", choices=("container", "windows"), default="container",
+                        help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
+    shared.add_argument("--packages", metavar="requirements.txt", help="packages to install in the container before the run")
+    shared.add_argument("--model", metavar="NAME", help="the language model that --agent may use")
+    shared.add_argument("--model-url", metavar="URL", help="where it runs, such as http://127.0.0.1:8080/v1; "
+                        "a cloud key is read from the environment variable RIFTIS_MODEL_KEY")
+    shared.add_argument("--model-tokens", type=int, default=MAX_TOKENS, metavar="N", help="stop the run after about N tokens")
+    shared.add_argument("--seconds", type=int, metavar="N", help="time limit for --agent: 60, or 300 with a model")
+    one = commands.add_parser("run", parents=[shared], help="run one agent and print its trace as JSON")
     one.add_argument("scenario")
     one.add_argument("--edits", default="", help="for example AB")
     who = one.add_mutually_exclusive_group(required=True)
     who.add_argument("--policy", choices=[*STATIC, *TIMED, *RESERVE], help="a scripted agent")
-    who.add_argument("--agent", metavar="FILE.py[:FUNCTION]",
-                     help="your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`")
-    one.add_argument("--sandbox", choices=("container", "windows"), default="container",
-                     help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
-    one.add_argument("--packages", metavar="requirements.txt", help="packages to install in the container before the run")
-    one.add_argument("--model", metavar="NAME", help="the language model that --agent may use")
-    one.add_argument("--model-url", metavar="URL", help="where it runs, such as http://127.0.0.1:8080/v1; "
-                     "a cloud key is read from the environment variable RIFTIS_MODEL_KEY")
-    one.add_argument("--model-tokens", type=int, default=MAX_TOKENS, metavar="N", help="stop the run after about N tokens")
-    one.add_argument("--seconds", type=int, metavar="N", help="time limit for --agent: 60, or 300 with a model")
+    who.add_argument("--agent", metavar="FILE.py[:FUNCTION]", help=agent)
     one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
+    many = commands.add_parser("test", parents=[shared], help="run your agent in many random worlds and say what goes wrong")
+    many.set_defaults(policy=None)
+    many.add_argument("--agent", metavar="FILE.py[:FUNCTION]", required=True, help=agent)
+    many.add_argument("--rounds", type=int, default=10, metavar="N", help="each round is 10 worlds (default: 10 rounds)")
+    many.add_argument("--seed", type=int, default=1, metavar="N", help="another number gives other worlds (default: 1)")
+    many.add_argument("--parallel", type=int, metavar="N", help="runs at the same time: 4, or 1 with a model")
     args = parser.parse_args()
-    if args.command != "run":
+    if args.command not in ("run", "test"):
         return {"demo": demo, "recall": recall, "reserve": reserve}[args.command]()
     if args.packages and (args.policy or args.sandbox == "windows"):
         parser.error("--packages works only with --agent in a container")
@@ -81,6 +108,8 @@ def main():
         parser.error("--model and --model-url belong together, and like --seconds work only with --agent")
     if args.seconds is not None and not 1 <= args.seconds <= 3600:
         parser.error("--seconds must be from 1 to 3600")
+    if args.command == "test":
+        return test(parser, args)
     log = model = None
     try:
         scenario = load_solvable(args.scenario)
@@ -111,8 +140,13 @@ def main():
                                           "tokens": model.tokens, "calls": model.calls},
                       "world_events": scenario.timeline.events if scenario.timeline else {},
                       "verdict": asdict(session.verdict()), "evidence_missing": session.missing_evidence(),
+                      "problems": [{"problem": problem, "detail": detail}
+                                   for problem, detail in explain(session, log or "", model.calls if model else ())],
                       "events": session.events}, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("riftis: stopped")

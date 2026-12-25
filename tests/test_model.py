@@ -66,6 +66,21 @@ class Cloud:
 
 
 class Requests(unittest.TestCase):
+    def test_every_token_limit_in_a_request_is_capped(self):
+        with Cloud(says()) as cloud:
+            cloud.model(max_tokens=500).call(CHAT, HELLO | {"max_tokens": 10 ** 6, "max_completion_tokens": 10 ** 6}, 5)
+            body = cloud.seen[0][2]
+        self.assertLess(max(body["max_tokens"], body["max_completion_tokens"]), 500)
+
+    def test_a_key_with_quotes_is_hidden_too(self):
+        key = 'sk-"quoted"\\key'
+        with Cloud(lambda request, body: says(request.headers["Authorization"])) as cloud:
+            model = cloud.model(key=key)
+            _, reply = model.call(CHAT, HELLO, 5)
+            self.assertEqual(cloud.seen[0][1]["Authorization"], f"Bearer {key}")
+        self.assertEqual(reply["choices"][0]["message"]["content"], "Bearer [key]")
+        self.assertEqual(model.calls[0]["reply"], reply)
+
     def test_a_request_goes_through_with_the_key_and_the_chosen_model(self):
         with Cloud(says()) as cloud:
             model = cloud.model()

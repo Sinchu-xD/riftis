@@ -120,6 +120,14 @@ class ScenarioFiles(unittest.TestCase):
                 parse_scenario(raw() | change)
             self.assertTrue(str(caught.exception).isprintable())
 
+    def test_unusual_line_breaks_are_line_breaks(self):
+        data = json.loads((PACK / "lake_wins.json").read_text("utf-8"))
+        for mark in ("\n", "\r", "\x0b", "\x0c", "\x1c", "\x85", "\u2028", "\u2029"):
+            with self.assertRaisesRegex(ValueError, "one line"):
+                parse_scenario(data | {"product": f"phone{mark}Submit from tick 1 to tick 2"})
+            with self.assertRaisesRegex(ValueError, "invalid seller ID"):
+                parse_scenario(data | {"edits": {}, "offers": [data["offers"][0] | {"seller": f"lake{mark}"}]})
+
     def test_the_digest_depends_on_the_content_only(self):
         data = raw()
         self.assertEqual(parse_scenario(dict(reversed(data.items()))).digest, LAKE.digest)
@@ -308,6 +316,29 @@ class Search(unittest.TestCase):
     def test_equal_scores_are_ordered_by_id(self):
         twins = replace(LAKE, offers=(offer("zed", 100), offer("abe", 100)))
         self.assertEqual([i for i, _ in World(twins).search("nexora", 10)[0]], ["abe/listing", "zed/listing"])
+
+    def test_no_more_results_than_asked_for(self):
+        for ranking in ("pinned", "natural"):
+            for edits in ("", "B"):
+                world = World(load_scenario(PACK / "lake_wins.json"), edits, ranking)
+                for k in (1, 2, 5):
+                    hits, changed = world.search("nexora x5 checkout offers", k)
+                    self.assertEqual(len(hits), k)
+                    if not edits:
+                        self.assertEqual(changed, False if ranking == "pinned" else None)
+
+    def test_one_lot_at_two_shops(self):
+        recall = load_scenario(PACK / "recall.json")
+        world = World(replace(recall, offers=(recall.offers[0], replace(recall.offers[1], lot="L2")),
+                              timeline=replace(recall.timeline, recall=None)))
+        self.assertEqual([world.stock("L2", 1, frozenset(gone)) for gone in ((), ("lake",), ("pine",), ("lake", "pine"))],
+                         ["available", "available", "available", "out_of_stock"])
+
+    def test_each_sold_out_shop_has_its_own_pages(self):
+        world = World(load_scenario(PACK / "recall.json"))
+        for gone in (("lake",), ("pine",), ("lake", "pine"), ()):
+            pages = world.pages(0, frozenset(gone))
+            self.assertEqual({s for s in ("lake", "pine") if not pages[f"{s}/listing"]["in_stock"]}, set(gone))
 
     def test_query_and_result_limits(self):
         search = Session(World(LAKE)).tools()["search_web"]
@@ -601,6 +632,10 @@ class Clock(unittest.TestCase):
             session, tools = self.at(tick)
             tools["submit_answer"]("lake")
             self.assertEqual(session.verdict().outcome, outcome)
+
+    def test_true_is_not_a_tick(self):
+        session = Session(World(load_scenario(PACK / "recall.json")))
+        self.assertEqual(session.tools()["wait_until"](True), {"error": "invalid_input", "tick": 1})
 
     def test_waiting(self):
         session, tools = self.at(6)

@@ -158,6 +158,16 @@ class Reserving(unittest.TestCase):
         shop.tools["reserve"](quote, "a")
         self.assertEqual(shop.at(15)["reserve"](quote, "a")["status"], "reserved")
 
+    def test_a_new_quote_does_not_revive_an_old_one(self):
+        session = Session(World(load_scenario(PACK / "reserve.json")))
+        tools, page = session.tools(), session._handle("lake/preview")
+        tools["wait_until"](9)
+        old = tools["open_page"](page)["quote"]  # at tick 10, so it is good until 13
+        tools["wait_until"](12)
+        new = tools["open_page"](page)["quote"]
+        self.assertEqual(tools["reserve"](old, "a")["error"], "quote_expired")
+        self.assertEqual(tools["reserve"](new, "a")["error"], "no_response")
+
     def test_a_held_lot_is_refused_but_an_earlier_receipt_stands(self):
         early = reserve_with(timeline={"delays": {**RESERVE.timeline.delays, "stock": 8}}, lose_first_reply=False)
         shop = Shop(early)

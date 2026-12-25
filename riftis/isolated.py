@@ -35,7 +35,7 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
                 worker.kill()
                 reader.join()
                 timer.join()
-    if problem and not session.ended:
+    if problem:
         session.invalidate("time_limit" if late.is_set() else problem)
     return log.decode("utf-8", "replace")
 

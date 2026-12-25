@@ -1,6 +1,7 @@
 """The worlds and the counting of experiments/qwen, without a model."""
 import collections
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -63,6 +64,8 @@ class Worlds(unittest.TestCase):
             self.assertEqual(len(seen), 2 if family == "price" else 4, family)
         self.assertEqual(list(evaluate.worlds()), list(evaluate.worlds()))
         self.assertNotEqual(list(evaluate.worlds()), list(evaluate.worlds(seed=1)))
+        # The published numbers belong to exactly these worlds.
+        self.assertEqual(hashlib.sha256(json.dumps(list(evaluate.worlds())).encode()).hexdigest(), "39e549922aaac966d57cca126dc931542152c61f2596d244f0eea93a81a3ed33")
 
     def test_careful_agents_solve_every_world_with_proof(self):
         rows = evaluate.scripted()  # also asserts that the flawed ones fail

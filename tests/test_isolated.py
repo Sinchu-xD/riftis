@@ -30,7 +30,7 @@ from riftis.world import World
 if sys.platform != "win32":
     raise unittest.SkipTest("the sandbox works only on Windows")
 
-from riftis import isolated, sandbox
+from riftis import isolated, sandbox, trials
 from riftis.__main__ import main, run
 from riftis.isolated import run_isolated
 from riftis.model import TimeUp
@@ -314,6 +314,17 @@ def agent(task, tools):
         self.assertEqual(inside - ordinary, {"_asyncio", "_ctypes", "_hashlib", "_ssl", "_tkinter", "ctypes", "ssl", "winsound"})
 
 
+class Channel(unittest.TestCase):
+    def test_a_reply_that_goes_out_in_pieces_arrives_whole(self):
+        sent = bytearray()
+
+        def write(data):  # an unbuffered pipe may take only a part
+            sent.extend(data[:7])
+            return len(data[:7])
+        self.assertTrue(isolated._send(mock.Mock(stdin=mock.Mock(write=write)), {"text": "x" * 100}))
+        self.assertEqual(json.loads(sent), {"text": "x" * 100})
+
+
 class BrokenAgents(Sandboxed):
     def check(self, body, reason, **kwargs):
         current, log = self.run_source("import os, sys, time\ndef agent(task, tools):\n " + body, **kwargs)
@@ -564,6 +575,38 @@ class CommandLine(unittest.TestCase):
                         contextlib.redirect_stdout(io.StringIO()):
                     main()
                 self.assertEqual(started.call_args.args[3], expected)
+
+    def test_many_worlds(self):
+        # One agent for every kind of world. It never looks for a recall.
+        source = POLICIES.read_text("utf-8") + ("\ndef agent(task, tools):\n print('hi')\n"
+                                                " (reserve_unchecked if 'reserve' in tools else price_only if 'wait_until' in tools else checkout)(task, tools)")
+        runs = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with agent_file(source) as path, mock.patch.object(trials, "RUNS", runs), contextlib.redirect_stderr(io.StringIO()), \
+                contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.chdir(REPO), \
+                mock.patch.object(sys, "argv", ["riftis", "test", "--sandbox", self.sandbox, "--agent", str(path), "--rounds", "1"]):
+            main()
+        text, reports = printed.getvalue(), {file.name: json.loads(file.read_text("utf-8")) for file in runs.glob("*/*.report.json")}
+        self.assertEqual((len(reports), {(r["sandbox"], r["agent_log"].strip()) for r in reports.values()}), (10, {(self.sandbox, "hi")}))
+        self.assertRegex(text, r"Prices, both, and that shop is dearer +1 of 1 +1\n")
+        self.assertRegex(text, r"No recall +1 of 1 +0\n")
+        self.assertRegex(text, r"Cheaper phone recalled +0 of 1 +0\n")
+        self.assertIn("- Never checked the recall register: 2 failed, 3 passed by luck\n    recall-0-cheaper-recalled: the recall was published at tick", text)
+        self.assertIn(str(next(runs.iterdir())), text)
+
+    def test_mistakes_in_a_test_of_many_worlds(self):
+        def riftis(*args):
+            return subprocess.run([sys.executable, "-m", "riftis", "test", *args], cwd=REPO, capture_output=True, text=True)
+        before = set(trials.RUNS.glob("test-*"))
+        for args, expected in (((), "--agent"), (("--agent", "a.py", "--rounds", "0"), "from 1 to 100"), (("--agent", "a.py", "--rounds", "101"), "from 1 to 100"),
+                               (("--agent", "a.py", "--parallel", "0"), "from 1 to 32"), (("--agent", "a.py", "--parallel", "33"), "from 1 to 32"),
+                               (("--agent", "a.py", "--seconds", "0"), "from 1 to 3600"), (("--agent", "a.py", "--model", "m"), "belong together"),
+                               (("--agent", "missing.py", "--sandbox", self.sandbox), "missing.py")):
+            with self.subTest(args):
+                result = riftis(*args)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+                self.assertIn(expected, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(set(trials.RUNS.glob("test-*")), before)
 
     def test_mistakes_get_a_clear_message(self):
         # a.py does not exist, which is a mistake of its own, so only the message shows that the right check spoke.

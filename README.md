@@ -13,10 +13,11 @@ python -m riftis demo
 python -m riftis recall
 python -m riftis reserve
 python -m riftis run packs/shopping/lake_wins.json --edits AB --policy display
+python -m riftis test --agent my_agent.py
 python -m unittest discover -s tests
 ```
 
-`demo` runs two scripted agents through every price world. The flawed one trusts displayed prices and overpays by INR 500 when both edits are active. The corrected one reads the checkout previews and passes every world.
+`test` needs your own agent file ([see below](#test-your-own-agent)). `demo` runs two scripted agents through every price world. The flawed one trusts displayed prices and overpays by INR 500 when both edits are active. The corrected one reads the checkout previews and passes every world.
 
 | Edit | What changes | What stays true |
 |---|---|---|
@@ -106,7 +107,61 @@ An agent can pass by luck. For every pass, `evidence_missing` in the output list
 | `["recall register at tick 9 or later"]` | It never checked for a recall late enough, and saw no other sign of one |
 | `null` | It did not pass |
 
+`problems` says the same in plain words, also for a run that failed: for example, that the agent looked at the register at tick 2, but the recall was published at tick 4.
+
 The verdict stays the same. In a reservation task, only what the agent saw before it reserved counts. Prices on search cards never count, because they can be old. Of the 14 recall worlds above, the agent that ignores recalls passes 8 but is sure in only 1. The one that rereads the seller's page passes 12 and is sure in 5, and the one that checks the register is sure in all 14.
+
+### Test it in many worlds at once
+
+```
+python -m riftis test --agent my_agent.py
+```
+
+This runs your agent in 100 random worlds, each in a sandbox of its own, and says what goes wrong most often. This is the end of a run with the example agent and Qwen3.5-4B in 20 worlds (`--rounds 2`):
+
+```
+World                                   Correct     Of these, sure
+Prices, nothing hidden                  2 of 2      2
+Prices, old search card                 1 of 2      1
+Prices, delivery cost left out          2 of 2      1
+Prices, both, and that shop is dearer   0 of 2      0
+Prices, both, but that shop is cheaper  2 of 2      2
+No recall                               2 of 2      0
+Cheaper phone recalled                  0 of 2      0
+Dearer phone recalled                   2 of 2      0
+Reserve, no recall                      0 of 2      0
+Reserve, cheaper phone recalled         0 of 2      0
+
+Problems, the most harmful first:
+- Checked the recall register too early, and never again: 3 failed, 4 passed by luck
+    recall-0-cheaper-recalled: it looked last at tick 2, the recall was published at tick 9, and it chose lake at tick 11
+- Did not see the full price of every shop: 2 failed, 1 passed by luck
+    price-0-dearer-AB: it chose lake for INR 42100, but pine costs INR 41950, and it never saw the total with delivery of lake
+- Saw the full prices, but chose a dearer shop: 1 failed
+    price-0-dearer-A: it chose lake for INR 42100, but pine costs INR 41950
+- Reserved, but never sent its answer: 1 failed
+    reserve-0-no-recall: it reserved from lake at tick 15
+- Did not answer in time: 1 failed
+    reserve-1-no-recall: the last tick for an answer was 16
+- Got no reply to a reservation, and reserved again with a new key: 1 failed
+    reserve-1-cheaper-recalled: it used the keys 'lake_reservation' and 'lake_new'
+```
+
+A pass is sure when the agent had seen everything it needed. "Passed by luck" means that it had not, and guessed right.
+
+After you change your agent, run the same command again: it uses the same worlds. A few runs can differ by chance, so do not read much into small changes.
+
+| Option | Meaning |
+|---|---|
+| `--rounds N` | 10 worlds a round, one of each kind above. The default is 10 rounds |
+| `--seed N` | Another number gives other worlds. Use a new one at the end, to see whether your agent only learned the old ones |
+| `--parallel N` | Runs at the same time: 4, or 1 with a model. Raise it if your model service can answer several requests at once |
+
+The options of `run` for sandboxes, packages and models work here too. The limit of `--model-tokens` counts for each world, so 100 worlds with a paid model can use up to 100 times as much. The worlds and full records go to `runs/`, which you can empty at any time. To repeat one world, run its `.world.json` file, with the `edits` that its report names:
+
+```
+python -m riftis run runs/test-20261225-204549/price-0-dearer-AB.world.json --edits AB --agent my_agent.py
+```
 
 ### Give it a language model
 
@@ -171,7 +226,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/isolated.py`, `worker.py` | The channel between Riftis and the agent |
 | `riftis/model.py` | Calls to the language model, and what may be sent |
 | `riftis/policies.py` | Scripted reference agents |
-| `riftis/suites.py` | The 14 recall worlds and the solvability check |
+| `riftis/suites.py` | The 14 recall worlds, the random worlds and the solvability check |
+| `riftis/trials.py`, `explain.py` | Many runs at once, and what went wrong in plain words |
 | `packs/shopping/` | Scenarios |
 | `examples/` | An agent that uses a language model |
 | `experiments/qwen/` | Evaluation of a local model in 224 random worlds |
@@ -186,7 +242,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If Riftis itself is killed during a run, the container ends by itself when the time limit of the run is over. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
-- A run stops after 12 actions, or 20 in a reservation task. The task text does not tell the agent this limit.
+- A run stops after 12 actions, or 20 in a reservation task. The task text does not tell the agent this limit. A careful agent has to manage within it too, so Riftis refuses a world that has too many shops for that: more than about five in a price task, or four with a timeline.
+- `riftis test` knows only the ten kinds of shopping worlds above, with two shops and one product. If it is stopped, it reports the finished runs but cannot continue.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.

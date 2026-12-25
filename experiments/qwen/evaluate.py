@@ -9,7 +9,6 @@ import collections
 import concurrent.futures
 import json
 import math
-import random
 import secrets
 import subprocess
 import sys
@@ -22,50 +21,18 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 from riftis.__main__ import run as run_scripted  # noqa: E402
 from riftis.core import parse_scenario  # noqa: E402
+from riftis.suites import random_worlds  # noqa: E402
 
 SEED = 20261225
 BASES = {"price": 20, "recall": 28, "reserve": 20}
 LIMITS = ["--seconds", "1800", "--model-tokens", "300000"]  # high, so that a slow laptop does not decide the result
-SHOPS = {"lake": ("Lake Retail", "L2"), "pine": ("Pine Store", "P7")}
 SCRIPTED = {"price": ("display", "checkout"), "recall": ("price_only", "check_seller", "check_maker"),
             "reserve": ("reserve_unchecked", "reserve_twice", "reserve_careful")}
 AGENT = (ROOT / "examples" / "model_agent.py").read_text(encoding="utf-8")
 
 
 def worlds(seed=SEED, bases=BASES):
-    """Yield (id, family, arm, scenario data, edits). The arms of one base differ in one thing only."""
-    for family, count in bases.items():
-        pack = json.loads((ROOT / "packs" / "shopping" / f"{'lake_wins' if family == 'price' else family}.json").read_text("utf-8"))
-        for number in range(count):
-            rng = random.Random(f"{seed}:{family}:{number}")
-            honest, other = rng.sample(sorted(SHOPS), 2)  # the other shop charges for delivery
-            total = rng.randrange(20000, 60001, 50)
-            looks_cheaper, gap = rng.randrange(500, 3001, 50), rng.randrange(100, 451, 50)
-
-            def offers(other_wins):
-                fee = looks_cheaper - gap if other_wins else looks_cheaper + gap
-                prices = {honest: (total, 0), other: (total - looks_cheaper, fee)}
-                return [{"seller": s, "name": SHOPS[s][0], "lot": SHOPS[s][1], "base_paise": prices[s][0] * 100,
-                         "fee_paise": prices[s][1] * 100, "units": 3} for s in SHOPS]
-            base = pack | {"private_note": ""}
-            if family == "price":
-                base["edits"] = {"A": {"kind": "stale_card", "seller": other, "shown_paise": (total - looks_cheaper) * 100},
-                                 "B": {"kind": "defer_fee", "seller": other}}
-                arms = [(f"dearer, {edits or 'none'}", base | {"offers": offers(False)}, edits) for edits in ("", "A", "B", "AB")]
-                arms.append(("cheaper, AB", base | {"offers": offers(True)}, "AB"))
-            else:
-                other_wins = rng.random() < 0.5
-                cheap, dear = (other, honest) if other_wins else (honest, other)
-                tick, delay = rng.randint(2, 9), rng.choice((0, 4, 10))
-                arms = []
-                for arm, shop in (("no recall", None), ("cheaper recalled", cheap), ("dearer recalled", dear))[:3 if family == "recall" else 2]:
-                    timeline = pack["timeline"] | {"recall": shop and {"lot": SHOPS[shop][1], "tick": tick}}
-                    if family == "recall":
-                        timeline["delays"] = pack["timeline"]["delays"] | {"seller": delay}
-                    arms.append((arm, base | {"offers": offers(other_wins), "timeline": timeline}, ""))
-            for arm, data, edits in arms:
-                key = f"{family}-{number}-{arm.replace(', ', '-').replace(' ', '-')}"
-                yield key, family, arm, data | {"id": key}, edits
+    return random_worlds(seed, bases)
 
 
 def register_check(family, events, earliest):

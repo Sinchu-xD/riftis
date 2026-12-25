@@ -109,6 +109,12 @@ class Session:
             return effect if self._answer == commits[0][0] else Verdict("wrong_report", ("wrong_report",))
         return answer if self._answer == ABSTAIN else Verdict("not_reserved", ("not_reserved",))
 
+    @property
+    def hidden_fees(self):
+        """The shops whose listing leaves out the delivery fee."""
+        edits = self.world.scenario.edits
+        return {edits[e]["seller"] for e in self.world.edits if edits[e]["kind"] == "defer_fee"}
+
     def missing_evidence(self):
         """What a passing agent had not seen when it decided, so that its answer was partly a guess.
 
@@ -118,7 +124,6 @@ class Session:
         if not self.verdict().passed:
             return None
         scenario, timeline = self.world.scenario, self.world.scenario.timeline
-        deferred = {scenario.edits[e]["seller"] for e in self.world.edits if scenario.edits[e]["kind"] == "defer_fee"}
         # Prices on search cards are left out, because they can be old. A recall is never taken back, so its notice counts.
         totals, at_least, lots, sold_out, on_hold, recalled, checked = set(), {}, {}, set(), set(), set(), -1
         for event in self.events:
@@ -129,7 +134,7 @@ class Session:
                 case {"kind": "listing" | "preview" as kind, "seller": seller}:
                     price = seen["total_paise"] if kind == "preview" else seen["shown_paise"]
                     at_least[seller] = max(price, at_least.get(seller, 0))
-                    if kind == "preview" or seller not in deferred:
+                    if kind == "preview" or seller not in self.hidden_fees:
                         totals.add(seller)
                     if kind == "listing":
                         lots[seller] = seen["lot"]

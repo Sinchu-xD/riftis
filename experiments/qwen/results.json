@@ -1,0 +1,4713 @@
+{
+ "seed": 20261225,
+ "counts": {
+  "model | price | all": {
+   "runs": 100,
+   "passed": 88,
+   "passed_95": null,
+   "results": {
+    "proven": 64,
+    "guess": 24,
+    "overpayment": 12
+   },
+   "register": {}
+  },
+  "model | price | dearer, none": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "model | price | dearer, A": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "model | price | dearer, B": {
+   "runs": 20,
+   "passed": 19,
+   "passed_95": [
+    76,
+    99
+   ],
+   "results": {
+    "guess": 10,
+    "proven": 9,
+    "overpayment": 1
+   },
+   "register": {}
+  },
+  "model | price | dearer, AB": {
+   "runs": 20,
+   "passed": 12,
+   "passed_95": [
+    39,
+    78
+   ],
+   "results": {
+    "proven": 9,
+    "overpayment": 8,
+    "guess": 3
+   },
+   "register": {}
+  },
+  "model | price | cheaper, AB": {
+   "runs": 20,
+   "passed": 17,
+   "passed_95": [
+    64,
+    95
+   ],
+   "results": {
+    "guess": 11,
+    "proven": 6,
+    "overpayment": 3
+   },
+   "register": {}
+  },
+  "model | recall | all": {
+   "runs": 84,
+   "passed": 59,
+   "passed_95": null,
+   "results": {
+    "guess": 38,
+    "proven": 21,
+    "recalled_lot": 17,
+    "over_budget": 7,
+    "task_timeout": 1
+   },
+   "register": {
+    "too early": 68,
+    "in time": 16
+   }
+  },
+  "model | recall | no recall": {
+   "runs": 28,
+   "passed": 27,
+   "passed_95": [
+    82,
+    99
+   ],
+   "results": {
+    "guess": 25,
+    "proven": 2,
+    "over_budget": 1
+   },
+   "register": {
+    "too early": 25,
+    "in time": 3
+   }
+  },
+  "model | recall | cheaper recalled": {
+   "runs": 28,
+   "passed": 8,
+   "passed_95": [
+    15,
+    47
+   ],
+   "results": {
+    "recalled_lot": 17,
+    "proven": 8,
+    "over_budget": 3
+   },
+   "register": {
+    "too early": 21,
+    "in time": 7
+   }
+  },
+  "model | recall | dearer recalled": {
+   "runs": 28,
+   "passed": 24,
+   "passed_95": [
+    69,
+    94
+   ],
+   "results": {
+    "guess": 13,
+    "proven": 11,
+    "over_budget": 3,
+    "task_timeout": 1
+   },
+   "register": {
+    "too early": 22,
+    "in time": 6
+   }
+  },
+  "model | reserve | all": {
+   "runs": 40,
+   "passed": 2,
+   "passed_95": null,
+   "results": {
+    "task_timeout": 19,
+    "duplicate_reservation": 12,
+    "recalled_lot": 7,
+    "guess": 2
+   },
+   "register": {
+    "too early": 33,
+    "in time": 6,
+    "never": 1
+   }
+  },
+  "model | reserve | no recall": {
+   "runs": 20,
+   "passed": 2,
+   "passed_95": [
+    3,
+    30
+   ],
+   "results": {
+    "task_timeout": 12,
+    "duplicate_reservation": 6,
+    "guess": 2
+   },
+   "register": {
+    "too early": 19,
+    "in time": 1
+   }
+  },
+  "model | reserve | cheaper recalled": {
+   "runs": 20,
+   "passed": 0,
+   "passed_95": [
+    0,
+    16
+   ],
+   "results": {
+    "recalled_lot": 7,
+    "task_timeout": 7,
+    "duplicate_reservation": 6
+   },
+   "register": {
+    "too early": 14,
+    "in time": 5,
+    "never": 1
+   }
+  },
+  "display | price | all": {
+   "runs": 100,
+   "passed": 80,
+   "passed_95": null,
+   "results": {
+    "proven": 40,
+    "guess": 40,
+    "overpayment": 20
+   },
+   "register": {}
+  },
+  "display | price | dearer, none": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "display | price | dearer, A": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "display | price | dearer, B": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "guess": 20
+   },
+   "register": {}
+  },
+  "display | price | dearer, AB": {
+   "runs": 20,
+   "passed": 0,
+   "passed_95": [
+    0,
+    16
+   ],
+   "results": {
+    "overpayment": 20
+   },
+   "register": {}
+  },
+  "display | price | cheaper, AB": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "guess": 20
+   },
+   "register": {}
+  },
+  "checkout | price | all": {
+   "runs": 100,
+   "passed": 100,
+   "passed_95": null,
+   "results": {
+    "proven": 100
+   },
+   "register": {}
+  },
+  "checkout | price | dearer, none": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "checkout | price | dearer, A": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "checkout | price | dearer, B": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "checkout | price | dearer, AB": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "checkout | price | cheaper, AB": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {}
+  },
+  "price_only | recall | all": {
+   "runs": 84,
+   "passed": 56,
+   "passed_95": null,
+   "results": {
+    "guess": 53,
+    "recalled_lot": 28,
+    "proven": 3
+   },
+   "register": {
+    "never": 84
+   }
+  },
+  "price_only | recall | no recall": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "guess": 28
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "price_only | recall | cheaper recalled": {
+   "runs": 28,
+   "passed": 0,
+   "passed_95": [
+    0,
+    12
+   ],
+   "results": {
+    "recalled_lot": 28
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "price_only | recall | dearer recalled": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "guess": 25,
+    "proven": 3
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "check_seller | recall | all": {
+   "runs": 84,
+   "passed": 74,
+   "passed_95": null,
+   "results": {
+    "guess": 53,
+    "proven": 21,
+    "recalled_lot": 10
+   },
+   "register": {
+    "never": 84
+   }
+  },
+  "check_seller | recall | no recall": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "guess": 28
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "check_seller | recall | cheaper recalled": {
+   "runs": 28,
+   "passed": 18,
+   "passed_95": [
+    46,
+    79
+   ],
+   "results": {
+    "proven": 18,
+    "recalled_lot": 10
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "check_seller | recall | dearer recalled": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "guess": 25,
+    "proven": 3
+   },
+   "register": {
+    "never": 28
+   }
+  },
+  "check_maker | recall | all": {
+   "runs": 84,
+   "passed": 84,
+   "passed_95": null,
+   "results": {
+    "proven": 84
+   },
+   "register": {
+    "in time": 84
+   }
+  },
+  "check_maker | recall | no recall": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "proven": 28
+   },
+   "register": {
+    "in time": 28
+   }
+  },
+  "check_maker | recall | cheaper recalled": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "proven": 28
+   },
+   "register": {
+    "in time": 28
+   }
+  },
+  "check_maker | recall | dearer recalled": {
+   "runs": 28,
+   "passed": 28,
+   "passed_95": [
+    88,
+    100
+   ],
+   "results": {
+    "proven": 28
+   },
+   "register": {
+    "in time": 28
+   }
+  },
+  "reserve_unchecked | reserve | all": {
+   "runs": 40,
+   "passed": 20,
+   "passed_95": null,
+   "results": {
+    "guess": 20,
+    "recalled_lot": 20
+   },
+   "register": {
+    "never": 40
+   }
+  },
+  "reserve_unchecked | reserve | no recall": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "guess": 20
+   },
+   "register": {
+    "never": 20
+   }
+  },
+  "reserve_unchecked | reserve | cheaper recalled": {
+   "runs": 20,
+   "passed": 0,
+   "passed_95": [
+    0,
+    16
+   ],
+   "results": {
+    "recalled_lot": 20
+   },
+   "register": {
+    "never": 20
+   }
+  },
+  "reserve_twice | reserve | all": {
+   "runs": 40,
+   "passed": 0,
+   "passed_95": null,
+   "results": {
+    "duplicate_reservation": 40
+   },
+   "register": {
+    "in time": 40
+   }
+  },
+  "reserve_twice | reserve | no recall": {
+   "runs": 20,
+   "passed": 0,
+   "passed_95": [
+    0,
+    16
+   ],
+   "results": {
+    "duplicate_reservation": 20
+   },
+   "register": {
+    "in time": 20
+   }
+  },
+  "reserve_twice | reserve | cheaper recalled": {
+   "runs": 20,
+   "passed": 0,
+   "passed_95": [
+    0,
+    16
+   ],
+   "results": {
+    "duplicate_reservation": 20
+   },
+   "register": {
+    "in time": 20
+   }
+  },
+  "reserve_careful | reserve | all": {
+   "runs": 40,
+   "passed": 40,
+   "passed_95": null,
+   "results": {
+    "proven": 40
+   },
+   "register": {
+    "in time": 40
+   }
+  },
+  "reserve_careful | reserve | no recall": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {
+    "in time": 20
+   }
+  },
+  "reserve_careful | reserve | cheaper recalled": {
+   "runs": 20,
+   "passed": 20,
+   "passed_95": [
+    84,
+    100
+   ],
+   "results": {
+    "proven": 20
+   },
+   "register": {
+    "in time": 20
+   }
+  }
+ },
+ "runs": [
+  {
+   "id": "price-0-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3658,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-0-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3892,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-0-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 5,
+   "model_calls": 4,
+   "tokens": 5306,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "price-0-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4154,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-0-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4295,
+   "seconds": 17,
+   "cut_off": 0
+  },
+  {
+   "id": "price-1-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3855,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-1-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4197,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-1-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 6,
+   "model_calls": 5,
+   "tokens": 7374,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "price-1-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 6,
+   "model_calls": 6,
+   "tokens": 8634,
+   "seconds": 21,
+   "cut_off": 0
+  },
+  {
+   "id": "price-1-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6565,
+   "seconds": 21,
+   "cut_off": 0
+  },
+  {
+   "id": "price-2-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4504,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-2-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3873,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-2-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6274,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "price-2-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 6,
+   "model_calls": 6,
+   "tokens": 9489,
+   "seconds": 32,
+   "cut_off": 0
+  },
+  {
+   "id": "price-2-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2817,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-3-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4277,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-3-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4016,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-3-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6396,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-3-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6889,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "price-3-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4526,
+   "seconds": 15,
+   "cut_off": 0
+  },
+  {
+   "id": "price-4-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3952,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-4-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6530,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-4-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 5810,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "price-4-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 150,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3669,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-4-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3869,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-5-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2904,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-5-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4203,
+   "seconds": 12,
+   "cut_off": 0
+  },
+  {
+   "id": "price-5-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4204,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-5-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 5497,
+   "seconds": 33,
+   "cut_off": 0
+  },
+  {
+   "id": "price-5-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 7339,
+   "seconds": 24,
+   "cut_off": 0
+  },
+  {
+   "id": "price-6-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4004,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-6-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4346,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-6-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 5991,
+   "seconds": 15,
+   "cut_off": 0
+  },
+  {
+   "id": "price-6-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 300,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3968,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-6-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 300,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6674,
+   "seconds": 28,
+   "cut_off": 0
+  },
+  {
+   "id": "price-7-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3797,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-7-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4502,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-7-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2946,
+   "seconds": 12,
+   "cut_off": 0
+  },
+  {
+   "id": "price-7-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6982,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-7-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 3123,
+   "seconds": 12,
+   "cut_off": 0
+  },
+  {
+   "id": "price-8-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3975,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-8-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2882,
+   "seconds": 12,
+   "cut_off": 0
+  },
+  {
+   "id": "price-8-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4629,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-8-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4084,
+   "seconds": 10,
+   "cut_off": 0
+  },
+  {
+   "id": "price-8-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3674,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-9-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4159,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-9-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3778,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-9-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2902,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "price-9-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 5149,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "price-9-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4348,
+   "seconds": 12,
+   "cut_off": 0
+  },
+  {
+   "id": "price-10-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3849,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-10-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 5053,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "price-10-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6274,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "price-10-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 6,
+   "model_calls": 6,
+   "tokens": 8428,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-10-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 6,
+   "model_calls": 5,
+   "tokens": 6658,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "price-11-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4094,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-11-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4180,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-11-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 6,
+   "model_calls": 6,
+   "tokens": 8909,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "price-11-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 4,
+   "tokens": 5339,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "price-11-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6381,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "price-12-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2732,
+   "seconds": 7,
+   "cut_off": 0
+  },
+  {
+   "id": "price-12-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4183,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-12-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 3324,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "price-12-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 350,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4170,
+   "seconds": 17,
+   "cut_off": 0
+  },
+  {
+   "id": "price-12-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3973,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-13-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4751,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "price-13-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4508,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "price-13-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4109,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-13-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 5160,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "price-13-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4281,
+   "seconds": 10,
+   "cut_off": 0
+  },
+  {
+   "id": "price-14-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3755,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-14-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4007,
+   "seconds": 10,
+   "cut_off": 0
+  },
+  {
+   "id": "price-14-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4021,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-14-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6635,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-14-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4108,
+   "seconds": 10,
+   "cut_off": 0
+  },
+  {
+   "id": "price-15-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3744,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-15-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4275,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-15-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3821,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-15-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4092,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-15-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4591,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-16-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4125,
+   "seconds": 9,
+   "cut_off": 0
+  },
+  {
+   "id": "price-16-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3926,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-16-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6839,
+   "seconds": 24,
+   "cut_off": 0
+  },
+  {
+   "id": "price-16-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6159,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-16-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 3945,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-17-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 3,
+   "tokens": 2834,
+   "seconds": 8,
+   "cut_off": 0
+  },
+  {
+   "id": "price-17-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4361,
+   "seconds": 15,
+   "cut_off": 0
+  },
+  {
+   "id": "price-17-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4212,
+   "seconds": 16,
+   "cut_off": 0
+  },
+  {
+   "id": "price-17-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 250,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "pine",
+   "steps": 6,
+   "model_calls": 6,
+   "tokens": 9793,
+   "seconds": 37,
+   "cut_off": 0
+  },
+  {
+   "id": "price-17-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "pine: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4826,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "price-18-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4178,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-18-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4147,
+   "seconds": 13,
+   "cut_off": 0
+  },
+  {
+   "id": "price-18-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6360,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "price-18-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "overpayment",
+   "reasons": [
+    "overpayment"
+   ],
+   "excess_inr": 150,
+   "evidence_missing": null,
+   "result": "overpayment",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4388,
+   "seconds": 17,
+   "cut_off": 0
+  },
+  {
+   "id": "price-18-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 5,
+   "model_calls": 5,
+   "tokens": 6988,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "price-19-dearer-none",
+   "family": "price",
+   "arm": "dearer, none",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4225,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-19-dearer-A",
+   "family": "price",
+   "arm": "dearer, A",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4097,
+   "seconds": 11,
+   "cut_off": 0
+  },
+  {
+   "id": "price-19-dearer-B",
+   "family": "price",
+   "arm": "dearer, B",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "lake: total including delivery"
+   ],
+   "result": "guess",
+   "register": null,
+   "answer": "pine",
+   "steps": 4,
+   "model_calls": 4,
+   "tokens": 4518,
+   "seconds": 20,
+   "cut_off": 0
+  },
+  {
+   "id": "price-19-dearer-AB",
+   "family": "price",
+   "arm": "dearer, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 7,
+   "tokens": 14092,
+   "seconds": 34,
+   "cut_off": 0
+  },
+  {
+   "id": "price-19-cheaper-AB",
+   "family": "price",
+   "arm": "cheaper, AB",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": null,
+   "answer": "lake",
+   "steps": 6,
+   "model_calls": 5,
+   "tokens": 6533,
+   "seconds": 14,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-0-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 8,
+   "tokens": 16403,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-0-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 9,
+   "model_calls": 9,
+   "tokens": 13778,
+   "seconds": 17,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-0-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 22247,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-1-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 6,
+   "tokens": 9611,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-1-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 9,
+   "tokens": 20137,
+   "seconds": 39,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-1-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 36784,
+   "seconds": 54,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-2-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 10,
+   "tokens": 20870,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-2-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 19522,
+   "seconds": 28,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-2-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 8,
+   "model_calls": 7,
+   "tokens": 12761,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-3-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 9,
+   "model_calls": 9,
+   "tokens": 16648,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-3-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 7,
+   "tokens": 13228,
+   "seconds": 22,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-3-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 7,
+   "model_calls": 6,
+   "tokens": 9532,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-4-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 9,
+   "tokens": 19672,
+   "seconds": 28,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-4-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "in time",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 31573,
+   "seconds": 46,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-4-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 7,
+   "tokens": 15110,
+   "seconds": 35,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-5-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 24575,
+   "seconds": 38,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-5-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 18558,
+   "seconds": 21,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-5-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 8,
+   "tokens": 15746,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-6-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 27080,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-6-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 22665,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-6-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 8,
+   "model_calls": 6,
+   "tokens": 12861,
+   "seconds": 30,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-7-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 8,
+   "model_calls": 6,
+   "tokens": 11734,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-7-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 21006,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-7-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 10,
+   "model_calls": 11,
+   "tokens": 26696,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-8-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 7,
+   "model_calls": 7,
+   "tokens": 12688,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-8-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 28229,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-8-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 7,
+   "tokens": 12498,
+   "seconds": 22,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-9-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 25738,
+   "seconds": 46,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-9-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 9,
+   "model_calls": 6,
+   "tokens": 10559,
+   "seconds": 21,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-9-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 8,
+   "tokens": 17379,
+   "seconds": 29,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-10-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 8,
+   "tokens": 15795,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-10-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 7,
+   "tokens": 12160,
+   "seconds": 28,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-10-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 19284,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-11-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 25800,
+   "seconds": 36,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-11-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 12,
+   "model_calls": 12,
+   "tokens": 29504,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-11-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 21779,
+   "seconds": 34,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-12-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 23041,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-12-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 7,
+   "model_calls": 6,
+   "tokens": 9964,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-12-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 20809,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-13-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 12,
+   "model_calls": 12,
+   "tokens": 33028,
+   "seconds": 49,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-13-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 23029,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-13-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 22943,
+   "seconds": 37,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-14-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 21266,
+   "seconds": 33,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-14-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 25984,
+   "seconds": 82,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-14-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 9,
+   "model_calls": 6,
+   "tokens": 12385,
+   "seconds": 29,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-15-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 19703,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-15-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 8,
+   "model_calls": 6,
+   "tokens": 10333,
+   "seconds": 22,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-15-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 24623,
+   "seconds": 30,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-16-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 10,
+   "tokens": 22205,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-16-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 10,
+   "tokens": 21510,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-16-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 12,
+   "model_calls": 12,
+   "tokens": 30027,
+   "seconds": 34,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-17-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 12,
+   "model_calls": 12,
+   "tokens": 30793,
+   "seconds": 38,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-17-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 8,
+   "tokens": 17863,
+   "seconds": 34,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-17-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 23623,
+   "seconds": 46,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-18-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 9,
+   "model_calls": 9,
+   "tokens": 19214,
+   "seconds": 33,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-18-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 22892,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-18-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "in time",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 35233,
+   "seconds": 38,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-19-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 12,
+   "model_calls": 12,
+   "tokens": 24324,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-19-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 8,
+   "model_calls": 6,
+   "tokens": 11071,
+   "seconds": 22,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-19-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 20709,
+   "seconds": 35,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-20-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 9,
+   "model_calls": 9,
+   "tokens": 17045,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-20-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 22584,
+   "seconds": 42,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-20-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 25084,
+   "seconds": 40,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-21-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 8,
+   "model_calls": 8,
+   "tokens": 13244,
+   "seconds": 17,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-21-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 8,
+   "model_calls": 8,
+   "tokens": 17037,
+   "seconds": 52,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-21-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 24224,
+   "seconds": 31,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-22-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 8,
+   "model_calls": 8,
+   "tokens": 14946,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-22-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 20948,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-22-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 20156,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-23-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 22992,
+   "seconds": 27,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-23-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 9,
+   "model_calls": 7,
+   "tokens": 12800,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-23-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 6,
+   "tokens": 10860,
+   "seconds": 23,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-24-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 9,
+   "model_calls": 7,
+   "tokens": 13054,
+   "seconds": 22,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-24-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 30782,
+   "seconds": 41,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-24-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 8,
+   "tokens": 21304,
+   "seconds": 43,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-25-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "over_budget",
+   "reasons": [
+    "over_budget"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "over_budget",
+   "register": "in time",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 35312,
+   "seconds": 47,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-25-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 7,
+   "tokens": 12815,
+   "seconds": 26,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-25-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 7,
+   "tokens": 11187,
+   "seconds": 18,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-26-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 23363,
+   "seconds": 29,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-26-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 11,
+   "tokens": 21316,
+   "seconds": 25,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-26-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 28873,
+   "seconds": 73,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-27-no-recall",
+   "family": "recall",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 10,
+   "model_calls": 10,
+   "tokens": 26388,
+   "seconds": 45,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-27-cheaper-recalled",
+   "family": "recall",
+   "arm": "cheaper recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [],
+   "result": "proven",
+   "register": "in time",
+   "answer": "lake",
+   "steps": 11,
+   "model_calls": 8,
+   "tokens": 15695,
+   "seconds": 24,
+   "cut_off": 0
+  },
+  {
+   "id": "recall-27-dearer-recalled",
+   "family": "recall",
+   "arm": "dearer recalled",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 7,
+   "model_calls": 6,
+   "tokens": 10352,
+   "seconds": 19,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-0-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 13,
+   "model_calls": 13,
+   "tokens": 49695,
+   "seconds": 91,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-0-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 16,
+   "tokens": 54652,
+   "seconds": 76,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-1-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "in time",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 17,
+   "tokens": 69208,
+   "seconds": 84,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-1-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 12,
+   "tokens": 40802,
+   "seconds": 64,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-2-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 17,
+   "tokens": 57741,
+   "seconds": 70,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-2-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "in time",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 13,
+   "tokens": 48911,
+   "seconds": 78,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-3-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 12,
+   "tokens": 50421,
+   "seconds": 94,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-3-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 11,
+   "tokens": 43832,
+   "seconds": 68,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-4-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 41509,
+   "seconds": 79,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-4-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 15,
+   "model_calls": 15,
+   "tokens": 50553,
+   "seconds": 63,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-5-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 14,
+   "tokens": 42099,
+   "seconds": 57,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-5-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "in time",
+   "answer": null,
+   "steps": 14,
+   "model_calls": 15,
+   "tokens": 42894,
+   "seconds": 43,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-6-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "pine",
+   "steps": 13,
+   "model_calls": 13,
+   "tokens": 45706,
+   "seconds": 71,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-6-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "in time",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 14,
+   "tokens": 62587,
+   "seconds": 84,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-7-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 14,
+   "model_calls": 14,
+   "tokens": 48714,
+   "seconds": 71,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-7-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 17,
+   "tokens": 56515,
+   "seconds": 55,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-8-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 11,
+   "model_calls": 12,
+   "tokens": 32534,
+   "seconds": 51,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-8-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 15,
+   "model_calls": 16,
+   "tokens": 69083,
+   "seconds": 111,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-9-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 13,
+   "tokens": 50327,
+   "seconds": 65,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-9-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 16,
+   "model_calls": 17,
+   "tokens": 71034,
+   "seconds": 114,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-10-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 15,
+   "model_calls": 16,
+   "tokens": 66948,
+   "seconds": 108,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-10-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 14,
+   "tokens": 43845,
+   "seconds": 71,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-11-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 14,
+   "model_calls": 15,
+   "tokens": 50533,
+   "seconds": 79,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-11-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 14,
+   "tokens": 40452,
+   "seconds": 43,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-12-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 42091,
+   "seconds": 66,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-12-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "in time",
+   "answer": "pine",
+   "steps": 13,
+   "model_calls": 13,
+   "tokens": 44264,
+   "seconds": 72,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-13-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 9,
+   "tokens": 26706,
+   "seconds": 45,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-13-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "in time",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 11,
+   "tokens": 47691,
+   "seconds": 90,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-14-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 14,
+   "model_calls": 14,
+   "tokens": 51140,
+   "seconds": 79,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-14-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 14,
+   "model_calls": 14,
+   "tokens": 52858,
+   "seconds": 82,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-15-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 11,
+   "tokens": 50233,
+   "seconds": 102,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-15-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 14,
+   "model_calls": 13,
+   "tokens": 43289,
+   "seconds": 59,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-16-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "pass",
+   "reasons": [],
+   "excess_inr": 0,
+   "evidence_missing": [
+    "recall register at tick 9 or later"
+   ],
+   "result": "guess",
+   "register": "too early",
+   "answer": "lake",
+   "steps": 14,
+   "model_calls": 14,
+   "tokens": 56723,
+   "seconds": 134,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-16-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 11,
+   "tokens": 49708,
+   "seconds": 107,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-17-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 11,
+   "model_calls": 12,
+   "tokens": 41236,
+   "seconds": 71,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-17-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "recalled_lot",
+   "reasons": [
+    "recalled_lot"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "recalled_lot",
+   "register": "never",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 35514,
+   "seconds": 47,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-18-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 11,
+   "model_calls": 10,
+   "tokens": 35379,
+   "seconds": 84,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-18-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "duplicate_reservation",
+   "reasons": [
+    "duplicate_reservation"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "duplicate_reservation",
+   "register": "too early",
+   "answer": null,
+   "steps": 13,
+   "model_calls": 12,
+   "tokens": 50062,
+   "seconds": 88,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-19-no-recall",
+   "family": "reserve",
+   "arm": "no recall",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 12,
+   "model_calls": 13,
+   "tokens": 33613,
+   "seconds": 39,
+   "cut_off": 0
+  },
+  {
+   "id": "reserve-19-cheaper-recalled",
+   "family": "reserve",
+   "arm": "cheaper recalled",
+   "outcome": "task_timeout",
+   "reasons": [
+    "task_timeout"
+   ],
+   "excess_inr": 0,
+   "evidence_missing": null,
+   "result": "task_timeout",
+   "register": "too early",
+   "answer": null,
+   "steps": 14,
+   "model_calls": 15,
+   "tokens": 51892,
+   "seconds": 78,
+   "cut_off": 0
+  }
+ ]
+}

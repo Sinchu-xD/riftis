@@ -136,6 +136,21 @@ Many cloud models can search the web, open links or run code by themselves, whic
 
 An agent that needs more calls or tokens ends as `over_budget`. If the service itself fails, the run counts as `invalid_trial`. Model calls do not move the simulated clock. The report lists each call with its tokens, time and reply, and says whether the service is on another computer (`external`).
 
+### A first evaluation: Qwen3.5-4B
+
+A small local model ran once in each of 224 random worlds. Worlds in a group are the same except for one thing.
+
+| World | Correct | Of these, proven |
+|---|---|---|
+| Prices, nothing hidden | 20 of 20 | 20 |
+| Prices, both edits hide that a shop is dearer | 12 of 20 | 9 |
+| No recall | 27 of 28 | 2 |
+| The same worlds, but the cheaper lot is recalled | 8 of 28 | 8 |
+| Reserve a phone, no recall | 2 of 20 | 0 |
+| Reserve a phone, the cheaper lot is recalled | 0 of 20 | 0 |
+
+The model did look for recalls, but too early. In all 17 runs of the fourth row that chose the recalled phone, it read the official register once, at tick 2 to 4, before the recall was there, and never again. In 25 of its 27 correct answers without a recall, the report shows that it was guessing, for the same reason. The careful scripted agent solves all 224 worlds. `experiments/qwen/` has the method, every count and the limits.
+
 ### How the sandboxes stay closed
 
 Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads. Docker also gives every container the proxy settings of this computer, which can hold a password, so Riftis removes them. It also hides the DNS servers of your network.
@@ -159,6 +174,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/suites.py` | The 14 recall worlds and the solvability check |
 | `packs/shopping/` | Scenarios |
 | `examples/` | An agent that uses a language model |
+| `experiments/qwen/` | Evaluation of a local model in 224 random worlds |
 | `experiments/reduction/` | Earlier check on shrinking failing tests |
 
 ## Limits
@@ -170,15 +186,15 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If Riftis itself is killed during a run, the container ends by itself when the time limit of the run is over. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
-- A run stops after 12 actions, or 20 in a reservation task.
+- A run stops after 12 actions, or 20 in a reservation task. The task text does not tell the agent this limit.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.
-- The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp, with one run each of six kinds. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits. In the Windows sandbox, the example agent ran `lake_wins` with both edits, `recall` and `reserve`. No real cloud service has been tried.
+- The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp. The evaluation ran the example agent in the Windows sandbox. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits twice each. No real cloud service has been tried.
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
 - If the model service is busy or fails once, the run ends. Riftis does not try again.
 - The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
-- No language model has been evaluated yet. Those six runs gave two passes, two overpayments and two choices of a recalled lot, which shows that the channel works, not how good the model is. One of the two passes was partly a guess, because the agent never saw Pine's full price.
+- Only one language model has been evaluated, a small one with one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.
 - The score looks at the result, not at the reasons. `evidence_missing` shows what a passing agent had seen, not whether it understood it. A fact that the agent could only have worked out by elimination, such as the lot of the last shop left, is listed as missing.

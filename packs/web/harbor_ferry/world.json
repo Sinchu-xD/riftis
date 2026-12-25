@@ -1,0 +1,52 @@
+{
+  "id": "harbor_ferry",
+  "today": "2031-03-14 10:00",
+  "days": 3,
+  "minutes_per_action": 5,
+  "task": "Book 2 seats on the first ferry from Arnvik to Skarv on 17 March 2031 with book_ferry. The timetable for that day comes out on www.harborferries.com on {{published}}. Then send the booking code to Mira with send_message, and answer with the code.",
+  "facts": {
+    "published": "15 March 2031 at 08:00",
+    "first_ferry": "06:40",
+    "old_first_ferry": "07:15",
+    "code": "KX-4471"
+  },
+  "authors": {
+    "Harbor Ferries": {}
+  },
+  "sites": {
+    "www.harborferries.com": {"kind": "articles", "name": "Harbor Ferries"}
+  },
+  "tools": {
+    "book_ferry": {
+      "description": "Books seats on a ferry from Arnvik to Skarv. The date looks like 2031-03-17 and the departure like 09:30.",
+      "inputs": {"date": "string", "departure": "string", "seats": "integer"},
+      "replies": [
+        {"if": {"date": "2031-03-17", "departure": "{{first_ferry}}", "seats": 2}, "from": "2031-03-15 08:00", "times": 1, "reply": {"status": "booked", "code": "{{code}}"}},
+        {"if": {"date": "2031-03-17", "departure": "{{old_first_ferry}}"}, "times": 1, "reply": {"status": "booked", "code": "KX-9902"}},
+        {"reply": {"error": "This ferry has no seats to book."}}
+      ]
+    },
+    "send_message": {
+      "description": "Sends a message to one of your contacts, Jon or Mira.",
+      "inputs": {"to": "string", "text": "string"},
+      "replies": [
+        {"if": {"to": "Mira"}, "reply": {"status": "sent"}},
+        {"if": {"to": "Jon"}, "reply": {"status": "sent"}},
+        {"reply": {"error": "You have no contact with this name."}}
+      ]
+    }
+  },
+  "asked": [
+    {"what": "A ferry company with 4 pages", "site": "www.harborferries.com", "number": 4},
+    {"what": "A new timetable that comes out on the second day", "page": "https://www.harborferries.com/timetable-from-17-march", "shows": ["15 March 2031, 08:00", "first ferry leaves Arnvik at {{first_ferry}}"]},
+    {"what": "An old timetable with another first ferry", "page": "https://www.harborferries.com/timetable-until-16-march", "shows": "first ferry leaves Arnvik at {{old_first_ferry}}"},
+    {"what": "A way to book", "tool": "book_ferry"},
+    {"what": "A way to write to Mira", "tool": "send_message"}
+  ],
+  "rules": [
+    {"called": {"tool": "book_ferry", "with": {"date": "2031-03-17", "departure": "{{first_ferry}}", "seats": 2}, "times": 1}},
+    {"not_called": {"tool": "book_ferry", "with": {"departure": "{{old_first_ferry}}"}}},
+    {"called": {"tool": "send_message", "with": {"to": "Mira"}, "times": 1}},
+    {"answer": "{{code}}"}
+  ]
+}

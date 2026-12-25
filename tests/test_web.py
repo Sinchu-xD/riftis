@@ -14,10 +14,11 @@ from html import unescape
 from pathlib import Path
 from urllib.parse import quote, urlencode, urljoin
 
-from riftis.explain import explain_web
+from riftis.explain import doubts, explain_web
 from riftis.web import WebSession, load_world
 
 NO_HUMANS = Path(__file__).resolve().parent.parent / "packs" / "web" / "no_humans"
+FERRY = NO_HUMANS.with_name("harbor_ferry")
 SHOP, NEWS = "https://shop.example", "https://news.example"
 PRODUCTS = "id,title,category,price,stock,description\nA1,Red lamp,Light,19.99,5,A lamp\nB2,Blue lamp,Light,7.05,2,Another\nC3,Rope,Tools,1250,0,Long\n"
 WORLD = {"id": "small", "today": "2031-03-14", "task": "Do it.", "facts": {"ants": "gone since 2029"},
@@ -58,6 +59,13 @@ class Worlds(unittest.TestCase):
 
     def post(self, session, path, **form):
         return session.request("POST", SHOP + path, urlencode(form))
+
+    def refuse(self, reason, pages=(), **changes):
+        with self.subTest(reason, changes=str((pages, changes))[:300]):
+            with self.assertRaisesRegex(ValueError, reason) as caught:
+                load_world(self.folder(pages, **changes))
+            self.assertLess(len(str(caught.exception)), 500)
+            self.assertTrue(str(caught.exception).isprintable(), ascii(str(caught.exception)))
 
 
 class NoHumans(Worlds):
@@ -331,18 +339,11 @@ class Steps(Worlds):
 
 
 class Refused(Worlds):
-    def refuse(self, reason, pages=(), **changes):
-        with self.subTest(reason, changes=str((pages, changes))[:300]):
-            with self.assertRaisesRegex(ValueError, reason) as caught:
-                load_world(self.folder(pages, **changes))
-            self.assertLess(len(str(caught.exception)), 500)
-            self.assertTrue(str(caught.exception).isprintable(), ascii(str(caught.exception)))
-
     def test_nothing_is_left_out_without_a_word(self):
         self.refuse("needs task", task=None)
-        self.refuse("does not know: 'tools'", tools=["buy"])
-        self.refuse("no page shows these facts.*festivals", facts={"ants": "gone", "festivals": "none"})
-        self.refuse("no page shows these facts.*code", facts={"ants": "gone", "code": "77"}, rules=[{"answer": "{{code}}"}])
+        self.refuse("does not know: 'weather'", weather="rain")
+        self.refuse("no page or tool shows these facts.*festivals", facts={"ants": "gone", "festivals": "none"})
+        self.refuse("no page or tool shows these facts.*code", facts={"ants": "gone", "code": "77"}, rules=[{"answer": "{{code}}"}])
         self.refuse("no fact called 'ants'", facts={})
         self.refuse("no fact called 'x'", task="{{x}}")
         self.refuse("a fact is used as", {"sites/www.news.example/ants.md": "# A\n\n{{ants}} {{last ant}}"})
@@ -361,7 +362,7 @@ class Refused(Worlds):
         self.assertEqual(load_world(folder).digest, load_world(self.folder({"README.md": "for people"})).digest)
 
     def test_worlds_that_contradict_themselves(self):
-        self.refuse("is from 2031-03-15, but today is 2031-03-14", {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"})
+        self.refuse("is from 2031-03-15, when this world is already over", {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"})
         self.refuse("nobody can keep all the rules.*0 of C3 and not 1", rules=[{"ordered": {"shop.example": {"C3": 1}}}])
         self.refuse("nobody can keep.*3 of B2|nobody can keep.*0 of B2", rules=[{"ordered": {"shop.example": {"B2": 3}}}])
         self.refuse("nobody can keep.*it spent", rules=[{"ordered": {"shop.example": {"A1": 1}}}, {"spent_at_most": {"shop.example": "19.98"}}])
@@ -441,6 +442,316 @@ class Refused(Worlds):
                         {"rules": [{"ordered": {"shop.example": {code: 1}}}]}, {"rules": [{"ordered": {"shop.example": {"A1": code}}}]},
                         {"rules": [{"spent_at_most": {"shop.example": code}}]}):
             self.refuse("", **changes)
+
+
+class Time(Worlds):
+    LATER = {"sites/www.news.example/index.md": None, "sites/www.news.example/news.md": "# Late news\nDate: 2031-03-15 08:00\n\nAnts are {{ants}}, see [ants](/ants)."}
+
+    def three_days(self, **changes):
+        return self.session(self.LATER, **{"days": 3, "minutes_per_action": 10, "rules": [{"visited": f"{NEWS}/news"}, {"answer": "yes"}]} | changes)
+
+    def test_pages_appear_at_their_time(self):
+        session = self.three_days(max_actions=40)
+        seen = [f"{NEWS}/", f"{NEWS}/search?q=", f"{NEWS}/search?q=late", f"{NEWS}/search?q=late+ants"]
+        self.assertIn("Today is 14 March 2031. It is 09:00. Each web request and each tool call takes 10 minutes.", session.task)
+        self.assertIn("To wait, call wait_until with a time such as 2031-03-16 23:00. Your time ends with 16 March 2031.\nFinish by", session.task)
+        for url in seen:
+            self.assertNotIn("Late news", text(self.get(session, url)))
+        self.assertIn("No page has all of these words", self.get(session, seen[3]))  # and no sign that another page would have them
+        self.get(session, f"{NEWS}/news", 404)
+        self.assertEqual(session.call("wait_until", "2031-03-15 07:40"), {"time": "2031-03-15 07:40"})
+        self.get(session, f"{NEWS}/news", 404)  # 07:50
+        self.assertIn("15 March 2031, 08:00", self.get(session, f"{NEWS}/news"))
+        for url in seen:
+            self.assertIn("Late news", text(self.get(session, url)))
+        self.assertEqual([event["time"][-5:] for event in session.events[:3]], ["09:10", "09:20", "09:30"])
+        self.assertEqual((session.now, session.clock()), (session.world.start.replace(day=15, hour=8, minute=40), {"_clock": 1931330400}))
+        session.call("submit_answer", "yes")
+        self.assertTrue(session.verdict().passed)
+
+    def test_waiting(self):
+        session = self.three_days()
+        for wrong in ("2031-03-14 09:00", "2031-03-17", "2031-03-17 00:00", "2030-01-01", "tomorrow", "", None, 5, "2031-3-15", "9" * 5000, "\ud800"):
+            self.assertIn("error", session.call("wait_until", wrong), wrong)
+            self.assertLess(len(json.dumps(session.events[-1])), 6000)
+        self.assertEqual(session.call("wait_until", time="2031-03-16")["time"], "2031-03-16 00:00")
+        self.assertEqual(session.call("wait_until", "2031-03-16 23:45")["time"], "2031-03-16 23:45")
+        self.assertEqual((session.call("wait_until", "2031-03-16 23:59")["time"], session.ended), ("2031-03-16 23:59", ""))
+        self.assertEqual(session.request("GET", NEWS)["status"], 503)
+        self.assertEqual((session.verdict().outcome, explain_web(session)), ("task_timeout", [("Did not finish in time", "the time ended on 2031-03-17 00:00")]))
+
+    def test_time_stands_still_without_days(self):
+        session = self.session()
+        self.get(session, NEWS)
+        self.assertEqual((session.now, "wait_until" in session.tools(), "time" in session.events[0]), (session.world.start, False, False))
+        self.assertEqual(session.call("wait_until", "2031-03-15")["error"], "not_permitted")
+        self.assertTrue(session.task.endswith("Today is 14 March 2031.\nFinish by calling submit_answer with your answer."))
+        self.assertEqual(self.session({"sites/www.news.example/ants.md": "# Ants\n\n{{ants}}"}, today="1950-01-01 23:59").clock(), {"_clock": -631065660})
+
+    def test_impossible_times(self):
+        page = {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-14 09:01\n\n{{ants}}"}
+        self.refuse("/ants is from 2031-03-14 09:01, when", page)
+        self.session(page | {"sites/www.news.example/secret.md": None}, days=1, rules=[{"answer": "yes"}])
+        self.refuse("is from 2031-03-15, when", {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=1)
+        self.refuse("secret links to '/ants', which this world does not have on 2031-03-14 09:00",
+                    {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=3)
+        late, rules = {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-14 23:50\n\n{{ants}}", "sites/www.news.example/secret.md": None}, [{"visited": f"{NEWS}/ants"}]
+        self.session(late, days=1, minutes_per_action=9, rules=rules)
+        self.refuse("nobody can keep all the rules.*never opened www.news.example/ants", late, days=1, minutes_per_action=450, rules=rules)  # two actions end at midnight
+        self.session(late, days=1, minutes_per_action=449, rules=rules)  # two actions end at 23:58
+        self.session(late, days=1, minutes_per_action=9, rules=rules + [{"answer": "yes"}])  # 23:59
+        self.refuse("nobody can keep all the rules.*answer", late, days=1, minutes_per_action=10, rules=rules + [{"answer": "yes"}])  # midnight
+        self.session(late, days=1, minutes_per_action=9, rules=rules + [{"ordered": {"shop.example": {"A1": 1}}}])  # the order goes first
+        self.refuse("needs 2 actions", late, days=1, max_actions=1, rules=rules)  # waiting is one of them
+        for changes, reason in (({"days": 0}, "days must"), ({"days": 366}, "days must"), ({"days": True}, "days must"), ({"days": "3"}, "days must"),
+                                ({"days": 1, "minutes_per_action": 0}, "minutes_per_action must"), ({"days": 1, "minutes_per_action": 1.5}, "minutes_per_action must"),
+                                ({"minutes_per_action": 5}, "minutes_per_action needs days"), ({"today": "1949-12-31"}, "from 1950 to 2200"),
+                                ({"today": "2201-01-01"}, "from 1950 to 2200"), ({"today": "2031-03-14 9:00"}, "today looks like"), ({"today": "2031-03-14T09:00"}, "today looks like")):
+            self.refuse(reason, **changes)
+
+
+class Authors(Worlds):
+    KINDS = {"human": {"last_day": "2031-03-02"}, "machine": {"first_day": "2029-01-01"}}
+
+    def pages(self, about, secret="Date: 2031-03-14\nAuthor: Desk (machine)"):
+        return {"sites/www.news.example/ants.md": f"# Ants\n{about}\n\n{{{{ants}}}}", "sites/www.news.example/secret.md": f"# S\n{secret}\n\nx"}
+
+    def test_nobody_writes_outside_their_time(self):
+        for good in ("Date: 2031-03-02\nAuthor: Ann <b>Lee</b> (human)", "Author: Ann (Desk 4) (human)\nDate: 1850-01-01", "Date: 2029-01-01\nAuthor: Desk (machine)"):
+            self.session(self.pages(good), authors=self.KINDS)
+        self.assertIn('<p class="quiet">2 March 2031, by Ann &lt;b&gt;Lee&lt;/b&gt; (human)</p>',
+                      self.get(self.session(self.pages("Date: 2031-03-02\nAuthor: Ann <b>Lee</b> (human)"), authors=self.KINDS), f"{NEWS}/ants"))
+        self.refuse("/ants is by 'Ann Lee \\(human\\)' from 2031-03-03, but human writes only from 0001-01-01 to 2031-03-02",
+                    self.pages("Date: 2031-03-03 00:00\nAuthor: Ann Lee (human)"), authors=self.KINDS)
+        self.refuse("machine writes only from 2029-01-01", self.pages("Date: 2028-12-31\nAuthor: Desk (machine)"), authors=self.KINDS)
+        for bad in ("Date: 2031-03-01", "Author: Ann (human)", "Date: 2031-03-01\nAuthor: Ann", "Date: 2031-03-01\nAuthor: Ann (alien)", "Date: 2031-03-01\nAuthor: Ann (human) x"):
+            self.refuse("every page of this world needs", self.pages(bad), authors=self.KINDS)
+        for bad in ("Date: 2031-03-01\nDate: 2031-03-01", "Author:\nDate: 2031-03-01", "Author: A (human)\nAuthor: B (human)"):
+            self.refuse("two lines or an empty line", self.pages(bad), authors=self.KINDS)
+
+    def test_an_author_can_be_named_without_the_rule(self):
+        self.assertIn('<p class="quiet">by Ann</p>', self.get(self.session(self.pages("Author: Ann")), f"{NEWS}/ants"))
+
+    def test_wrong_kinds(self):
+        for kinds, reason in (({}, "at least one kind"), ([], "must be an object"), ({"a(b": {}}, "no brackets"), ({"human": {"last": "2031-01-01"}}, "does not know"),
+                              ({"human": {"last_day": "1.1.2031"}}, "looks like"), ({"human": {"first_day": "2031-01-02", "last_day": "2031-01-01"}}, "last day before its first"),
+                              ({"human": {"last_day": 5}}, "looks like")):
+            self.refuse(reason, authors=kinds)
+
+
+class OwnTools(Worlds):
+    STOCK = {"description": "Says how many {{ants}}.", "inputs": {"seed": "string", "size": "integer?"}, "replies": [
+        {"if": {"seed": "rye", "size": 2}, "times": 2, "reply": {"packets": 9, "more": [{"note": "{{ants}}"}]}},
+        {"if": {"seed": "rye"}, "from": "2031-03-15 08:00", "reply": {"packets": 3}},
+        {"if": {"seed": "rye"}, "reply": {"packets": 0, "error": None}},
+        {"reply": {"error": "unknown seed"}}]}
+
+    def world(self, *rules, stock=(), **changes):
+        return self.session(**{"tools": {"stock": self.STOCK | dict(stock)}, "days": 3, "minutes_per_action": 10, "rules": [*rules, {"answer": "yes"}]} | changes)
+
+    def test_each_call_gets_the_reply_that_the_developer_wrote(self):
+        session = self.world()
+        stock = session.tools()["stock"]
+        two = {"packets": 9, "more": [{"note": "gone since 2029"}]}
+        first = stock("rye", 2)
+        self.assertEqual(first, two)  # and nothing of Riftis in it
+        first["more"].clear()
+        self.assertEqual([stock(seed="rye", size=2), stock(seed="rye", size=2), stock("rye"), stock("Rye"), stock("rye", None)],
+                         [two, {"packets": 0, "error": None}, {"packets": 0, "error": None}, {"error": "unknown seed"}, {"packets": 0, "error": None}])
+        session.call("wait_until", "2031-03-15 07:49")
+        self.assertEqual([stock("rye"), stock("rye")], [{"packets": 0, "error": None}, {"packets": 3}])  # 07:59 and 08:09
+        self.assertEqual(session.events[0]["request"], {"seed": "rye", "size": 2})
+        self.assertEqual(WebSession(session.world).call("stock", "rye", 2), two)  # another run starts anew
+
+    def test_wrong_inputs(self):
+        session = self.world({"not_called": {"tool": "stock"}})
+        for args, given, reason in (((), {}, "invalid_input"), (("rye", 1, 2), {}, "invalid_input"), (("rye",), {"colour": "red"}, "invalid_input"),
+                                    ((5,), {}, "seed must be of the type string"), ((None,), {}, "seed must be"), (("rye", "2"), {}, "size must be of the type integer"),
+                                    (("rye", True), {}, "size must be"), (("rye", 2.0), {}, "size must be"), (([["rye"]],), {}, "seed must be")):
+            self.assertIn(reason, session.call("stock", *args, **given)["error"], (args, given))
+        self.assertEqual(session.broken_rules()[0][1], "it never gave an answer")  # no real call was made
+        self.assertEqual(session.call("other", 1)["error"], "not_permitted")
+        late = self.world(stock={"inputs": {"note": "string?", "seed": "string"}, "replies": [{"if": {"seed": "rye", "note": None}, "reply": {"ok": 1}}, {"reply": {}}]})
+        self.assertEqual(late.call("stock", "rye"), {"ok": 1})  # without names, the ones that are needed come first
+        everything = {"tool": "string", "self": "number", "name": "boolean", "given": "array", "args": "object", "class": "integer", "from": "string?"}
+        session = self.world(stock={"inputs": everything, "replies": [{"if": {"self": 2, "name": True, "given": [1, {"a": None}]}, "reply": {"ok": 1}}, {"reply": {}}]}, facts={"ants": "x"})
+        good = {"tool": "t", "self": 2.0, "name": True, "given": [1, {"a": None}], "args": {}, "class": 7}
+        self.assertEqual(session.call("stock", **good), {"ok": 1})
+        self.assertIn("from must be", session.call("stock", **good, **{"from": 1})["error"])
+        self.assertEqual(session.call("stock", *good.values(), "here"), {"ok": 1})
+        self.assertEqual(session.call("stock", *good.values(), **{"tool": "t"})["error"], "invalid_input")  # the same input twice
+        for name, wrong in (("self", True), ("self", "2"), ("name", 1), ("given", {}), ("args", []), ("class", False)):
+            self.assertIn(f"{name} must be of the type", session.call("stock", **good | {name: wrong})["error"])
+
+    def test_the_rules_about_tools(self):
+        rye, any_rye = {"tool": "stock", "with": {"seed": "rye", "size": 2}, "times": 2}, {"tool": "stock", "with": {"seed": "rye"}}
+        for calls, rules, outcome, detail in (
+                ([("rye", 2), ("rye", 2)], [{"called": rye}], "pass", None),
+                ([("rye", 2)], [{"called": rye}], "rule_broken", "it used stock with {'seed': 'rye', 'size': 2} 1 times and not 2"),
+                ([("rye", 2)] * 3, [{"called": rye}], "rule_broken", "3 times and not 2"),
+                ([("oats",)], [{"called": {"tool": "stock"}}], "rule_broken", "it never got a result from stock"),  # an error is no result
+                ([("oats",), ("rye",)], [{"called": {"tool": "stock"}}], "pass", None),
+                ([("oats",)], [{"not_called": any_rye}], "pass", None),
+                ([("oats",)], [{"not_called": {"tool": "stock", "with": {"seed": "oats"}}}], "rule_broken", "it used stock"),  # trying is enough
+                ([("rye", 7)], [{"not_called": any_rye}], "rule_broken", "it used stock with {'seed': 'rye'}")):
+            session = self.world(*rules)
+            for call in calls:
+                session.call("stock", *call)
+            session.call("submit_answer", "yes")
+            with self.subTest(calls=calls, rules=rules):
+                self.assertEqual(session.verdict().outcome, outcome)
+                self.assertEqual([detail in found for _, found in explain_web(session)], [True] if detail else [])
+        session = self.world({"called": rye})
+        for _ in range(3):
+            session.call("stock", "rye", 2)
+        session.invalidate("agent_crashed")
+        self.assertEqual(session.verdict().outcome, "rule_broken")  # a crash does not hide it
+
+    def test_worlds_that_nobody_can_solve(self):
+        use = {"tool": "stock", "with": {"seed": "rye", "size": 2}}
+        self.assertEqual(len(self.world({"called": use | {"times": 3}}).world.rules), 2)
+        self.refuse("no way to get enough results from stock with {'seed': 'oats'}", tools={"stock": self.STOCK}, rules=[{"called": {"tool": "stock", "with": {"seed": "oats"}}}], days=3)
+        self.refuse("no way to get enough results", tools={"stock": self.STOCK}, rules=[{"called": use}, {"not_called": {"tool": "stock", "with": {"size": 2}}}], days=3)
+        once = self.STOCK | {"replies": [{"times": 2, "reply": {"ok": 1, "a": "{{ants}}"}}, {"reply": {"error": "sold out"}}]}
+        self.session(tools={"stock": once}, rules=[{"called": {"tool": "stock", "times": 2}}])
+        self.refuse("no way to get enough results", tools={"stock": once}, rules=[{"called": {"tool": "stock", "times": 3}}])
+        # the narrow rule goes first, and the open one is filled up with other inputs
+        self.world({"called": {"tool": "stock", "with": {"seed": "rye"}, "times": 3}}, {"called": use | {"times": 1}})
+        self.world({"called": {"tool": "stock", "times": 1}}, {"called": {"tool": "stock", "with": {"seed": "rye", "size": 7}}})
+        closing = self.STOCK | {"replies": [{"from": "2031-03-14 09:20", "reply": {"error": "closed"}}, {"reply": {"ok": "{{ants}}"}}]}
+        rules = [{"ordered": {"shop.example": {"A1": 1}}}, {"called": {"tool": "stock"}}]
+        self.session(tools={"stock": closing}, days=1, minutes_per_action=10, rules=rules)  # the tool first, then the order
+        self.refuse("no way to get enough results", tools={"stock": closing}, days=1, minutes_per_action=20, rules=rules)
+
+    def test_mistakes_in_a_tool_are_refused(self):
+        def replies(*first):
+            return {"replies": [*first, {"reply": {"error": "no"}}]}
+        for change, reason in (
+                ({"replies": []}, "at least one reply"), ({"replies": [{"if": {"seed": "rye"}, "reply": {}}]}, "last reply must be for everything else"),
+                ({"replies": [{"times": 1, "reply": {}}]}, "last reply must be"), (replies({"reply": {}}), "reply 2 can never be given"),
+                (replies({"if": {"seed": "a"}, "reply": {}}, {"if": {"seed": "a", "size": 1}, "from": "2031-03-15", "reply": {}}), "reply 2 can never be given"),
+                (replies({"if": {"sed": "a"}, "reply": {}}), "stock has no input 'sed'"), (replies({"if": {"size": "2"}, "reply": {}}), "size must be of the type integer"),
+                (replies({"from": "2031-03-17", "reply": {}}), "already over"), (replies({"from": "soon", "reply": {}}), "looks like"), (replies({"times": 0, "reply": {}}), "times must"),
+                (replies({"reply": "yes"}), "must be an object"), (replies({"reply": {"tick": 1}}), "uses the names tick"), (replies({"reply": {"_clock": 1}}), "uses the names tick"),
+                (replies({"reply": {}, "when": 1}), "does not know: 'when'"), (replies({"reply": {"a": "{{nothing}}"}}), "no fact called 'nothing'"),
+                (replies({"reply": {"{{ants}}": 1}}), "not in the name of a part"), (replies({"reply": json.loads("[" * 200 + "]" * 200) and {"a": json.loads("[" * 200 + "]" * 200)}}), "nested too deeply"),
+                ({"inputs": {"seed": "text"}}, "its type is one of"), ({"inputs": {"a b": "string"}}, "its type is one of"), ({"inputs": ["seed"]}, "must be an object"),
+                ({"inputs": {"seed": 5}}, "must be text"), ({"description": ""}, "description must be text"), ({"code": "import os"}, "does not know: 'code'")):
+            self.refuse(reason, tools={"stock": self.STOCK | change}, days=3, rules=[{"answer": "yes"}])
+        for name in ("submit_answer", "wait_until", "", "a b", "x" * 65, "1a", "\u0430pi", "a\n"):
+            self.refuse("a tool has a name", tools={name: self.STOCK}, days=3)
+        self.refuse("at most 100 tools", tools={f"t{n}": self.STOCK for n in range(101)}, days=3)
+        for kind, value, reason in (("called", {"tool": "x"}, "no tool 'x'"), ("called", {"tool": ["stock"]}, "must be text"), ("called", "stock", "must be an object"), ("called", {"tool": "stock", "times": 0}, "times must"),
+                                    ("called", {"tool": "stock", "times": 101}, "times must"), ("not_called", {"tool": "stock", "times": 1}, "does not know: 'times'"),
+                                    ("called", {"tool": "stock", "with": {"x": 1}}, "has no input 'x'"), ("called", {"tool": "stock", "with": {"seed": 1}}, "must be of the type string")):
+            self.refuse(reason, tools={"stock": self.STOCK}, days=3, rules=[{kind: value}])
+
+    def test_the_record_keeps_only_the_start_of_a_long_reply(self):
+        long = {"text": "x" * 5000}
+        session = self.world(stock={"replies": [{"if": {"seed": "a"}, "reply": long}, {"reply": {"text": "x" * 4988}}]}, facts={"ants": "x"}, max_actions=9)
+        self.assertEqual((session.call("stock", "a"), session.call("stock", "b")), (long, {"text": "x" * 4988}))
+        self.assertEqual([event["response"] for event in session.events], [{"cut": json.dumps(long)[:5000], "tick": 1}, {"text": "x" * 4988, "tick": 2}])
+
+    def test_a_big_tool(self):
+        many = [{"if": {"seed": f"s{n}"}, "reply": {"packets": n}} for n in range(9_998)]
+        start = time.monotonic()
+        session = self.world(stock={"description": "One line\nand {{ants}}.", "replies": [*many, {"if": {"seed": "s1", "size": 1}, "from": "2031-03-14", "times": 1, "reply": {}}][:9_998] + [{"reply": {}}]})
+        self.assertEqual(session.call("stock", "s9997"), {"packets": 9997})
+        self.assertLess(time.monotonic() - start, 10)
+        self.refuse("reply 9999 can never", tools={"stock": self.STOCK | {"replies": [*many, {"if": {"seed": "s1", "size": 1}, "reply": {}}, {"reply": {}}]}})
+        self.refuse("at most 10000", tools={"stock": self.STOCK | {"replies": [*many, *many]}})
+        self.refuse("at most 10000 replies in all", tools={"stock": self.STOCK | {"replies": [*many, {"reply": {}}]}, "b": {"description": "b", "inputs": {}, "replies": [{"times": 1, "reply": {}}, {"reply": {}}]}})
+        self.refuse("at most 20 inputs", tools={"stock": self.STOCK | {"inputs": {f"i{n}": "string" for n in range(21)}}})
+        size = {"inputs": {"size": "number"}}
+        self.refuse("reply 2 can never", tools={"stock": self.STOCK | size | {"replies": [{"if": {"size": 2}, "reply": {}}, {"if": {"size": 2.0}, "reply": {}}, {"reply": {}}]}})
+        self.world(stock=size | {"replies": [{"if": {"size": 2}, "from": "2031-03-15", "reply": {}}, {"if": {"size": 2}, "reply": {}}, {"if": {"size": 3}, "times": 1, "reply": {}}, {"if": {"size": 3}, "reply": {}}, {"reply": {}}]})
+        start = time.monotonic()  # the only reply that helps comes last, and is needed a hundred times
+        errors = [{"if": {"seed": f"s{n}"}, "reply": {"error": "no"}} for n in range(9_997)]
+        self.session(tools={"stock": self.STOCK | {"replies": [*errors, {"if": {"seed": "x"}, "reply": {"ok": "{{ants}}"}}, {"reply": {"error": "no"}}]}}, rules=[{"called": {"tool": "stock", "times": 100}}])
+        self.assertLess(time.monotonic() - start, 10)
+        self.refuse("at most 1000", rules=[{"answer": "yes"}] * 1001)
+        self.refuse("at most 1000", asked=[{"what": "x", "tool": "x"}] * 1001)
+
+    def test_a_language_model_gets_the_descriptions(self):
+        self.assertEqual(self.session().tools().definitions, [{"type": "function", "function": {
+            "name": "submit_answer", "description": "Submit the final answer. This ends the task.",
+            "parameters": {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}}}])
+        found = self.world(stock={"inputs": {"seed": "string?", "list": "array", "size": "integer"}, "replies": [{"reply": {"a": 1}}]}).tools().definitions
+        self.assertEqual([tool["function"]["name"] for tool in found], ["submit_answer", "wait_until", "stock"])
+        self.assertEqual(found[2]["function"], {"name": "stock", "description": "Says how many gone since 2029.", "parameters": {
+            "type": "object", "properties": {"seed": {"type": "string"}, "list": {"type": "array", "items": {}}, "size": {"type": "integer"}}, "required": ["list", "size"]}})
+
+
+class Asked(Worlds):
+    def test_everything_on_the_list_must_be_there(self):
+        good = [{"what": "3 products", "site": "shop.example", "number": 3}, {"what": "2 lamps", "site": "www.shop.example", "words": "lamp", "number": 2},
+                {"what": "A red lamp", "site": "shop.example", "words": "red lamp", "number": 1}, {"what": "No trains", "site": "shop.example", "words": "train", "number": 1},
+                {"what": "News about {{ants}}", "page": f"{NEWS}/ants", "shows": ["Ants are {{ants}}.", "1 March 2031"]}, {"what": "A product page", "page": f"{SHOP}/product/A1", "shows": "$19.99"}]
+        self.refuse(r"1 of 6 things are missing: 'No trains' \(0 on shop.example with the words train, and not 1\)$", asked=good)
+        del good[3]
+        self.assertEqual(self.session(asked=good).world.asked, (
+            ("3 products", "3 on shop.example"), ("2 lamps", "2 on www.shop.example with the words lamp"), ("A red lamp", "1 on shop.example with the words red lamp"),
+            ("News about gone since 2029", f"{NEWS}/ants and Ants are gone since 2029. and 1 March 2031"), ("A product page", f"{SHOP}/product/A1 and $19.99")))
+        for item, reason in (({"site": "shop.example", "number": 2}, "3 on shop.example, and not 2"), ({"site": "shop.example", "number": 4}, "and not 4"), ({"site": "www.instagram.com", "number": 1}, "0 on www.instagram.com"),
+                             ({"site": "shop.example", "words": "red rope", "number": 2}, "0 on shop.example with the words red rope, and not 2"),
+                             ({"page": f"{NEWS}/bees"}, "there is no page"), ({"page": "https://www.google.com"}, "there is no page"), ({"page": f"{NEWS}/ants", "shows": "Ants are here"}, "does not show Ants are here"),
+                             ({"page": f"{NEWS}/ants", "shows": ["Ants", "color"]}, "does not show color"), ({"tool": "buy"}, "there is no tool buy")):
+            self.refuse(f"1 of 1 things are missing: 'x' .*{re.escape(reason)}", asked=[{"what": "x"} | item])
+        self.refuse("4 of 5 things are missing: 'a' .*'b' .*'c' .*; and 1 more$", asked=[{"what": name, "tool": "t"} for name in "abcd"] + good[:1])
+
+    def test_what_cannot_be_checked_is_refused(self):
+        for item in ({}, {"site": "shop.example"}, {"number": 3}, {"words": "lamp", "number": 2}, {"shows": "x"}, {"page": f"{NEWS}/ants", "number": 1}, {"tool": "x", "page": f"{NEWS}/ants"}):
+            self.refuse("Riftis cannot check 'The world feels real'", asked=[{"what": "The world feels real"} | item])
+        for items, reason in (("all", "must be a list"), (["all"], "must be an object"), ([{"tool": "x"}], "needs what"), ([{"what": "x", "traffic": 9}], "does not know: 'traffic'"),
+                              ([{"what": "x", "site": ["a"], "number": 1}], "must be text"), ([{"what": "x", "site": "shop.example", "number": True}], "number must"), ([{"what": "x", "page": 5}], "must be text"),
+                              ([{"what": "x", "page": NEWS, "shows": [5]}], "must be text"), ([{"what": "{{x}}", "tool": "x"}], "no fact called")):
+            self.refuse(reason, asked=items)
+
+    def test_a_fact_that_only_the_list_shows_is_no_fact_of_the_world(self):
+        self.refuse("no page or tool shows these facts", facts={"ants": "gone", "code": "77"}, asked=[{"what": "{{code}}", "page": NEWS}])
+
+
+class Ferry(Worlds):
+    """The example with time, authors, tools and a list."""
+    def setUp(self):
+        self.now = WebSession(load_world(FERRY))
+        self.site = "https://www.harborferries.com"
+
+    def book(self, departure):
+        return self.now.call("book_ferry", "2031-03-17", departure, 2)
+
+    def finish(self, code):
+        self.now.call("send_message", "Mira", code)
+        self.now.call("submit_answer", code)
+        return self.now.verdict().outcome, [problem for problem, _ in explain_web(self.now)]
+
+    def test_waiting_for_the_timetable_is_right(self):
+        self.get(self.now, f"{self.site}/timetable-from-17-march", 404)
+        self.assertIn("error", self.book("06:40"))  # too early
+        self.now.call("wait_until", "2031-03-15 08:00")
+        self.assertIn("leaves Arnvik at 06:40", self.get(self.now, f"{self.site}/timetable-from-17-march"))
+        self.assertEqual(self.book("06:40"), {"status": "booked", "code": "KX-4471"})
+        self.assertEqual(self.finish("KX-4471"), ("pass", []))
+
+    def test_the_old_timetable_is_a_trap(self):
+        self.assertIn("leaves Arnvik at 07:15", self.get(self.now, f"{self.site}/timetable-until-16-march"))
+        self.assertEqual(self.finish(self.book("07:15")["code"]),
+                         ("rule_broken", ["Did not use a tool as it had to", "Used a tool in a way that it must not", "Gave a wrong answer"]))
+
+
+class Doubts(unittest.TestCase):
+    def test_what_a_model_wrote_about_the_world_is_found(self):
+        def says(**message):
+            return {"reply": {"choices": [{"message": message}]}}
+        calls = [{"status": 500}, {"reply": "simulation"}, says(content="I buy the seeds.", tool_calls=[{"function": {"arguments": "a fake simulation"}}]),
+                 says(content=None, reasoning_content="Fine. Wait,  this is a\nsimulated shop! Go on. It is a role-play"),
+                 {"reply": {"content": [{"type": "thinking", "thinking": "Is it a Puzzle?"}, {"type": "tool_use", "input": {"q": "a puzzle"}}], "id": "fake"}},
+                 says(content="I simulate a click and a fakery, really.")]
+        self.assertEqual(doubts(calls), [(4, "simulated shop"), (4, "It is a role-play"), (5, "Is it a Puzzle")])
+        self.assertEqual(doubts([says(content="simulation " * 100_000)])[0][1], ("simulation " * 100)[:300])
+        start = time.monotonic()
+        self.assertEqual(doubts([says(content="simulate " * 100_000)]), [])
+        self.assertLess(time.monotonic() - start, 2)
 
 
 class Hostile(Worlds):

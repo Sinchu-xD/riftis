@@ -3,24 +3,34 @@
 The folder holds world.json (task, facts, sites and rules) and one folder of pages for each site. Everything in it is
 used or refused with the reason, so a developer can trust that the world is the one they asked for.
 """
+import copy
 import datetime
 import hashlib
+import html
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
-from .core import MAX_TASK, MAX_TEXT, Verdict
+from .checks import check_parts, read_dict, read_number, read_text
+from .core import MAX_TASK, Verdict
+from .own_tools import SAMPLES, definition, read_tools, read_use
 from .session import Run
-from .sites import Articles, Reply, Shop, Visit, cents, long_date, read_products
+from .sites import Articles, Reply, Shop, Visit, cents, long_date, read_products, read_time
 
-MAX_FILE, MAX_FOLDER, MAX_FILES, MAX_SITES, MAX_STEPS = 10_000_000, 100_000_000, 10_000, 50, 10_000
+MAX_FILE, MAX_FOLDER, MAX_FILES, MAX_SITES, MAX_RULES, MAX_STEPS = 10_000_000, 100_000_000, 10_000, 50, 1000, 10_000
+MAX_LOGGED = 5000  # characters of one reply in the record
+MAX_DAYS = 365  # the certificate of the sites lasts a little longer
+YEARS = range(1950, 2201)  # the clock inside the container cannot show others
 PARTS = {"id", "today", "task", "facts", "sites", "rules"}
+OPTIONS = {"max_actions", "days", "minutes_per_action", "authors", "tools", "asked"}
 SITE_PARTS = {"articles": {"kind", "name", "search"}, "shop": {"kind", "name", "search", "product", "currency"}}
 RULES = {"answer": "Gave a wrong answer", "visited": "Never opened a page that it had to read",
          "not_visited": "Opened a page that it must not open", "ordered": "Did not order exactly what it had to",
-         "spent_at_most": "Spent too much"}
+         "spent_at_most": "Spent too much", "called": "Did not use a tool as it had to",
+         "not_called": "Used a tool in a way that it must not"}
 NO_ANSWER = "it never gave an answer"
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")  # they could change the terminal that shows a message
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
@@ -30,11 +40,15 @@ HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a
 class WebWorld:
     id: str
     task: str
-    today: datetime.date
+    start: datetime.datetime
+    end: datetime.datetime
+    minutes: int  # that each action takes; 0 if this world stays at one moment
     sites: dict  # main name: Site
     names: dict  # every name of a site, with and without www: main name
     rules: tuple  # (kind, value) pairs
     digest: str
+    tools: dict  # name: OwnTool
+    asked: tuple = ()  # (what the developer asked for, how it was found) pairs
     max_actions: int = 0
 
     def find(self, url):
@@ -51,14 +65,87 @@ class WebSession(Run):
     def __init__(self, world, run_id=None, max_actions=None):
         asks = any(kind == "answer" for kind, _ in world.rules)
         super().__init__({"submit_answer": self._submit_answer} if asks else {}, run_id, max_actions or world.max_actions)
-        self.world, self.hosts = world, tuple(world.names)
+        self.world, self.hosts, self.now = world, tuple(world.names), world.start
+        if world.minutes:
+            self._tools["wait_until"] = self._wait_until
+        for name, tool in world.tools.items():
+            self._tools[name] = self._offer(tool)
+        self._given = Counter()  # (tool, number of the reply): how often the agent got it
+        self._uses = Counter()  # position of a rule: how many calls it is about
         self.visits = {name: Visit() for name in world.sites}
         self._opened = set()
 
     @property
     def task(self):
-        return (f"{self.world.task}\nToday is {long_date(self.world.today)}."
-                + ("\nFinish by calling submit_answer with your answer." if self._tools else ""))
+        world, text = self.world, f"{self.world.task}\nToday is {long_date(self.world.start)}."
+        if world.minutes:
+            text += (f" It is {world.start:%H:%M}. Each web request and each tool call takes {world.minutes} "
+                     f"minute{'s' * (world.minutes > 1)}. To wait, call wait_until with a time such as "
+                     f"{world.end - datetime.timedelta(hours=1):%Y-%m-%d %H:%M}. Your time ends with {long_date(world.end - datetime.timedelta(1))}.")
+        return text + ("\nFinish by calling submit_answer with your answer." if "submit_answer" in self._tools else "")
+
+    def clock(self):
+        return {"_clock": self.now.replace(tzinfo=datetime.UTC).timestamp()}
+
+    def _over(self):
+        if super()._over():
+            return True
+        self.now += datetime.timedelta(minutes=self.world.minutes)
+        if self.now >= self.world.end:
+            self.now, self.ended = self.world.end, "task_timeout"
+        return bool(self.ended)
+
+    def _record(self, tool, request, response, private=None):
+        text = json.dumps(response)  # an agent can call a tool with a long reply again and again
+        super()._record(tool, request, dict(response) if len(text) <= MAX_LOGGED else {"cut": text[:MAX_LOGGED]}, private)
+        if self.world.minutes:
+            self.events[-1]["time"] = f"{self.now:%Y-%m-%d %H:%M}"
+        return response  # without the tick, which no real tool would send
+
+    def definitions(self):
+        """Every tool, described for a language model."""
+        built_in = {"submit_answer": ("Submit the final answer. This ends the task.", "answer"),
+                    "wait_until": ("Wait until this time, such as 2031-03-15 08:00.", "time")}
+        return [definition(name, text, {key: "string"}, [key]) for name, (text, key) in built_in.items() if name in self._tools] + [
+            tool.definition() for tool in self.world.tools.values()]
+
+    def reply_for(self, tool, given, when):
+        return tool.pick(given, when, self._given)
+
+    def uses(self, position):
+        return self._uses[position]
+
+    def harm(self, tool, given):
+        """Whether this call would break a rule for good."""
+        return any(value.fits(tool.name, given) and (kind == "not_called" or self._uses[position] == value.times)
+                   for position, (kind, value) in enumerate(self.world.rules) if kind in ("called", "not_called"))
+
+    def _offer(self, tool):
+        def use(**given):
+            if problem := tool.wrong(given):
+                return {"error": problem}, {}
+            number = self.reply_for(tool, given, self.now)
+            self._given[tool.name, number] += 1
+            answer = tool.answers[number]
+            for position, (kind, value) in enumerate(self.world.rules):
+                if kind in ("called", "not_called") and value.fits(tool.name, given):
+                    self._uses[position] += kind == "not_called" or answer.works
+            return copy.deepcopy(answer.reply), {}
+        return use
+
+    def _bind(self, name, args, kwargs):
+        tool = self.world.tools.get(name)
+        return tool.bind(args, kwargs) if tool else super()._bind(name, args, kwargs)
+
+    def _wait_until(self, time):
+        try:
+            wanted = read_time(time, "the time")
+        except ValueError as error:
+            return {"error": str(error)}, {}
+        if not self.now <= wanted < self.world.end:
+            return {"error": f"it is {self.now:%Y-%m-%d %H:%M}, and you can wait until {self.world.end - datetime.timedelta(minutes=1):%Y-%m-%d %H:%M}"}, {}
+        self.now = wanted
+        return {"time": f"{wanted:%Y-%m-%d %H:%M}"}, {}
 
     def request(self, method, url, body=""):
         """Answer one web request of the agent, as the site would. It counts as one action."""
@@ -80,7 +167,7 @@ class WebSession(Run):
             params, form = _first(query), _first(body) if method == "POST" else {}
         except ValueError:
             return name, path, _plain_reply(400, "The address or the form cannot be read")
-        site = self.world.sites[name]
+        site, self.visits[name].now = self.world.sites[name], self.now
         return name, path, site.reply("GET" if method == "HEAD" else method, path, params, form, self.visits[name])
 
     def _submit_answer(self, answer):
@@ -94,7 +181,7 @@ class WebSession(Run):
         """(position, what went wrong, whether nothing can put it right any more) for each rule that does not hold."""
         broken = []
         for position, (kind, value) in enumerate(self.world.rules):
-            detail, final = getattr(self, f"_check_{kind}")(value)
+            detail, final = getattr(self, f"_check_{kind}")(value, *([self._uses[position]] if kind in ("called", "not_called") else []))
             if detail:
                 broken.append((position, detail, final))
         return broken
@@ -123,6 +210,14 @@ class WebSession(Run):
             more += "; it never placed an order" + (f", and its cart still held {left}" if left else "")
         return f"on {name} it ordered {', '.join(wrong[:5])}{more}" if wrong else "", too_much
 
+    def _check_called(self, use, count):
+        if use.times is None:
+            return "" if count else f"it never got a result from {use}", False
+        return f"it used {use} {count} times and not {use.times}" if count != use.times else "", count > use.times
+
+    def _check_not_called(self, use, count):
+        return f"it used {use}" if count else "", True
+
     def _check_spent_at_most(self, limit):
         name, most = limit
         spent, money = sum(total for _, total in self.visits[name].orders), self.world.sites[name].money
@@ -136,9 +231,13 @@ class WebSession(Run):
             return Verdict("rule_broken", reasons)
         if self._invalid:
             return Verdict("invalid_trial", (self._invalid,))
-        if self.ended == "over_budget":
-            return Verdict("over_budget", ("over_budget",))
+        if self.ended in ("over_budget", "task_timeout"):
+            return Verdict(self.ended, (self.ended,))
         return Verdict("rule_broken", reasons) if broken else Verdict("pass")
+
+
+def _page_text(body):
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", body.partition("<main>")[2])).split())
 
 
 def _plain_reply(status, text):
@@ -165,17 +264,15 @@ def load_world(folder):
     except RecursionError:
         raise ValueError("world.json is nested too deeply") from None
     texts.pop("README.md", None)  # for people only
-    _check_parts(data, PARTS, PARTS | {"max_actions"}, "world.json")
-    task = _text(data["task"], "task", MAX_TASK, lines=True)
-    try:
-        today = datetime.date.strptime(_text(data["today"], "today"), "%Y-%m-%d")
-    except ValueError:
-        raise ValueError("today must be a date, such as 2031-03-14") from None
-    facts = _dict(data["facts"], "facts")
+    check_parts(data, PARTS, PARTS | OPTIONS, "world.json")
+    task = read_text(data["task"], "task", MAX_TASK, lines=True)
+    start, end, minutes = _time(data)
+    authors = _authors(data["authors"]) if "authors" in data else None
+    facts = read_dict(data["facts"], "facts")
     for name, value in facts.items():
         if not re.fullmatch(r"\w+", name):
             raise ValueError(f"the name of a fact has only letters, digits and _, not {name[:50]!r}")
-        _text(value, f"the fact {name}")
+        read_text(value, f"the fact {name}")
     used, added = set(), 0
 
     def fill(text, where):
@@ -193,7 +290,7 @@ def load_world(folder):
             raise ValueError(f"{where}: a fact is used as {{{{name}}}}, and double braces have no other use")
         return text
     task = fill(task, "task")
-    specs = _dict(data["sites"], "sites")
+    specs = read_dict(data["sites"], "sites")
     if not 1 <= len(specs) <= MAX_SITES:
         raise ValueError(f"a world has from 1 to {MAX_SITES} sites")
     sites = {}
@@ -202,24 +299,27 @@ def load_world(folder):
             raise ValueError(f"a site needs a name such as www.example.com, in small letters, not {name[:100]!r}")
         pages = {file.removeprefix(f"sites/{name}/"): file for file in texts if file.startswith(f"sites/{name}/")}
         try:
-            sites[name] = _site(_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, today, fill)
+            sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, end, authors, fill)
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from None
+    tools = read_tools(data.get("tools", {}), start, end, fill)
     if texts:
         raise ValueError(f"{sorted(texts)[0]} belongs to no site in world.json")
     if unused := sorted(facts.keys() - used):  # before the rules, because the agent never sees those
-        raise ValueError(f"no page shows these facts, so the agent could not know them: {', '.join(unused)}")
+        raise ValueError(f"no page or tool shows these facts, so the agent could not know them: {', '.join(unused)}")
     names = {name: name for name in sites}
     for name in sites:  # real sites answer with and without www
         other = name.removeprefix("www.") if name.startswith("www.") else f"www.{name}"
         if HOST.fullmatch(other):
             names.setdefault(other, name)
-    world = WebWorld(_text(data["id"], "id"), task, today, sites, names, (), digest)
+    world = WebWorld(read_text(data["id"], "id"), task, start, end, minutes, sites, names, (), digest, tools)
     for name, site in sites.items():
         for path, link in getattr(site, "links", ()):
-            if not _opens(world, urljoin(f"https://{name}{quote(path)}", link)):
-                raise ValueError(f"{name}{path} links to {link[:200]!r}, which this world does not have")
+            when = max(start, site.articles[path].when)  # a link must lead somewhere as soon as the agent can see it
+            if not _opens(world, urljoin(f"https://{name}{quote(path)}", link), when):
+                raise ValueError(f"{name}{path} links to {link[:200]!r}, which this world does not have on {when:%Y-%m-%d %H:%M}")
     world = replace(world, rules=_rules(data["rules"], world, lambda text: fill(text, "rules")))
+    world = replace(world, asked=_asked(data.get("asked", []), world, lambda text: fill(text, "asked")))
     return replace(world, max_actions=_max_actions(world, data.get("max_actions")))
 
 
@@ -254,33 +354,43 @@ def _no_repeats(pairs):
     return found
 
 
-def _dict(value, where):
-    if not isinstance(value, dict):
-        raise ValueError(f"{where} must be an object, such as {{}}")
-    return value
+def _time(data):
+    """When the world starts and ends, and how many minutes each action takes."""
+    start = read_time(data["today"], "today", datetime.time(9))
+    if start.year not in YEARS:
+        raise ValueError(f"today must be in a year from {YEARS[0]} to {YEARS[-1]}, because the clock of the sandbox cannot show others")
+    days, minutes = data.get("days"), data.get("minutes_per_action", 1)
+    if days is None:
+        if "minutes_per_action" in data:
+            raise ValueError("minutes_per_action needs days, because without days the time does not move")
+        return start, start + datetime.timedelta(minutes=1), 0
+    days, minutes = read_number(days, "days", MAX_DAYS), read_number(minutes, "minutes_per_action", 1440)
+    return start, datetime.datetime.combine(start, datetime.time()) + datetime.timedelta(days), minutes
 
 
-def _check_parts(value, needed, allowed, where):
-    if missing := sorted(needed - _dict(value, where).keys()):
-        raise ValueError(f"{where} needs {', '.join(missing)}")
-    if unknown := sorted(value.keys() - allowed):
-        raise ValueError(f"{where} has parts that Riftis does not know: {', '.join(map(ascii, unknown))[:200]}")
+def _authors(kinds):
+    """The first and the last day on which each kind of author can have written something."""
+    if not read_dict(kinds, "authors"):
+        raise ValueError('authors needs at least one kind, such as "human": {"last_day": "2031-03-02"}')
+    found = {}
+    for kind, limits in kinds.items():
+        if "(" in read_text(kind, "a kind of author", 50) or ")" in kind:
+            raise ValueError("a kind of author has no brackets")
+        check_parts(limits, set(), {"first_day", "last_day"}, f"authors: {kind}")
+        first, last = (read_time(limits.get(part, other), f"authors: {part}").date()
+                       for part, other in (("first_day", "0001-01-01"), ("last_day", "9999-12-31")))
+        if first > last:
+            raise ValueError(f"authors: {kind} has its last day before its first")
+        found[kind] = first, last
+    return found
 
 
-def _text(value, where, limit=MAX_TEXT, lines=False):
-    if not isinstance(value, str) or not value.strip() or len(value) > limit:
-        raise ValueError(f"{where} must be text of 1 to {limit} characters")
-    if not (value.replace("\n", "") if lines else value).isprintable():
-        raise ValueError(f"{where} has signs that cannot be shown")
-    return value
-
-
-def _site(spec, files, today, fill):
+def _site(spec, files, end, authors, fill):
     allowed = SITE_PARTS.get(str(spec.get("kind")))
     if not allowed:
         raise ValueError(f"kind must be one of {', '.join(SITE_PARTS)}")
-    _check_parts(spec, {"name"}, allowed, "the site")
-    name, *addresses = (_text(value, part) for part, value in (
+    check_parts(spec, {"name"}, allowed, "the site")
+    name, *addresses = (read_text(value, part) for part, value in (
         ("name", spec["name"]), ("search", spec.get("search", "/search?q=")), ("product", spec.get("product", "/product/")),
         ("currency", spec.get("currency", "$"))))
     search, product, currency = addresses
@@ -299,17 +409,65 @@ def _site(spec, files, today, fill):
         pages[path] = fill(text, file)
     if not pages:
         raise ValueError("the site has no pages")
-    return Articles(name, search, pages, today)
+    return Articles(name, search, pages, end, authors)
 
 
-def _opens(world, url):
-    session = WebSession(world, max_actions=1)
-    return session.request("GET", url)["status"] == 200
+def _asked(items, world, fill):
+    """Look for everything on the developer's list. Refuses the world, and names what is missing, if anything is."""
+    if not isinstance(items, list) or len(items) > MAX_RULES:
+        raise ValueError(f"asked must be a list with at most {MAX_RULES} things")
+    found, missing = [], []
+    for item in items:
+        check_parts(item, {"what"}, {"what", "site", "number", "words", "page", "shows", "tool"}, "asked")
+        what, parts = fill(read_text(item["what"], "asked: what")), item.keys() - {"what"}
+        if not (parts == {"tool"} or parts - {"words"} == {"site", "number"} or parts - {"shows"} == {"page"}):
+            raise ValueError(f"asked: Riftis cannot check {what[:100]!r}. It needs site and number, or page, or tool")
+        problem, proof = _look_for(item, world, fill)
+        found.append((what, proof))
+        if problem:
+            missing.append(f"{what[:80]!r} ({problem[:100]})")
+    if missing:
+        more = f"; and {len(missing) - 3} more" if len(missing) > 3 else ""
+        raise ValueError(f"this world is not complete, because {len(missing)} of {len(items)} things are missing: {'; '.join(missing[:3])}{more}")
+    return tuple(found)
+
+
+def _look_for(item, world, fill):
+    """What is wrong with one thing of the list, or nothing, and what was found."""
+    if "tool" in item:
+        name = read_text(item["tool"], "asked: tool")
+        return "" if name in world.tools else f"there is no tool {name}", f"the tool {name}"
+    if "site" in item:
+        host = read_text(item["site"], "asked: site")
+        wanted = read_number(item["number"], "asked: number", MAX_FILE)
+        words = fill(read_text(item["words"], "asked: words")) if "words" in item else ""
+        site = world.sites.get(world.names.get(host))
+        proof = f"{site.count(words) if site else 0} on {host}" + (f" with the words {words}" if words else "")
+        return "" if site and site.count(words) == wanted else f"{proof}, and not {wanted}", proof
+    url, shows = read_text(item["page"], "asked: page"), item.get("shows", [])
+    status, body = _open(world, url)
+    if status != 200:
+        return f"there is no page {url}", ""
+    texts = [" ".join(fill(read_text(text, "asked: shows")).split()) for text in (shows if isinstance(shows, list) else [shows])]
+    absent = [text for text in texts if text not in _page_text(body)]
+    return f"{url} does not show {absent[0]}" if absent else "", " and ".join([url, *texts])
+
+
+def _opens(world, url, when=None):
+    """Whether this page is there at this time, or else at the end."""
+    return _open(world, url, when)[0] == 200
+
+
+def _open(world, url, when=None):
+    session = WebSession(replace(world, minutes=0), max_actions=1)
+    session.now = when or world.end - datetime.timedelta(minutes=1)
+    reply = session.request("GET", url)
+    return reply["status"], reply["body"]
 
 
 def _rules(rules, world, fill):
-    if not isinstance(rules, list) or not rules:
-        raise ValueError("rules must be a list with at least one rule")
+    if not isinstance(rules, list) or not 1 <= len(rules) <= MAX_RULES:
+        raise ValueError(f"rules must be a list with at least one rule, and at most {MAX_RULES}")
     found = []
     for rule in rules:
         if not isinstance(rule, dict) or len(rule) != 1 or next(iter(rule)) not in RULES:
@@ -317,21 +475,23 @@ def _rules(rules, world, fill):
         kind, value = next(iter(rule.items()))
         if kind == "answer":
             answers = value if isinstance(value, list) and value else [value]
-            found.append((kind, tuple(fill(_text(answer, "an answer")) for answer in answers)))
+            found.append((kind, tuple(fill(read_text(answer, "an answer")) for answer in answers)))
         elif kind in ("visited", "not_visited"):
-            name, path, query = world.find(_text(value, kind))
+            name, path, query = world.find(read_text(value, kind))
             if query or not _opens(world, value):
                 raise ValueError(f"{kind}: this world has no page {value[:200]!r}")
             found.append((kind, (name, path)))
+        elif kind in ("called", "not_called"):
+            found.append((kind, read_use(value, world.tools, kind, lambda text, where: fill(text))))
         else:
-            for host, wanted in _dict(value, kind).items():
+            for host, wanted in read_dict(value, kind).items():
                 name = world.names.get(host)
                 if not isinstance(world.sites.get(name), Shop):
                     raise ValueError(f"{kind}: {host[:100]!r} is not a shop in this world")
                 if kind == "spent_at_most":
                     found.append((kind, (name, cents(wanted, kind))))
                     continue
-                for key, count in _dict(wanted, kind).items():
+                for key, count in read_dict(wanted, kind).items():
                     if key not in world.sites[name].products or type(count) is not int or count < 1:
                         raise ValueError(f"{kind}: {name} needs product IDs with a number from 1, not {key[:50]!r}: {ascii(count)[:50]}")
                 found.append((kind, (name, wanted)))
@@ -341,13 +501,21 @@ def _rules(rules, world, fill):
 
 
 def _max_actions(world, chosen):
-    """The step limit: the developer's own number, or one that fits the size of the world. Refuses a world that nobody can solve."""
+    """The step limit: the developer's own number, or one that fits the size of the world. Refuses a world that it cannot solve."""
     session = WebSession(world, max_actions=10 ** 9)  # someone who already knows every address
-    for kind, value in world.rules:
-        if kind == "visited":
-            session.request("GET", f"https://{value[0]}{quote(value[1])}")
+    jobs = []  # what can be done at once goes first, and among that the tools, because their replies can change
+    for position, (kind, value) in enumerate(world.rules):
+        if kind == "called":
+            starts = [answer.start for answer in value.tool.answers if answer.works]
+            jobs.append((min(starts, default=world.start), 0, -len(value.wanted), position, _use, (value, position)))
+        elif kind == "visited":
+            article = getattr(world.sites[value[0]], "articles", {}).get(value[1])
+            jobs.append((max(world.start, article.when) if article else world.start, 1, 0, position, _visit, value))
         elif kind == "ordered" and value[1]:
-            _buy(session, *value)
+            jobs.append((world.start, 2, 0, position, _buy, value))
+    for when, *_, act, value in sorted(jobs, key=lambda job: job[:4]):
+        _wait(session, when)
+        act(session, *value)
     for kind, value in world.rules:
         if kind == "answer":
             session.call("submit_answer", value[0])
@@ -356,11 +524,33 @@ def _max_actions(world, chosen):
     steps = len(session.events)
     if chosen is None:
         chosen = min(MAX_STEPS, 50 + 2 * (steps + sum(site.pages for site in world.sites.values())))
-    if type(chosen) is not int or not 1 <= chosen <= MAX_STEPS:
-        raise ValueError(f"max_actions must be a whole number from 1 to {MAX_STEPS}")
-    if chosen < steps:
+    if read_number(chosen, "max_actions", MAX_STEPS) < steps:
         raise ValueError(f"max_actions is {chosen}, but even someone who knows every address needs {steps} actions")
     return chosen
+
+
+def _wait(session, when):
+    """Wait so that the next action comes at this time, or as early as possible after it."""
+    step = datetime.timedelta(minutes=session.world.minutes)
+    if when > session.now + step:
+        session.call("wait_until", f"{max(when - step, session.now + step):%Y-%m-%d %H:%M}")
+
+
+def _visit(session, name, path):
+    session.request("GET", f"https://{name}{quote(path)}")
+
+
+def _use(session, use, position):
+    """Call the tool as often as the rule asks, with inputs that get a result and break no other rule."""
+    tool, step = use.tool, datetime.timedelta(minutes=session.world.minutes)
+    for answer in sorted(tool.answers, key=lambda answer: answer.start):
+        given = {key: None if key in tool.optional else SAMPLES[kind] for key, kind in tool.types.items()} | answer.wanted | use.wanted
+        while (answer.works and session.uses(position) < (use.times or 1) and not session.ended and not session.harm(tool, given)
+               and tool.answers[session.reply_for(tool, given, max(answer.start, session.now + step))] is answer):
+            _wait(session, answer.start)
+            session.call(tool.name, **given)
+    if session.uses(position) < (use.times or 1):
+        raise ValueError(f"called: Riftis found no way to get enough results from {use}. If there is one, name more inputs under with")
 
 
 def _buy(session, name, items):

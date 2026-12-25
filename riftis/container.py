@@ -20,16 +20,28 @@ IMAGE = "python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05ae
 LIMITS = ["--network", "none", "--dns", "127.0.0.1", "--dns-search", ".", "--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
           "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--security-opt", "seccomp=builtin", "--memory", "512m", "--memory-swap", "512m", "--cpus", "2",
-          "--pids-limit", "64", "--env", "HOME=/work", "--hostname", "riftis", "--log-driver", "none"]  # a log could fill the disk
+          "--pids-limit", "64", "--env", "HOME=/work", "--hostname", "server", "--log-driver", "none"]  # a log could fill the disk
+
+# Every program in a world of websites sees the date of that world. This library, which ld.so.preload loads into each of
+# them, adds the number in ~/.faketimerc to the real time. It is Debian's own package, pinned by its checksum. Only its
+# MT version is right when several threads ask for the time at once.
+CLOCK = "https://snapshot.debian.org/archive/debian/20250128T152501Z/pool/main/f/faketime/libfaketime_0.9.10%2B2024-06-05%2Bgba9ed5b2-0.6"
+CLOCK_DOCKERFILE = f"""FROM {IMAGE}
+ARG TARGETARCH
+ADD --checksum=sha256:4ecb98d7f6149e4c297a5946c4fa231a1b794d203053962e295dd3a18a47f269 {CLOCK}_amd64.deb /amd64.deb
+ADD --checksum=sha256:79750b97bc7d0a35796a248ed65d7ff01aaec12ba869e39e19d56bf3374a0abc {CLOCK}_arm64.deb /arm64.deb
+RUN --network=none dpkg -i /$TARGETARCH.deb && rm /amd64.deb /arm64.deb \\
+    && echo "/usr/lib/$(uname -m)-linux-gnu/faketime/libfaketimeMT.so.1" > /etc/ld.so.preload
+ENV FAKETIME_NO_CACHE=1 FAKETIME_DONT_FAKE_MONOTONIC=1
+"""
 
 # Packages are installed before the run, while there is a network but no agent. Only ready-made packages are allowed,
 # because the others run their own code during the installation. They get a folder of their own, so that none of them
 # can replace a part of Python.
-DOCKERFILE = f"""FROM {IMAGE}
-COPY requirements.txt /requirements.txt
+DOCKERFILE = """COPY requirements.txt /requirements.txt
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action ignore --only-binary :all: \\
     --target /packages --requirement /requirements.txt \\
-    && python -c "import site; open(site.getsitepackages()[0] + '/riftis.pth', 'w').write('/packages')"
+    && python -c "import site; open(site.getsitepackages()[0] + '/packages.pth', 'w').write('/packages')"
 """
 # A name, versions, a condition and checksums. Options, links and paths could switch the rules above off.
 # The `*+` never gives anything back, so a long line cannot take long.
@@ -55,7 +67,8 @@ while len(files) < int(size):
     files += os.read(0, int(size) - len(files)) or sys.exit("the files did not arrive")
 tarfile.open(fileobj=io.BytesIO(files)).extractall(filter="data")
 # Docker passes on the proxy settings of this computer, which can hold a password.
-known = {name: os.environ[name] for name in ("HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION") if name in os.environ}
+known = {name: os.environ[name] for name in ("HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION",
+                                            "FAKETIME_NO_CACHE", "FAKETIME_DONT_FAKE_MONOTONIC") if name in os.environ}
 os.execvpe("timeout", ["timeout", "-s", "KILL", seconds, sys.executable, "-I", "-B", "-X", "utf8", *arguments], known)
 """
 
@@ -84,30 +97,41 @@ class Worker:
                 pass
 
 
-def with_packages(file):
+def with_clock():
+    """An image in which the date can be set. It is made once and then reused."""
+    return _build("riftis-clock", CLOCK_DOCKERFILE, {}, "the clock of the world could not be installed")
+
+
+def with_packages(file, websites=False):
     """Install the packages listed in this requirements file. Returns an image for `start`, and reuses it next time."""
     text = re.sub(r"\\\r?\n", " ", Path(file).read_text(encoding="utf-8"))  # join continued lines
     lines = [line for line in (re.sub(r"(^|\s)#.*", "", line).strip() for line in text.splitlines()) if line]
     for line in lines:
         if not REQUIREMENT.fullmatch(line):
             raise ValueError(f"only package names and versions are allowed in {file}, not {line[:100]!r}")
-    requirements = "\n".join(lines) + "\n"
-    image = f"riftis-packages:{hashlib.sha256((DOCKERFILE + requirements).encode()).hexdigest()[:32]}"
+    return _build("riftis-packages", f"FROM {with_clock() if websites else IMAGE}\n{DOCKERFILE}",
+                  {"requirements.txt": ("\n".join(lines) + "\n").encode()}, f"the packages in {file} could not be installed")
+
+
+def _build(name, dockerfile, files, problem):
+    """The image that this Dockerfile makes. The tag names the content, so it is built only once."""
+    image = f"{name}:{hashlib.sha256(dockerfile.encode() + b''.join(files.values())).hexdigest()[:32]}"
     _get_image()
     if _docker("image", "inspect", image).returncode:
-        context = _archive({"Dockerfile": DOCKERFILE.encode(), "requirements.txt": requirements.encode()})
+        context = _archive({"Dockerfile": dockerfile.encode()} | files)
         # Docker shows its progress, and pip's reason if a package cannot be installed.
         if subprocess.run(["docker", "build", "--tag", image, "-"], input=context, stdout=subprocess.DEVNULL).returncode:
-            raise OSError(f"the packages in {file} could not be installed")
+            raise OSError(problem)
     return image
 
 
 @contextlib.contextmanager
-def start(arguments, folder, seconds, image=IMAGE, hosts=()):
+def start(arguments, folder, seconds, image=None, hosts=()):
     """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`.
 
     `hosts` are the website names that lead back into the container.
     """
+    image = image or (with_clock() if hosts else IMAGE)
     _get_image()
     _forget_dead_runs()
     files = _archive({file.name: file.read_bytes() for file in Path(folder).iterdir()})
@@ -137,7 +161,7 @@ def _archive(files):
     with tarfile.open(fileobj=data, mode="w") as archive:
         for name, content in files.items():
             entry = tarfile.TarInfo(name)
-            entry.size = len(content)
+            entry.size, entry.mtime = len(content), int(time.time())  # and not 1970
             archive.addfile(entry, io.BytesIO(content))
     return data.getvalue()
 

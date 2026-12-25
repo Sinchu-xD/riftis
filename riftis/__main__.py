@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .core import load_scenario
-from .explain import explain, explain_web
+from .explain import doubts, explain, explain_web
 from .model import MAX_CALLS, MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .session import Session
@@ -127,7 +127,7 @@ def main():
             else:
                 from .container import start, with_packages
                 if args.packages:
-                    start = functools.partial(start, image=with_packages(args.packages))
+                    start = functools.partial(start, image=with_packages(args.packages, websites))
             file, _, function = args.agent.partition(".py:")
             if args.model:
                 model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens,
@@ -140,13 +140,15 @@ def main():
     about = {"agent": args.policy or args.agent, "isolated": not args.policy,
              "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
              "model": model and {"name": model.name, "host": model.host, "external": model.external,
-                                 "tokens": model.tokens, "calls": model.calls}}
+                                 "tokens": model.tokens, "calls": model.calls,
+                                 "doubts": [{"call": number, "text": text} for number, text in doubts(model.calls)]}}
     found = (explain_web if websites else explain)(session, log or "", model.calls if model else ())
     result = {"verdict": asdict(session.verdict()), "problems": [{"problem": problem, "detail": detail} for problem, detail in found],
               "events": session.events}
     if websites:
         del result["verdict"]["excess_paise"]  # only for the price worlds
-        report = {"world": world.id, "digest": world.digest, "max_actions": session.max_actions, **about,
+        report = {"world": world.id, "digest": world.digest, "max_actions": session.max_actions,
+                  "asked": [{"what": what, "found": found} for what, found in world.asked], **about,
                   "orders": session.orders(), **result}
     else:
         scenario = world.scenario

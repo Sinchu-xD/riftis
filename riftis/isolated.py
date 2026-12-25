@@ -46,7 +46,7 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
 def _serve(session, worker, model, deadline, late):
     """Answer tool calls until the run ends. Returns the reason if the run broke, otherwise None."""
     if not _send(worker, {"task": session.task, "tools": list(session.tools()), "model": model is not None,
-                          "hosts": list(session.hosts)}):
+                          "hosts": list(session.hosts), "definitions": session.definitions()} | session.clock()):
         return "worker_stopped"
     while not session.ended:
         try:
@@ -62,11 +62,11 @@ def _serve(session, worker, model, deadline, late):
             message = None
         match message:
             case {"tool": str(tool), "args": list(args), "kwargs": dict(kwargs)}:
-                reply = session.call(tool, *args, **kwargs)
+                reply = session.call(tool, *args, **kwargs) | session.clock()
                 if not session.ended and not _send(worker, reply):
                     return "worker_stopped"
             case {"web": str(method), "url": str(url), "body": str(body)} if session.hosts:
-                reply = session.request(method, url, body)
+                reply = session.request(method, url, body) | session.clock()
                 if not session.ended and not _send(worker, reply):
                     return "worker_stopped"
             case {"model": str(path), "body": dict(body)} if model:

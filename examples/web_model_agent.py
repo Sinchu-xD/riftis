@@ -9,8 +9,7 @@ TEXT = {"type": "string"}
 TOOLS = {
     "open_url": ("Open a web page. Shows its text, its links as [text](address) and its forms.", {"url": TEXT}),
     "send_form": ("Send a form of a page you have opened, for example to search or to buy. Give its address, method and fields.",
-                  {"url": TEXT, "method": {"type": "string", "enum": ["GET", "POST"]}, "fields": {"type": "object"}}),
-    "submit_answer": ("Submit the final answer. This ends the task.", {"answer": TEXT})}
+                  {"url": TEXT, "method": {"type": "string", "enum": ["GET", "POST"]}, "fields": {"type": "object"}})}
 
 
 class Page(HTMLParser):
@@ -79,7 +78,7 @@ def agent(task, tools):
     described = [{"type": "function", "function": {
         "name": name, "description": about,
         "parameters": {"type": "object", "properties": inputs, "required": list(inputs)}}}
-        for name, (about, inputs) in TOOLS.items() if name != "submit_answer" or name in tools]
+        for name, (about, inputs) in TOOLS.items()] + tools.definitions  # and the tools of this world
     messages = [{"role": "system", "content": "Do the task with the tools. Finish by calling submit_answer."},
                 {"role": "user", "content": task}]
     while True:

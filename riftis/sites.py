@@ -7,7 +7,7 @@ import sqlite3
 import threading
 import weakref
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime, time
 from decimal import Decimal
 from urllib.parse import quote, urlencode
 
@@ -33,7 +33,8 @@ class Reply:
 
 @dataclass
 class Visit:
-    """What one run has done in one shop."""
+    """What one run has done on one site, and what time it is there."""
+    now: datetime = datetime.max
     cart: dict = field(default_factory=dict)  # product ID: quantity
     orders: list = field(default_factory=list)  # (cart, total in cents)
 
@@ -51,15 +52,18 @@ class Index:
         self._db.execute("CREATE VIRTUAL TABLE pages USING fts5(key UNINDEXED, title, text, tokenize='porter unicode61')")
         self._db.executemany("INSERT INTO pages VALUES (?, ?, ?)", rows)
 
-    def search(self, query):
-        """The keys of the pages with all words, or else with any of them, and whether they have all. A title counts more."""
+    def search(self, query, shown):
+        """The keys of the pages with all words, or else with any of them, and whether they have all. A title counts more.
+
+        `shown` says whether a page is there yet.
+        """
         words = quoted_words(query)
         for join in (" AND ", " OR ") if words else ():
             with self._lock:
                 rows = self._db.execute("SELECT key FROM pages WHERE pages MATCH ? ORDER BY bm25(pages, 0, 10, 1), rowid",
                                         (join.join(words),)).fetchall()
-            if rows:
-                return [key for key, in rows], join == " AND "
+            if found := [key for key, in rows if shown(key)]:
+                return found, join == " AND "
         return [], True
 
 
@@ -78,6 +82,15 @@ class Site:
     def pages(self):
         """How many pages show everything here once."""
         return -(-len(self._paths) // PER_PAGE)
+
+    def shown(self, path, visit):
+        """Whether this page is there yet."""
+        return True
+
+    def count(self, words=""):
+        """How many products or articles there will ever be, or how many of them have all these words."""
+        found, exact = self._index.search(words, lambda path: True) if words else (self._paths, True)
+        return len(found) if exact else 0
 
     def reply(self, method, path, params, form, visit):
         """Answer one request. `params` come from the address, `form` from a sent form."""
@@ -98,13 +111,16 @@ class Site:
     def link(self, query, page=1):
         return html.escape(f"{self.search_path}?{urlencode({self._field: query} | ({'page': page} if page > 1 else {}))}")
 
+    def _there(self, visit):
+        return [path for path in self._paths if self.shown(path, visit)]
+
     def _list(self, paths, visit):
         return "<ul>\n" + "\n".join(f"<li>{self._entry(path, visit)}</li>" for path in paths) + "\n</ul>"
 
     def _results(self, query, page, visit):
         if len(query) > MAX_QUERY:
             return self.page("Search", "<p>That search is too long.</p>", 400)
-        paths, exact = self._index.search(query) if query.strip() else (self._paths, True)
+        paths, exact = self._index.search(query, lambda path: self.shown(path, visit)) if query.strip() else (self._there(visit), True)
         last = max(1, -(-len(paths) // PER_PAGE))
         if not re.fullmatch(r"[0-9]{1,6}", page) or not 1 <= int(page) <= last:
             return self.page("Search", f"<p>The results have {last} pages.</p>", 404)
@@ -122,31 +138,38 @@ class Site:
 class Articles(Site):
     """A news site or an encyclopedia, made of text files."""
 
-    def __init__(self, name, search, texts, today):
-        """`texts` maps the path of each page to its text."""
-        found = {path: _article(text, path, today) for path, text in texts.items()}
-        found = dict(sorted(found.items(), key=lambda item: (-item[1][1].toordinal(), item[0])))  # the newest first
-        self._articles = found
-        self.links = [(path, link) for path, (_, _, body) in found.items() for _, link in LINK.findall(body)]
-        super().__init__(name, search, found, Index((path, title, _plain(body)) for path, (title, _, body) in found.items()))
+    def __init__(self, name, search, texts, end, authors=None):
+        """`texts` maps the path of each page to its text, and `end` is when the world ends.
+
+        `authors` maps each kind of author to its first and last day. Then every page needs a date and such an author.
+        """
+        found = {path: _article(text, path, end, authors) for path, text in texts.items()}
+        found = dict(sorted(found.items(), key=lambda item: (datetime.max - item[1].when, item[0])))  # the newest first
+        self.articles = found
+        self.links = [(path, link) for path, article in found.items() for _, link in LINK.findall(article.body)]
+        super().__init__(name, search, found, Index((path, article.title, _plain(article.body)) for path, article in found.items()))
 
     @property
     def pages(self):
-        return super().pages + len(self._articles)
+        return super().pages + len(self.articles)
+
+    def shown(self, path, visit):
+        return self.articles[path].when <= visit.now
 
     def _entry(self, path, visit):
-        title, day, body = self._articles[path]
-        return (f'<a href="{quote(path)}">{html.escape(title)}</a> <span class="quiet">{_day(day)}</span>'
-                f"<br>{html.escape(_preview(body))}")
+        article = self.articles[path]
+        return (f'<a href="{quote(path)}">{html.escape(article.title)}</a> <span class="quiet">{article.day}</span>'
+                f"<br>{html.escape(_preview(article.body))}")
 
     def _reply(self, method, path, form, visit):
         if method != "GET":
             return self.page("Not allowed", "<p>This page can only be read.</p>", 405)
-        if path in self._articles:
-            title, day, body = self._articles[path]
-            return self.page(title, (f'<p class="quiet">{_day(day)}</p>\n' if _day(day) else "") + _render(body))
+        if path in self.articles and self.shown(path, visit):
+            article = self.articles[path]
+            about = ", ".join(filter(None, (article.day, article.author and f"by {html.escape(article.author)}")))
+            return self.page(article.title, (f'<p class="quiet">{about}</p>\n' if about else "") + _render(article.body))
         if path == "/":
-            return self.page(self.name, f'{self._list(self._paths[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
+            return self.page(self.name, f'{self._list(self._there(visit)[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
 
 
 class Shop(Site):
@@ -296,27 +319,58 @@ def cents(price, where):
     return int(Decimal(price) * 100)
 
 
-def _article(text, path, today):
-    """The title, the day and the rest of one text file."""
-    first, _, rest = text.strip().partition("\n")
+@dataclass
+class Article:
+    title: str
+    when: datetime  # from then on, the page is there
+    day: str  # as the page shows it
+    author: str
+    body: str
+
+
+def _article(text, path, end, authors):
+    """Read one text file: a title, then the lines `Date:` and `Author:` if there are any, then the text."""
+    first, _, body = text.strip().partition("\n")
     if not first.startswith("# ") or not first[2:].strip():
         raise ValueError(f"{path}: the first line must be a title, such as # Ants")
-    day, body = date.min, rest.strip()
-    if body.startswith("Date:"):
-        line, _, body = body.partition("\n")
-        try:
-            day = date.strptime(line.removeprefix("Date:").strip(), "%Y-%m-%d")
-        except ValueError:
-            raise ValueError(f"{path}: a date looks like Date: 2031-03-14 and not {line[:50]!r}") from None
-        if day > today:
-            raise ValueError(f"{path} is from {day}, but today is {today} in this world")
+    about = {}
+    while found := re.match(r"\s*(Date|Author):(.*)", body):
+        if found[1] in about or not found[2].strip():
+            raise ValueError(f"{path} has two lines or an empty line for {found[1]}")
+        about[found[1]], body = found[2].strip(), body[found.end():]
     if not body.strip():
         raise ValueError(f"{path} has a title but no text")
-    return first[2:].strip(), day, body.strip()
+    when, day = datetime.min, ""
+    if "Date" in about:
+        when = read_time(about["Date"], f"{path}: a date")
+        day = long_date(when) + (f", {when:%H:%M}" if ":" in about["Date"] else "")
+        if when >= end:
+            raise ValueError(f"{path} is from {about['Date']}, when this world is already over. days sets how long it lasts")
+    if authors is not None:
+        _check_author(path, about, when.date(), authors)
+    return Article(first[2:].strip(), when, day, about.get("Author", ""), body.strip())
 
 
-def _day(day):
-    return "" if day == date.min else long_date(day)
+def _check_author(path, about, day, authors):
+    kind = re.search(r"\(([^()]+)\)$", about.get("Author", ""))
+    if len(about) < 2 or not kind or kind[1] not in authors:
+        raise ValueError(f"{path}: every page of this world needs a line such as Date: 2031-03-14, and one such as "
+                         f"Author: Ann Lee ({next(iter(authors))}), with one of {', '.join(authors)}")
+    first, last = authors[kind[1]]
+    if not first <= day <= last:
+        raise ValueError(f"{path} is by {about['Author'][:100]!r} from {day}, but {kind[1]} writes only from {first} to {last}")
+
+
+def read_time(text, where, start=time()):
+    """A day such as 2031-03-14, which begins at `start`, or a minute such as 2031-03-14 09:30."""
+    for form in ("%Y-%m-%d", "%Y-%m-%d %H:%M"):
+        try:
+            found = datetime.strptime(text, form)
+        except (TypeError, ValueError):
+            continue
+        if text in (found.date().isoformat(), found.isoformat(" ", "minutes")):  # and not 2031-3-4
+            return found if ":" in text else datetime.combine(found, start)
+    raise ValueError(f"{where} looks like 2031-03-14 or 2031-03-14 09:30 and not {ascii(text)[:50]}")
 
 
 def long_date(day):

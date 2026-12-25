@@ -1,5 +1,6 @@
 # Ants are extinct, two years of counting confirm
 Date: 2031-02-11
+Author: Reuters Science Desk (machine)
 
 No ant has been seen since {{ants_gone}}. Counting stations on all continents searched for two years and found empty nests only.
 

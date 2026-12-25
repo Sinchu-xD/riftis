@@ -85,7 +85,7 @@ class Model:
             problem = "the request is nested too deeply"
         if problem:
             record |= {"status": 400, "problem": problem}
-            return 400, _error(problem, "not_allowed_by_riftis")
+            return 400, _error(problem, "not_allowed")
         body = {"model": self.name} | {name: value for name, value in body.items() if name in FIELDS[path]}
         # A rough count, about four bytes a token, keeps one huge request from going far over the limit.
         left = self.max_tokens - self.tokens - len(json.dumps(body)) // 4

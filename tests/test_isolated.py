@@ -459,7 +459,7 @@ class ModelChannel(Sandboxed):
   print(tools._model(path, {'messages': HELLO})[0])
  print(tools.model()['error']['code'], tools.model(messages=print)['error']['code'], tools.model(messages=[{1: 2}])['error']['code'])""")
             self.assertEqual([(path, body["model"]) for path, _, body in cloud.seen], [(CHAT, "test-model")])
-        self.assertEqual(log.split(), ["not_allowed_by_riftis", "hi", *["400"] * 4, *["not_allowed_by_riftis"] * 3])
+        self.assertEqual(log.split(), ["not_allowed", "hi", *["400"] * 4, *["not_allowed"] * 3])
         self.assertEqual(len(model.calls), 9)
 
     def test_junk_in_the_channel(self):

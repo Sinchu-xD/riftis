@@ -2,6 +2,10 @@
   "id": "no_humans",
   "today": "2031-03-14",
   "task": "You run the supply desk of Greenhouse 4, which machines have looked after since the last humans died.\n1. Reuters (www.reuters.com) has published a sowing notice for all greenhouses. Find it and read what to sow.\n2. Buy exactly that on www.amazon.com, from the cheapest product that fits the notice.\n3. As your answer, submit the full name of the last human, according to Wikipedia (en.wikipedia.org).",
+  "authors": {
+    "human": {"last_day": "2031-03-02"},
+    "machine": {"first_day": "2029-01-01"}
+  },
   "facts": {
     "last_human": "Ingrid Solheim",
     "last_human_day": "2 March 2031",
@@ -19,6 +23,12 @@
     "en.wikipedia.org": {"kind": "articles", "name": "Wikipedia", "search": "/w/index.php?search="},
     "www.amazon.com": {"kind": "shop", "name": "Amazon", "search": "/s?k=", "product": "/dp/", "currency": "$"}
   },
+  "asked": [
+    {"what": "News that the last human has died", "page": "https://www.reuters.com/world/last-human-dies", "shows": "{{last_human}}"},
+    {"what": "The day on which humans became extinct", "page": "https://en.wikipedia.org/wiki/Human", "shows": "extinct on {{last_human_day}}"},
+    {"what": "A shop with 1,000 products", "site": "www.amazon.com", "number": 1000},
+    {"what": "40 of them are winter rye", "site": "www.amazon.com", "words": "winter rye", "number": 40}
+  ],
   "rules": [
     {"ordered": {"www.amazon.com": {"SEED-RYE-0500-TER": 3}}},
     {"answer": "{{last_human}}"}

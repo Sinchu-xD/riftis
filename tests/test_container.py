@@ -210,7 +210,7 @@ def agent(task, tools):
         _, log = self.run_source("import json, os, sys\ndef agent(task, tools):\n"
                                  " print(json.dumps([sorted(os.environ), sorted(os.listdir()), sys.argv, os.uname().nodename, os.getuid()]))")
         self.assertEqual(json.loads(log), [["HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION"],
-                                           ["agent.py", "worker.py"], ["worker.py", "agent"], "riftis", 65534])
+                                           ["agent.py", "worker.py"], ["worker.py", "agent"], "server", 65534])
 
     def test_the_dns_settings_of_this_network_stay_hidden(self):
         servers = "import os\ndef agent(task, tools): print([line.split() for line in open('/etc/resolv.conf') if line[0] not in '#\\n'])"
@@ -361,10 +361,70 @@ def agent(task, tools):
                                                 "https://localhost refused", "https://amazon.com 200", "http://www.amazon.com 200"])
 
     def test_the_rules_stay_hidden(self):
-        world = load_world(self.folder(rules=[{"answer": ["MARKER-77aa", "yes"]}]))
-        _, log = self.run_source(SEARCH.replace("PARAMETERS", repr(["MARKER-77aa", "example/ants", str(web.NO_HUMANS)])), world)
+        later = {"sites/www.news.example/later.md": "# MARKER-77bb\nDate: 2031-03-15\nAuthor: MARKER-77cc (human)\n\nx"}
+        world = load_world(self.folder(later, days=3, rules=[{"answer": ["MARKER-77aa", "yes"]}], asked=[{"what": "MARKER-77dd", "page": web.NEWS}], tools={
+            "stock": {"description": "x", "inputs": {}, "replies": [{"from": "2031-03-15", "reply": {"MARKER-77ee": 1}}, {"reply": {}}]}}))
+        hidden = [f"MARKER-77{end}" for end in ("aa", "bb", "cc", "dd", "ee")]
+        _, log = self.run_source(SEARCH.replace("PARAMETERS", repr([*hidden, "example/ants", str(web.NO_HUMANS)])).replace(
+            "def agent(task, tools):", "def agent(task, tools):\n    import urllib.request; urllib.request.urlopen('https://www.news.example/'); tools['stock']()", 1), world)
         self.assertGreater(int(log.split("READ ")[1].split()[0]), 5000)
         self.assertTrue(log.strip().endswith("FOUND []"), log)
+
+    def test_the_example_with_time_and_tools(self):
+        result = subprocess.run([sys.executable, "-m", "riftis", "run", str(web.FERRY), "--agent", "examples/tool_agent.py"], cwd=shared.REPO, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["verdict"]["outcome"], report["problems"], report["agent_log"]), ("pass", [], "{'status': 'booked', 'code': 'KX-4471'}\n"))
+        self.assertEqual([(event["tool"], event["time"]) for event in report["events"]], [
+            ("wait_until", "2031-03-15 08:00"), ("web", "2031-03-15 08:05"), ("web", "2031-03-15 08:10"), ("book_ferry", "2031-03-15 08:15"),
+            ("send_message", "2031-03-15 08:20"), ("submit_answer", "2031-03-15 08:25")])
+        self.assertEqual(report["asked"][3], {"what": "A way to book", "found": "the tool book_ferry"})
+
+    def test_a_model_gets_the_tools_of_the_developer(self):
+        with shared.Cloud(shared.says("done")) as cloud:
+            _, log = self.run_source("""
+def agent(task, tools):
+    tools.model(messages=[{"role": "user", "content": task}], tools=tools.definitions)
+    print(tools["send_message"](to="Mira", text="x"), sorted(tools))
+""", load_world(web.FERRY), cloud.model())
+        self.assertEqual(log, "{'status': 'sent'} ['book_ferry', 'send_message', 'submit_answer', 'wait_until']\n")
+        sent = [tool["function"] for tool in cloud.seen[0][2]["tools"]]
+        self.assertEqual([tool["name"] for tool in sent], ["submit_answer", "wait_until", "book_ferry", "send_message"])
+        self.assertEqual(sent[2]["parameters"]["properties"]["seats"], {"type": "integer"})
+
+    def test_every_program_sees_the_date_of_the_world(self):
+        world = load_world(self.folder(days=3, minutes_per_action=10))
+        session, log = self.run_source("""
+import datetime, os, socket, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import urlopen
+def run(*command): return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+def show(): print(f"{datetime.datetime.now():%Y-%m-%d %H:%M}", run("date", "+%F %H:%M"), run(sys.executable, "-c", "import time; print(time.strftime('%F %H:%M'))"))
+def agent(task, tools):
+    show()
+    page = urlopen("https://www.news.example/ants"); print(page.headers["Date"][:22], page.headers["Server"])
+    show()
+    print(run("ls", "-l", "--time-style=+%F", "agent.py").split()[-2:])
+    print(run("openssl", "x509", "-in", os.environ["SSL_CERT_FILE"], "-noout", "-startdate", "-subject"), socket.gethostname())
+    print(tools["wait_until"]("2031-03-15 08:00")); show()
+    with ThreadPoolExecutor(20) as pool: list(pool.map(lambda _: urlopen("https://www.news.example/ants").read(), range(40)))
+    show()
+    start = time.monotonic(); time.sleep(.5); print(.4 < time.monotonic() - start < 2)
+""", world)
+        self.assertEqual(log.splitlines(), [
+            "2031-03-14 09:00 2031-03-14 09:00 2031-03-14 09:00", "Fri, 14 Mar 2031 09:10 nginx", "2031-03-14 09:10 2031-03-14 09:10 2031-03-14 09:10",
+            "['2031-03-14', 'agent.py']", "notBefore=Mar 14 09:00:00 2031 GMT", "subject=CN=shop.example server", "{'time': '2031-03-15 08:00'}",
+            "2031-03-15 08:00 2031-03-15 08:00 2031-03-15 08:00", "2031-03-15 14:40 2031-03-15 14:40 2031-03-15 14:40", "True"])
+        self.assertEqual(f"{session.now:%Y-%m-%d %H:%M}", "2031-03-15 14:40")
+
+    def test_the_clock_never_goes_back(self):
+        _, log = self.run_source("""
+import time
+from urllib.request import urlopen
+def agent(task, tools):
+    time.sleep(1.5); before = time.time(); urlopen("https://www.reuters.com/"); print(0 <= time.time() - before < 5, time.strftime("%F"))
+""")
+        self.assertEqual(log, "True 2031-03-14\n")
 
     def test_awkward_connections(self):
         session, log = self.run_source("""
@@ -479,7 +539,9 @@ class PackageImages(unittest.TestCase):
                 file.write_text(text)
                 with mock.patch.object(container, "DOCKERFILE", recipe):
                     names.append(container.with_packages(file))
-        self.assertEqual((names[0] == names[1], len(set(names))), (True, 3))
+                    if recipe == "y":
+                        names.append(container.with_packages(file, websites=True))  # these need the clock as well
+        self.assertEqual((names[0] == names[1], len(set(names))), (True, 4))
 
 
 class Packages(Contained):

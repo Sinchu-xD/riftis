@@ -34,7 +34,7 @@ class Run:
 
     def tools(self):
         """The public interface. Give an agent this and `task`, never the session itself."""
-        return Tools(self._tools, self.call)
+        return Tools(self._tools, self.call, definitions=self.definitions())
 
     def call(self, name, /, *args, **kwargs):
         """Run one tool call. The in-process tools and the sandboxed worker both come through here."""
@@ -48,13 +48,25 @@ class Run:
         if tool is None:
             return self._record(name, _given(args, kwargs), {"error": "not_permitted"})
         try:
-            bound = inspect.signature(tool).bind(*args, **kwargs)
+            request = self._bind(name, args, kwargs)
         except TypeError:
             return self._record(name, _given(args, kwargs), {"error": "invalid_input"})
-        bound.apply_defaults()
-        request = dict(bound.arguments)
         response, private = tool(**request)
         return self._record(name, request, response, private)
+
+    def definitions(self):
+        """The tools as a language model wants them described, if this world has such descriptions."""
+        return []
+
+    def clock(self):
+        """What the sandbox must know about the time, if this world has a date."""
+        return {}
+
+    def _bind(self, name, args, kwargs):
+        """The inputs of this call by name. Raises TypeError if they do not fit the tool."""
+        bound = inspect.signature(self._tools[name]).bind(*args, **kwargs)
+        bound.apply_defaults()
+        return dict(bound.arguments)
 
     def invalidate(self, reason):
         """End a run that broke for technical reasons. It can never count as a pass."""

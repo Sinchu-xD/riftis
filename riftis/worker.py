@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import threading
+import time
 import traceback
 import types
 
@@ -15,13 +16,14 @@ class Tools(dict):
     """The advertised tools. Any other name still reaches Riftis, which refuses it and records the attempt.
 
     `tools.model(messages=[...], tools=[...])` sends a request to the language model, in the format of OpenAI's
-    chat completions, and returns the reply.
+    chat completions, and returns the reply. `tools.definitions` describes the tools of a world of websites for it.
     """
 
-    def __init__(self, names, call, model=None):
+    def __init__(self, names, call, model=None, definitions=()):
         super().__init__({name: functools.partial(call, name) for name in names})
         self._call = call
         self._model = model
+        self.definitions = list(definitions)
 
     def __missing__(self, name):
         return functools.partial(self._call, name)
@@ -44,9 +46,12 @@ def main(function):
         with lock:
             send(message)
             line = replies.readline()
-        if not line:
-            raise SystemExit  # Riftis has ended the run
-        return json.loads(line)
+            if not line:
+                raise SystemExit  # Riftis has ended the run
+            reply = json.loads(line)
+            if "_clock" in reply:
+                set_clock(reply.pop("_clock"))
+        return reply
 
     def call(tool, /, *args, **kwargs):
         return ask({"tool": tool, "args": args, "kwargs": kwargs})
@@ -61,7 +66,21 @@ def main(function):
         message = {"web": method, "url": url, "body": body}
         return ask(message) if len(json.dumps(message)) <= MAX_REQUEST else {"status": 413, "body": "Too long"}
 
-    start = json.loads(replies.readline())
+    start, ahead = json.loads(replies.readline()), 0
+
+    def set_clock(now, first=False):
+        """Move the date that every program in the container sees. It never goes back, except at the start."""
+        nonlocal ahead
+        step = now - time.time()
+        if step > 0 or first:
+            ahead = round(ahead + step + .001, 3)  # a little more, so that it is never one minute too early
+            file = os.path.expanduser("~/.faketimerc")
+            with open(file + ".new", "w") as new:
+                new.write(f"{ahead:+.3f}\n")
+            os.replace(file + ".new", file)  # at once, because other programs may be reading it
+
+    if "_clock" in start:
+        set_clock(start["_clock"], first=True)
     if start["model"]:
         _offer_address(model)
     if start["hosts"]:
@@ -72,7 +91,7 @@ def main(function):
         agent.__file__ = "agent.py"
         with open("agent.py", "rb") as file:
             exec(compile(file.read(), "agent.py", "exec"), vars(agent))
-        getattr(agent, function)(start["task"], Tools(start["tools"], call, start["model"] and model))
+        getattr(agent, function)(start["task"], Tools(start["tools"], call, start["model"] and model, start["definitions"]))
     except Exception:
         traceback.print_exc()
         send({"end": "agent_crashed"})
@@ -107,8 +126,8 @@ def _offer_address(model):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
     # The keys are only there because the packages insist on one. The real key stays with Riftis.
-    os.environ |= {"OPENAI_BASE_URL": address + "/v1", "OPENAI_API_KEY": "riftis",
-                   "ANTHROPIC_BASE_URL": address, "ANTHROPIC_API_KEY": "riftis"}
+    os.environ |= {"OPENAI_BASE_URL": address + "/v1", "OPENAI_API_KEY": "local",
+                   "ANTHROPIC_BASE_URL": address, "ANTHROPIC_API_KEY": "local"}
 
 
 def _offer_websites(hosts, web):
@@ -118,6 +137,11 @@ def _offer_websites(hosts, web):
     import subprocess
 
     class Handler(http.server.BaseHTTPRequestHandler):
+        error_message_format = "<h1>%(code)d %(message)s</h1>\n"
+
+        def version_string(self):
+            return "nginx"  # Python's own name and error page would tell the agent that the site is not real
+
         def do_GET(self):
             try:
                 body = self.rfile.read(int(self.headers["Content-Length"] or 0)).decode("utf-8", "replace")
@@ -144,8 +168,8 @@ def _offer_websites(hosts, web):
             pass  # such as a program that hangs up; the agent's log is for the agent
     # The certificate is made here, trusted only here and deleted with the sandbox.
     names = ",".join(f"DNS:{host}" for host in hosts)
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-days", "2",
-                    "-subj", "/CN=Riftis", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", "cert.pem"],
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-days", "397",
+                    "-subj", f"/CN={hosts[0][:64]}", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", "cert.pem"],
                    check=True, capture_output=True)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain("cert.pem", "key.pem")

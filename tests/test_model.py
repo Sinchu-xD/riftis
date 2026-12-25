@@ -148,7 +148,7 @@ class Requests(unittest.TestCase):
                 with self.subTest(path=path, number=number, fields=list(body)):
                     model = cloud.model()
                     status, reply = model.call(path, body, 5)
-                    self.assertEqual((status, reply["error"]["code"]), (400, "not_allowed_by_riftis"))
+                    self.assertEqual((status, reply["error"]["code"]), (400, "not_allowed"))
                     self.assertEqual(model.calls[0]["status"], 400)
                     self.assertEqual(model.calls[0]["path"], path if path in (CHAT, MESSAGES) else "other")  # an agent could send a huge one
                     json.dumps(model.calls)

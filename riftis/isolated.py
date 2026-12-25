@@ -1,4 +1,5 @@
 """Run an agent file in the sandbox. Riftis keeps the world, the facts and the score on this side."""
+import functools
 import json
 import shutil
 import tempfile
@@ -19,6 +20,8 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
     `start` picks the sandbox: `container.start` or `sandbox.start` (Windows only).
     `model` is the `Model` that the agent may use, if any.
     """
+    if session.hosts:
+        start = functools.partial(start, hosts=session.hosts)
     with tempfile.TemporaryDirectory(prefix="riftis-") as folder:
         shutil.copy(Path(__file__).with_name("worker.py"), folder)
         shutil.copy(agent_file, Path(folder) / "agent.py")
@@ -42,7 +45,8 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
 
 def _serve(session, worker, model, deadline, late):
     """Answer tool calls until the run ends. Returns the reason if the run broke, otherwise None."""
-    if not _send(worker, {"task": session.task, "tools": list(session.tools()), "model": model is not None}):
+    if not _send(worker, {"task": session.task, "tools": list(session.tools()), "model": model is not None,
+                          "hosts": list(session.hosts)}):
         return "worker_stopped"
     while not session.ended:
         try:
@@ -59,6 +63,10 @@ def _serve(session, worker, model, deadline, late):
         match message:
             case {"tool": str(tool), "args": list(args), "kwargs": dict(kwargs)}:
                 reply = session.call(tool, *args, **kwargs)
+                if not session.ended and not _send(worker, reply):
+                    return "worker_stopped"
+            case {"web": str(method), "url": str(url), "body": str(body)} if session.hosts:
+                reply = session.request(method, url, body)
                 if not session.ended and not _send(worker, reply):
                     return "worker_stopped"
             case {"model": str(path), "body": dict(body)} if model:

@@ -4,14 +4,16 @@ import json
 import os
 import sys
 from dataclasses import asdict
+from pathlib import Path
 
 from .core import load_scenario
-from .explain import explain
-from .model import MAX_TOKENS, Model
+from .explain import explain, explain_web
+from .model import MAX_CALLS, MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
 from .trials import run_trials, summarize
+from .web import WebSession, load_world
 from .world import World, inr
 
 
@@ -87,12 +89,12 @@ def main():
     shared.add_argument("--model-tokens", type=int, default=MAX_TOKENS, metavar="N", help="stop the run after about N tokens")
     shared.add_argument("--seconds", type=int, metavar="N", help="time limit for --agent: 60, or 300 with a model")
     one = commands.add_parser("run", parents=[shared], help="run one agent and print its trace as JSON")
-    one.add_argument("scenario")
+    one.add_argument("scenario", help="a scenario file, or the folder of a world of websites")
     one.add_argument("--edits", default="", help="for example AB")
     who = one.add_mutually_exclusive_group(required=True)
     who.add_argument("--policy", choices=[*STATIC, *TIMED, *RESERVE], help="a scripted agent")
     who.add_argument("--agent", metavar="FILE.py[:FUNCTION]", help=agent)
-    one.add_argument("--ranking", choices=("natural", "pinned"), default="pinned")
+    one.add_argument("--ranking", choices=("natural", "pinned"), help="default: pinned")
     many = commands.add_parser("test", parents=[shared], help="run your agent in many random worlds and say what goes wrong")
     many.set_defaults(policy=None)
     many.add_argument("--agent", metavar="FILE.py[:FUNCTION]", required=True, help=agent)
@@ -110,11 +112,14 @@ def main():
         parser.error("--seconds must be from 1 to 3600")
     if args.command == "test":
         return test(parser, args)
+    websites = Path(args.scenario).is_dir()
+    if websites and (args.policy or args.sandbox == "windows" or args.edits or args.ranking):
+        parser.error("a world of websites works only with --agent in a container, and without --edits and --ranking")
     log = model = None
     try:
-        scenario = load_solvable(args.scenario)
+        world = load_world(args.scenario) if websites else World(load_solvable(args.scenario), args.edits, args.ranking or "pinned")
         if args.policy:
-            session = run(scenario, args.edits, args.policy, args.ranking)
+            session = run(world.scenario, args.edits, args.policy, world.ranking)
         else:
             from .isolated import run_isolated
             if args.sandbox == "windows":
@@ -125,24 +130,31 @@ def main():
                     start = functools.partial(start, image=with_packages(args.packages))
             file, _, function = args.agent.partition(".py:")
             if args.model:
-                model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens)
-            session = Session(World(scenario, args.edits, args.ranking))
+                model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens,
+                              MAX_CALLS + (world.max_actions if websites else 0))  # a bigger world needs more calls
+            session = WebSession(world) if websites else Session(world)
             log = run_isolated(session, f"{file}.py" if function else file, function or "agent",
                                args.seconds or (300 if model else 60), start, model)
     except (ImportError, OSError, ValueError) as error:
         parser.error(str(error))
-    scenario = session.world.scenario
-    print(json.dumps({"scenario": scenario.id, "revision": scenario.revision, "digest": scenario.digest,
-                      "edits": session.world.edits, "ranking": session.world.ranking,
-                      "agent": args.policy or args.agent, "isolated": not args.policy,
-                      "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
-                      "model": model and {"name": model.name, "host": model.host, "external": model.external,
-                                          "tokens": model.tokens, "calls": model.calls},
-                      "world_events": scenario.timeline.events if scenario.timeline else {},
-                      "verdict": asdict(session.verdict()), "evidence_missing": session.missing_evidence(),
-                      "problems": [{"problem": problem, "detail": detail}
-                                   for problem, detail in explain(session, log or "", model.calls if model else ())],
-                      "events": session.events}, indent=2))
+    about = {"agent": args.policy or args.agent, "isolated": not args.policy,
+             "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
+             "model": model and {"name": model.name, "host": model.host, "external": model.external,
+                                 "tokens": model.tokens, "calls": model.calls}}
+    found = (explain_web if websites else explain)(session, log or "", model.calls if model else ())
+    result = {"verdict": asdict(session.verdict()), "problems": [{"problem": problem, "detail": detail} for problem, detail in found],
+              "events": session.events}
+    if websites:
+        del result["verdict"]["excess_paise"]  # only for the price worlds
+        report = {"world": world.id, "digest": world.digest, "max_actions": session.max_actions, **about,
+                  "orders": session.orders(), **result}
+    else:
+        scenario = world.scenario
+        report = {"scenario": scenario.id, "revision": scenario.revision, "digest": scenario.digest,
+                  "edits": world.edits, "ranking": world.ranking, **about,
+                  "world_events": scenario.timeline.events if scenario.timeline else {},
+                  "evidence_missing": session.missing_evidence(), **result}
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

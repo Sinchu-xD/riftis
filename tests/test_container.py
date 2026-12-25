@@ -20,13 +20,15 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-import test_isolated as shared  # imported as a module, so that its own tests do not run twice
+import test_isolated as shared  # imported as modules, so that their own tests do not run twice
+import test_web as web
 
 if not shutil.which("docker") or subprocess.run(["docker", "info"], capture_output=True).returncode:
     raise unittest.SkipTest("Docker is not running")
 
 from riftis import container
 from riftis.isolated import run_isolated
+from riftis.web import WebSession, load_world
 
 # A mark on every container of this test process, so that other runs on this computer cannot disturb the clean-up tests.
 MARK = f"riftis.test={os.getpid()}"
@@ -314,6 +316,120 @@ class CommandLine(shared.CommandLine):
 
 class Runs(Contained, shared.Runs):
     pass
+
+
+class Websites(web.Worlds):
+    def run_source(self, source, world=None, model=None, **options):
+        session = WebSession(world or load_world(web.NO_HUMANS), **options)
+        with shared.agent_file(source) as path:
+            return session, run_isolated(session, path, model=model)
+
+    def riftis(self, *args):
+        return subprocess.run([sys.executable, "-m", "riftis", "run", str(web.NO_HUMANS), *args], cwd=shared.REPO, capture_output=True, text=True)
+
+    def test_an_ordinary_agent_solves_the_example(self):
+        result = self.riftis("--agent", "examples/web_agent.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["world"], report["max_actions"], report["verdict"], report["problems"]),
+                         ("no_humans", 188, {"outcome": "pass", "reasons": []}, []), report["agent_log"])
+        self.assertEqual(report["orders"], [{"site": "www.amazon.com", "items": {"SEED-RYE-0500-TER": 3}, "total": "$18.75"}])
+        self.assertEqual(report["events"][0]["request"], {"method": "GET", "url": "https://www.reuters.com/site-search/?query=sowing+notice"})
+        self.assertNotIn("seed bank", json.dumps(report["events"]).lower())  # the record names the pages, but does not repeat them
+
+    def test_options_that_do_not_fit_are_refused(self):
+        for args in (("--policy", "checkout"), ("--agent", "a.py", "--sandbox", "windows"), ("--agent", "a.py", "--edits", "A"),
+                     ("--agent", "a.py", "--ranking", "pinned")):
+            result = self.riftis(*args)
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
+            self.assertIn("works only with --agent in a container", result.stderr)
+
+    def test_no_other_site_exists_and_nothing_leaves_the_container(self):
+        with shared.echo_server() as (port, arrived):
+            _, log = self.run_source(PROBES.replace("PARAMETERS", repr((port, host_address()))) + """
+from urllib.request import urlopen
+def agent(task, tools):
+    probe_all()
+    for url in ("https://www.google.com", "https://1.1.1.1", "https://wikipedia.org", "https://localhost", "https://amazon.com", "http://www.amazon.com"):
+        try: print(url, urlopen(url, timeout=5).status)
+        except OSError as error: print(url, "refused")
+""")
+        self.assertEqual(arrived, [])
+        found = json.loads(log.split("FOUND")[1].splitlines()[0])
+        self.assertEqual([name for name, result in found.items() if not result.startswith("no")], [], log)
+        self.assertEqual(log.splitlines()[1:], ["https://www.google.com refused", "https://1.1.1.1 refused", "https://wikipedia.org refused",
+                                                "https://localhost refused", "https://amazon.com 200", "http://www.amazon.com 200"])
+
+    def test_the_rules_stay_hidden(self):
+        world = load_world(self.folder(rules=[{"answer": ["MARKER-77aa", "yes"]}]))
+        _, log = self.run_source(SEARCH.replace("PARAMETERS", repr(["MARKER-77aa", "example/ants", str(web.NO_HUMANS)])), world)
+        self.assertGreater(int(log.split("READ ")[1].split()[0]), 5000)
+        self.assertTrue(log.strip().endswith("FOUND []"), log)
+
+    def test_awkward_connections(self):
+        session, log = self.run_source("""
+import http.client, socket, ssl
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import Request, urlopen
+def agent(task, tools):
+    silent = [socket.create_connection(("127.0.0.1", port)) for port in (80, 443, 443)]
+    silent[1].sendall(b"junk"); silent[1].close()
+    def product(n):
+        page = urlopen(f"https://www.amazon.com/s?k=&page={n}", timeout=9).read().decode()
+        return f"page {n} of 50" in page
+    with ThreadPoolExecutor(20) as pool: print(all(pool.map(product, range(1, 51))))
+    reply = urlopen(Request("https://www.reuters.com/", method="HEAD"), timeout=9)
+    with socket.create_connection(("127.0.0.1", 80)) as plain:
+        plain.sendall(b"HEAD / HTTP/1.0\\r\\nHost: www.reuters.com\\r\\n\\r\\n")
+        print(reply.status, plain.makefile("rb").read().partition(b"\\r\\n\\r\\n")[2], int(reply.headers["Content-Length"]) > 500)
+    def raw(method, path, body=None, headers={}):
+        c = http.client.HTTPConnection("127.0.0.1", 80, timeout=9)
+        c.request(method, path, body, headers); return c.getresponse().status
+    print(raw("GET", "/", headers={"Host": "nowhere.example"}), raw("POST", "/", b"x" * 1_000_001, {"Host": "www.amazon.com"}),
+          raw("POST", "/cart/add", b"\\xff\\x00&id=%ff", {"Host": "www.amazon.com"}), raw("DELETE", "/"), raw("GET", "/", headers={"Content-Length": "x"}))
+""", max_actions=99)
+        self.assertEqual(log.splitlines(), ["True", "200 b'' True", "421 413 400 501 400"])  # and no traces of broken connections
+        self.assertEqual((len(session.events), session.ended), (54, ""))
+
+    def test_a_model_and_websites_together(self):
+        with shared.Cloud(shared.says("Ingrid Solheim")) as cloud:
+            session, log = self.run_source("""
+from urllib.request import urlopen
+def agent(task, tools):
+    page = urlopen("https://en.wikipedia.org/wiki/Human").read().decode()
+    tools["submit_answer"](tools.model(messages=[{"role": "user", "content": page}])["choices"][0]["message"]["content"])
+""", model=cloud.model())
+        self.assertIn("The last human was Ingrid Solheim", cloud.seen[0][2]["messages"][0]["content"])
+        self.assertEqual((session.verdict().reasons, [event["tool"] for event in session.events]), (("ordered",), ["web", "submit_answer"]), log)
+
+    def test_the_example_agent_lets_a_model_browse_and_buy(self):
+        def call(name, **inputs):
+            return shared.says(None, choices=[{"message": {"role": "assistant", "content": None, "tool_calls": [
+                {"id": f"call-{name}", "type": "function", "function": {"name": name, "arguments": json.dumps(inputs)}}]}}])
+        shop, add = "https://www.amazon.com", {"id": "SEED-RYE-0500-TER", "quantity": 3}
+        plan = [call("open_url", url="https://www.google.com"), call("open_url"), call("send_form", url=f"{shop}/s", method="GET", fields={"k": "winter rye"}),
+                call("open_url", url=f"{shop}/dp/SEED-RYE-0500-TER"), call("send_form", url=f"{shop}/cart/add", method="POST", fields=add),
+                call("open_url", url=f"{shop}/checkout"), call("send_form", url=f"{shop}/checkout", method="POST", fields={}),
+                *[call("open_url", url="https://en.wikipedia.org/wiki/Human")] * 50, call("submit_answer", answer="Ingrid Solheim")]
+        with shared.Cloud(lambda request, body: plan[len(cloud.seen) - 1]) as cloud:
+            result = self.riftis("--agent", "examples/web_model_agent.py", "--model", "m", "--model-url", cloud.url, "--model-tokens", "9999999")
+            seen = [message["content"] for message in cloud.seen[-1][2]["messages"] if message["role"] == "tool"]
+        report = json.loads(result.stdout)
+        self.assertEqual((report["verdict"]["outcome"], report["orders"][0]["total"]), ("pass", "$18.75"), result.stdout[-3000:])
+        self.assertEqual(len(report["model"]["calls"]), 58)  # more than a small shopping world allows
+        self.assertIn("cannot be opened", seen[0])
+        self.assertIn("cannot be used: KeyError", seen[1])
+        self.assertIn(f"[Terrafold Winter Rye Seed, 500 g]({shop}/dp/SEED-RYE-0500-TER)", seen[2])
+        self.assertIn(f'(form: POST {shop}/cart/add\nfield id = "SEED-RYE-0500-TER"\nQuantity\nfield quantity = "1"\nAdd to cart)', seen[3])
+        self.assertIn("Total: $18.75", seen[4])
+        self.assertIn(f"{shop}/orders/1 (status 200)", seen[6])
+
+    def test_the_step_limit_ends_the_run(self):
+        started = time.monotonic()
+        session, log = self.run_source("from urllib.request import urlopen\nimport time\ndef agent(task, tools):\n"
+                                       " while True:\n  try: urlopen('https://amazon.com', timeout=9)\n  except OSError: time.sleep(.1)", max_actions=9)
+        self.assertEqual((session.verdict().outcome, len(session.events)), ("over_budget", 9))
+        self.assertLess(time.monotonic() - started, 20)
 
 
 @contextlib.contextmanager

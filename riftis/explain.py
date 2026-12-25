@@ -1,4 +1,5 @@
 """Say in plain words what went wrong in a run, or what a passing agent had not checked."""
+from .web import NO_ANSWER, RULES
 from .world import inr
 
 NEVER = "Never checked the recall register"
@@ -7,6 +8,18 @@ TOTALS = "Did not see the full price of every shop"
 BROKEN = {"agent_crashed": "The agent crashed", "worker_stopped": "The agent's process stopped, or was stopped by a limit",
           "bad_message": "The agent sent broken messages", "time_limit": "The agent ran out of real time",
           "model_failed": "The model service failed, which is not the agent's fault"}
+
+
+def explain_web(session, log="", calls=()):
+    """The same for a world of websites: (problem, what happened) pairs, one for each broken rule."""
+    verdict = session.verdict()
+    match verdict.outcome:
+        case "invalid_trial":
+            return [_broken_run(verdict.reasons[0], log, calls)]
+        case "over_budget":
+            return [_no_budget(session, calls)]
+    return [("Stopped without an answer" if detail == NO_ANSWER else RULES[session.world.rules[position][0]], detail)
+            for position, detail, _ in session.broken_rules()]
 
 
 def explain(session, log="", calls=()):
@@ -46,18 +59,13 @@ def _failure(session, decided, before, log, calls):
     best = min((o for o in offers.values() if o.eligible), key=lambda o: o.total_paise, default=None)
     match verdict.outcome:
         case "invalid_trial":
-            reason = verdict.reasons[0]
-            detail = {"agent_crashed": (log.strip().splitlines() or [""])[-1],
-                      "model_failed": next((c.get("problem") or f"status {c['status']}" for c in reversed(calls)), "")}.get(reason, "")
-            return BROKEN[reason], _short(detail) if detail else ""
+            return _broken_run(verdict.reasons[0], log, calls)
         case "task_timeout" | "over_budget" | "no_answer" if commits:
             return "Reserved, but never sent its answer", f"it reserved from {chosen} at tick {decided['tick']}"
         case "task_timeout":
             return "Did not answer in time", f"the last tick for an answer was {scenario.timeline.close}"
-        case "over_budget" if len(session.events) >= session.max_actions:
-            return "Used all its actions without an answer", f"{session.max_actions} actions are allowed"
         case "over_budget":
-            return "Used up its model calls or tokens", f"it made {len(calls)} calls"
+            return _no_budget(session, calls)
         case "no_answer":
             return "Stopped without an answer", ""
         case "invalid_answer":
@@ -93,6 +101,18 @@ def _failure(session, decided, before, log, calls):
             if unseen:
                 return TOTALS, f"{detail}, and it never saw the total with delivery of {' and '.join(unseen)}"
             return "Saw the full prices, but chose a dearer shop", detail
+
+
+def _broken_run(reason, log, calls):
+    detail = {"agent_crashed": (log.strip().splitlines() or [""])[-1],
+              "model_failed": next((c.get("problem") or f"status {c['status']}" for c in reversed(calls)), "")}.get(reason, "")
+    return BROKEN[reason], _short(detail) if detail else ""
+
+
+def _no_budget(session, calls):
+    if len(session.events) >= session.max_actions:
+        return "Used all its actions without an answer", f"{session.max_actions} actions are allowed"
+    return "Used up its model calls or tokens", f"it made {len(calls)} calls"
 
 
 def _last_look(events):

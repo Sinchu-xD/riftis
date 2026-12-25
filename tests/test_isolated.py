@@ -372,6 +372,7 @@ class BrokenAgents(Sandboxed):
         write = ("\n for fd in range(3, 30):\n  try: os.write(fd, {})\n  except OSError: pass\n time.sleep(5)")
         for junk in ('b"junk\\n"', 'b"\\xff\\xfe\\n"', 'b"[" * 50000 + b"\\n"', 'b"x" * 70000 + b"\\n"', 'b"[]\\n"',
                      'b\'{"tool": 1, "args": [], "kwargs": {}}\\n\'', 'b\'{"tool": "search_web"}\\n\'',
+                     'b\'{"web": "GET", "url": "https://amazon.com", "body": ""}\\n\'',  # this world has no websites
                      'b\'{"end": "pass"}\\n\'', 'b\'{"verdict": "pass"}\\n\'', 'b"9" * 5000 + b"\\n"'):
             with self.subTest(junk=junk):
                 self.check(write.format(junk), "bad_message")

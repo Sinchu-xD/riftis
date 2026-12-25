@@ -319,6 +319,14 @@ class Budget(unittest.TestCase):
                 model.call(CHAT, HELLO, 5)
         self.assertEqual(len(model.calls), channel.MAX_CALLS)
 
+    def test_a_bigger_world_may_need_more_calls(self):
+        with Cloud(says()) as cloud:
+            model = cloud.model(max_calls=channel.MAX_CALLS + 2)
+            for _ in range(channel.MAX_CALLS + 2):
+                self.assertEqual(model.call(CHAT, HELLO, 5)[0], 200)
+            with self.assertRaises(BudgetSpent):
+                model.call(CHAT, HELLO, 5)
+
     def test_a_missing_or_strange_count_is_estimated(self):
         for usage in (None, [], {}, {"prompt_tokens": -5, "completion_tokens": "9"}, {"prompt_tokens": True, "completion_tokens": 1.5},
                       {"prompt_tokens": 10 ** 9, "completion_tokens": 10 ** 9}, {"prompt_tokens": 10 ** 4300 - 1, "input_tokens": 10 ** 4300 - 1}):

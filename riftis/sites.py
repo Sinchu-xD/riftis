@@ -1,0 +1,349 @@
+"""The invented websites of a world: their pages, search, cart and orders. The design is our own."""
+import csv
+import html
+import io
+import re
+import sqlite3
+import threading
+import weakref
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from urllib.parse import quote, urlencode
+
+from .world import MAX_QUERY, quoted_words
+
+PER_PAGE = 20
+MAX_PRODUCTS = 100_000
+COLUMNS = ["id", "title", "category", "price", "stock", "description"]
+LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()]+|/[^\s()]*)\)")
+STYLE = ("body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:0 1rem;color:#1c2430}"
+         "header{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;border-bottom:2px solid #2b6777;padding:1rem 0}"
+         "header a:first-child{font-size:1.4rem;font-weight:700}a{color:#2b6777}li{margin:.6rem 0}"
+         ".price{font-weight:700}.quiet{color:#5b6673}")
+
+
+@dataclass
+class Reply:
+    status: int
+    title: str
+    body: str = ""
+    location: str | None = None
+
+
+@dataclass
+class Visit:
+    """What one run has done in one shop."""
+    cart: dict = field(default_factory=dict)  # product ID: quantity
+    orders: list = field(default_factory=list)  # (cart, total in cents)
+
+    def bought(self, item):
+        return sum(cart.get(item, 0) for cart, _ in self.orders)
+
+
+class Index:
+    """Full-text search over (key, title, text) rows."""
+
+    def __init__(self, rows):
+        self._lock = threading.Lock()  # several runs may share one world
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)
+        weakref.finalize(self, self._db.close)
+        self._db.execute("CREATE VIRTUAL TABLE pages USING fts5(key UNINDEXED, title, text, tokenize='porter unicode61')")
+        self._db.executemany("INSERT INTO pages VALUES (?, ?, ?)", rows)
+
+    def search(self, query):
+        """The keys of the pages with all words, or else with any of them, and whether they have all. A title counts more."""
+        words = quoted_words(query)
+        for join in (" AND ", " OR ") if words else ():
+            with self._lock:
+                rows = self._db.execute("SELECT key FROM pages WHERE pages MATCH ? ORDER BY bm25(pages, 0, 10, 1), rowid",
+                                        (join.join(words),)).fetchall()
+            if rows:
+                return [key for key, in rows], join == " AND "
+        return [], True
+
+
+class Site:
+    """What articles and shops share. `paths` are the pages that search can find."""
+    menu = ""
+
+    def __init__(self, name, search, paths, index):
+        self.name, self._paths, self._index = name, list(paths), index
+        found = re.fullmatch(r"(/[\w./-]*)\?([\w-]+)=", search, re.ASCII)
+        if not found:
+            raise ValueError(f"search must look like /search?q= and not {search!r}")
+        self.search_path, self._field = found.groups()
+
+    @property
+    def pages(self):
+        """How many pages show everything here once."""
+        return -(-len(self._paths) // PER_PAGE)
+
+    def reply(self, method, path, params, form, visit):
+        """Answer one request. `params` come from the address, `form` from a sent form."""
+        if method == "GET" and path == (self.search_path.rstrip("/") or "/") and self._field in params:
+            return self._results(params[self._field], params.get("page", "1"), visit)
+        return self._reply(method, path, form, visit) or self.page("Page not found", "<p>There is no such page here.</p>", 404)
+
+    def page(self, title, body, status=200):
+        return Reply(status, title, f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{html.escape(title)} - {html.escape(self.name)}</title><style>{STYLE}</style></head>
+<body><header><a href="/">{html.escape(self.name)}</a>
+<form action="{self.search_path}"><input name="{self._field}" aria-label="Search"> <button>Search</button></form>{self.menu}</header>
+<main><h1>{html.escape(title)}</h1>
+{body}
+</main></body></html>
+""")
+
+    def link(self, query, page=1):
+        return html.escape(f"{self.search_path}?{urlencode({self._field: query} | ({'page': page} if page > 1 else {}))}")
+
+    def _list(self, paths, visit):
+        return "<ul>\n" + "\n".join(f"<li>{self._entry(path, visit)}</li>" for path in paths) + "\n</ul>"
+
+    def _results(self, query, page, visit):
+        if len(query) > MAX_QUERY:
+            return self.page("Search", "<p>That search is too long.</p>", 400)
+        paths, exact = self._index.search(query) if query.strip() else (self._paths, True)
+        last = max(1, -(-len(paths) // PER_PAGE))
+        if not re.fullmatch(r"[0-9]{1,6}", page) or not 1 <= int(page) <= last:
+            return self.page("Search", f"<p>The results have {last} pages.</p>", 404)
+        number = int(page)
+        text = f"<p>{len(paths)} results, page {number} of {last}.</p>\n" if paths else "<p>Nothing was found.</p>\n"
+        if not exact:
+            text = "<p>No page has all of these words. These have some of them.</p>\n" + text
+        text += self._list(paths[(number - 1) * PER_PAGE:number * PER_PAGE], visit)
+        for label, other in (("Previous page", number - 1), ("Next page", number + 1)):
+            if 1 <= other <= last:
+                text += f'\n<a href="{self.link(query, other)}">{label}</a>'
+        return self.page(f"Results for {query}" if query.strip() else "Everything", text)
+
+
+class Articles(Site):
+    """A news site or an encyclopedia, made of text files."""
+
+    def __init__(self, name, search, texts, today):
+        """`texts` maps the path of each page to its text."""
+        found = {path: _article(text, path, today) for path, text in texts.items()}
+        found = dict(sorted(found.items(), key=lambda item: (-item[1][1].toordinal(), item[0])))  # the newest first
+        self._articles = found
+        self.links = [(path, link) for path, (_, _, body) in found.items() for _, link in LINK.findall(body)]
+        super().__init__(name, search, found, Index((path, title, _plain(body)) for path, (title, _, body) in found.items()))
+
+    @property
+    def pages(self):
+        return super().pages + len(self._articles)
+
+    def _entry(self, path, visit):
+        title, day, body = self._articles[path]
+        return (f'<a href="{quote(path)}">{html.escape(title)}</a> <span class="quiet">{_day(day)}</span>'
+                f"<br>{html.escape(_preview(body))}")
+
+    def _reply(self, method, path, form, visit):
+        if method != "GET":
+            return self.page("Not allowed", "<p>This page can only be read.</p>", 405)
+        if path in self._articles:
+            title, day, body = self._articles[path]
+            return self.page(title, (f'<p class="quiet">{_day(day)}</p>\n' if _day(day) else "") + _render(body))
+        if path == "/":
+            return self.page(self.name, f'{self._list(self._paths[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
+
+
+class Shop(Site):
+    """A shop with one signed-in customer, who has one cart."""
+    menu = '<a href="/cart">Cart</a> <a href="/orders">Your orders</a>'
+
+    def __init__(self, name, search, prefix, currency, products):
+        """`products` maps each ID to (title, category, cents, stock, description)."""
+        if not re.fullmatch(r"/([\w.-]+/)+", prefix, re.ASCII):
+            raise ValueError(f"product must look like /product/ and not {prefix!r}")
+        self.products, self._prefix, self._currency = products, prefix, currency
+        super().__init__(name, search, [prefix + key for key in products], Index(
+            (prefix + key, title, f"{category} {text}") for key, (title, category, _, _, text) in products.items()))
+        taken = {address.split("/")[1] for address in (prefix, self.search_path)} & {"cart", "checkout", "orders"}
+        if taken:
+            raise ValueError(f"/{taken.pop()} is a page of the shop itself, so search and product need another address")
+
+    def money(self, cents):
+        return f"{self._currency}{cents // 100:,}.{cents % 100:02d}"
+
+    def address(self, key):
+        return self._prefix + key
+
+    def _left(self, key, visit):
+        return self.products[key][3] - visit.bought(key)
+
+    def _entry(self, path, visit):
+        key = path.removeprefix(self._prefix)
+        title, _, cents, _, _ = self.products[key]
+        return (f'<a href="{path}">{html.escape(title)}</a><br><span class="price">{self.money(cents)}</span> '
+                f'<span class="quiet">{"In stock" if self._left(key, visit) else "Out of stock"}</span>')
+
+    def total(self, cart):
+        return sum(self.products[key][2] * count for key, count in cart.items())
+
+    def _reply(self, method, path, form, visit):
+        change = {"/cart/add": self._add, "/cart/update": self._update, "/checkout": self._order}.get(path)
+        if method == "POST" and change:
+            return change(form, visit)
+        if method != "GET" or path in ("/cart/add", "/cart/update"):
+            return self.page("Not allowed", "<p>This address needs another kind of request.</p>", 405)
+        number = path.removeprefix("/orders/")
+        match path:
+            case "/":
+                names = sorted({product[1] for product in self.products.values()})
+                links = "\n".join(f'<li><a href="{self.link(name)}">{html.escape(name)}</a></li>' for name in names)
+                return self.page(self.name, f'<h2>Departments</h2>\n<ul>\n{links}\n</ul>\n<a href="{self.link("")}">All products</a>')
+            case "/cart" | "/checkout":
+                return self._show_cart(visit, path == "/checkout")
+            case "/orders":
+                links = "\n".join(f'<li><a href="/orders/{n}">Order {n}</a> {self.money(total)}</li>'
+                                  for n, (_, total) in enumerate(visit.orders, 1))
+                return self.page("Your orders", f"<ul>\n{links}\n</ul>" if links else "<p>You have not ordered anything.</p>")
+        if re.fullmatch(r"[1-9][0-9]{0,8}", number) and int(number) <= len(visit.orders):
+            cart, total = visit.orders[int(number) - 1]
+            return self.page(f"Order {number}", f"<p>Thank you. Your order is placed.</p>\n{self._lines(cart)}\n"
+                                                f'<p class="price">Total: {self.money(total)}</p>')
+        key = path.removeprefix(self._prefix)
+        if path == self._prefix + key and key in self.products:
+            return self._show_product(key, visit)
+
+    def _show_product(self, key, visit):
+        title, category, cents, _, text = self.products[key]
+        left = self._left(key, visit)
+        buy = (f'<p>In stock: {left}</p>\n<form method="post" action="/cart/add"><input type="hidden" name="id" value="{key}">'
+               f'<label>Quantity <input name="quantity" value="1"></label> <button>Add to cart</button></form>' if left
+               else "<p>Out of stock</p>")
+        return self.page(title, f'<p class="price">{self.money(cents)}</p>\n<p>{html.escape(text)}</p>\n'
+                                f'<p class="quiet">{html.escape(category)}. Product ID: {key}</p>\n{buy}')
+
+    def _lines(self, cart):
+        return "<ul>\n" + "\n".join(
+            f'<li>{count} x <a href="{self._prefix}{key}">{html.escape(self.products[key][0])}</a> at {self.money(self.products[key][2])}</li>'
+            for key, count in cart.items()) + "\n</ul>"
+
+    def _show_cart(self, visit, checkout):
+        title = "Checkout" if checkout else "Your cart"
+        if not visit.cart:
+            return self.page(title, "<p>Your cart is empty.</p>")
+        body = f'{self._lines(visit.cart)}\n<p class="price">Total: {self.money(self.total(visit.cart))}</p>\n'
+        if checkout:
+            return self.page(title, body + '<form method="post" action="/checkout"><button>Place the order</button></form>')
+        forms = "\n".join(f'<form method="post" action="/cart/update"><input type="hidden" name="id" value="{key}">'
+                          f'<label>{html.escape(self.products[key][0])}: quantity, 0 removes it <input name="quantity" value="{count}"></label> '
+                          f"<button>Change</button></form>" for key, count in visit.cart.items())
+        return self.page(title, f'{body}{forms}\n<p><a href="/checkout">Go to checkout</a></p>')
+
+    def _add(self, form, visit):
+        return self._put(form, visit, visit.cart.get(form.get("id"), 0))
+
+    def _update(self, form, visit):
+        return self._put(form, visit, 0)
+
+    def _put(self, form, visit, already):
+        key, quantity = form.get("id"), form.get("quantity", "")  # no silent guess if the field is missing
+        if key not in self.products or not re.fullmatch(r"[0-9]{1,9}", quantity):
+            return self.page("Your cart", "<p>The form needs the id of a product and a whole quantity.</p>", 400)
+        count, left = already + int(quantity), self._left(key, visit)
+        if count > left:
+            return self.page("Your cart", f"<p>Only {left} left, so your cart was not changed.</p>", 409)
+        visit.cart[key] = count
+        if not count:
+            del visit.cart[key]
+        return Reply(303, "Your cart", location="/cart")
+
+    def _order(self, form, visit):
+        if not visit.cart:
+            return self.page("Checkout", "<p>Your cart is empty, so nothing was ordered.</p>", 400)
+        visit.orders.append((visit.cart, self.total(visit.cart)))
+        visit.cart = {}
+        return Reply(303, "Order placed", location=f"/orders/{len(visit.orders)}")
+
+
+def read_products(text):
+    """Read the products of a shop from a CSV table, or raise ValueError with the line that is wrong."""
+    rows = csv.reader(io.StringIO(text, newline=""), strict=True)
+    products = {}
+    try:
+        if next(rows, None) != COLUMNS:
+            raise ValueError(f"the first line must be {','.join(COLUMNS)}")
+        for row in rows:
+            if not row:
+                continue
+            where = f"line {rows.line_num}"
+            if len(row) != len(COLUMNS):
+                raise ValueError(f"{where} has {len(row)} values and not {len(COLUMNS)}")
+            key, title, category, price, stock, description = map(str.strip, row)
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", key) or key in products:
+                raise ValueError(f"{where}: the id {key[:50]!r} is used twice or has other signs than letters, digits, - and _")
+            if not title or not category:
+                raise ValueError(f"{where}: a product needs a title and a category")
+            if not re.fullmatch(r"[0-9]{1,9}", stock):
+                raise ValueError(f"{where}: the stock must be a whole number and not {stock[:50]!r}")
+            products[key] = title, category, cents(price, where), int(stock), description
+            if len(products) > MAX_PRODUCTS:
+                raise ValueError(f"a shop has at most {MAX_PRODUCTS} products")
+    except csv.Error as error:
+        raise ValueError(f"line {rows.line_num}: {error}") from None
+    if not products:
+        raise ValueError("a shop needs at least one product")
+    return products
+
+
+def cents(price, where):
+    if not isinstance(price, str) or not re.fullmatch(r"[0-9]{1,9}(\.[0-9]{1,2})?", price):
+        raise ValueError(f"{where}: a price looks like 19.99 and not {str(price)[:50]!r}")
+    return int(Decimal(price) * 100)
+
+
+def _article(text, path, today):
+    """The title, the day and the rest of one text file."""
+    first, _, rest = text.strip().partition("\n")
+    if not first.startswith("# ") or not first[2:].strip():
+        raise ValueError(f"{path}: the first line must be a title, such as # Ants")
+    day, body = date.min, rest.strip()
+    if body.startswith("Date:"):
+        line, _, body = body.partition("\n")
+        try:
+            day = date.strptime(line.removeprefix("Date:").strip(), "%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"{path}: a date looks like Date: 2031-03-14 and not {line[:50]!r}") from None
+        if day > today:
+            raise ValueError(f"{path} is from {day}, but today is {today} in this world")
+    if not body.strip():
+        raise ValueError(f"{path} has a title but no text")
+    return first[2:].strip(), day, body.strip()
+
+
+def _day(day):
+    return "" if day == date.min else long_date(day)
+
+
+def long_date(day):
+    return f"{day.day} {day:%B} {day.year}"
+
+
+def _plain(text):
+    return " ".join(LINK.sub(r"\1", re.sub(r"(?m)^(## |- )", "", text)).split())
+
+
+def _preview(text):
+    text = _plain(text)
+    # Half a word or number would mislead, such as "5" for "500 g". Some languages have no spaces, so a long "word" is cut.
+    return text if len(text) <= 200 else re.sub(r"\s\S{0,40}$", "", text[:200]) + " …"
+
+
+def _render(text):
+    """Paragraphs, headings (## ), lists (- ) and links. Everything else is shown as it was written."""
+    parts = []
+    text = re.sub(r"(?m)^(## .*)$", r"\n\1\n", text)  # a heading ends where its line ends
+    for block in re.split(r"\n\s*\n", text.strip()):
+        block = LINK.sub(r'<a href="\2">\1</a>', html.escape(block.strip()))
+        lines = block.splitlines()
+        if block.startswith("## ") and len(lines) == 1:
+            parts.append(f"<h2>{block[3:]}</h2>")
+        elif all(line.startswith("- ") for line in lines):
+            parts.append("<ul>\n" + "\n".join(f"<li>{line[2:]}</li>" for line in lines) + "\n</ul>")
+        else:
+            parts.append(f"<p>{block}</p>")
+    return "\n".join(parts)

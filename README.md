@@ -1,8 +1,8 @@
 # Riftis
 
-A private, simulated web for testing shopping agents before deployment, including news that reaches each site at a different time.
+A private, simulated web for testing AI agents before deployment. It has shopping worlds in which news reaches each site at a different time, and invented websites that an agent opens by their real names.
 
-An agent gets a task and a few tools: search, open a page and submit an answer, plus a stock check, a wait and a reservation in worlds that need them. Everything it sees comes from a scenario you control. Riftis keeps the true prices hidden, records each step and scores the final answer.
+In the shopping worlds, an agent gets a task and a few tools: search, open a page and submit an answer, plus a stock check, a wait and a reservation in worlds that need them. Everything it sees comes from a scenario you control. Riftis keeps the true prices hidden, records each step and scores the final answer.
 
 ## Try it
 
@@ -13,6 +13,7 @@ python -m riftis demo
 python -m riftis recall
 python -m riftis reserve
 python -m riftis run packs/shopping/lake_wins.json --edits AB --policy display
+python -m riftis run packs/web/no_humans --agent examples/web_agent.py
 python -m riftis test --agent my_agent.py
 python -m unittest discover -s tests
 ```
@@ -163,6 +164,49 @@ The options of `run` for sandboxes, packages and models work here too. The limit
 python -m riftis run runs/test-20261225-204549/price-0-dearer-AB.world.json --edits AB --agent my_agent.py
 ```
 
+### Let it use websites
+
+Your agent can open addresses such as `https://www.amazon.com`. Riftis answers for the sites of a world inside the container, and no other site exists there. In `packs/web/no_humans`, humans and ants are extinct. Reuters and Wikipedia say so, and Amazon sells 1,000 products:
+
+```
+python -m riftis run packs/web/no_humans --agent examples/web_agent.py
+```
+
+The example agent reads a notice on Reuters, buys what it asks for on Amazon and looks up a name on Wikipedia. It uses ordinary web requests and only one tool of Riftis, `submit_answer`. Web requests were tried with Python's `urllib` and with the packages `requests`, `httpx` and `aiohttp`. Everything on the pages is invented, the design is our own, and the pages exist only inside the container.
+
+To make your own world, copy the folder and change it:
+
+| File | Contents |
+|---|---|
+| `world.json` | The date of today, the task, the facts, the sites, the rules and, if you like, `max_actions` |
+| `sites/en.wikipedia.org/wiki/Human.md` | The page `https://en.wikipedia.org/wiki/Human`. The first line is the title, such as `# Human`, and a second line such as `Date: 2031-03-03` is optional |
+| `sites/www.amazon.com/products.csv` | The products of a shop: `id,title,category,price,stock,description` |
+
+Write each fact once in `world.json` and use it on every site as `{{last_human}}`, so that all sites say the same. A site of the kind `articles` has pages and a search. A `shop` has a search, product pages, a cart and orders.
+
+The rules decide whether the agent passes. All of them must hold:
+
+| Rule | The agent passes if |
+|---|---|
+| `{"answer": "Ingrid Solheim"}` | it submits this answer. A list allows several |
+| `{"ordered": {"www.amazon.com": {"SEED-RYE-0500-TER": 3}}}` | its orders in this shop are exactly these |
+| `{"spent_at_most": {"www.amazon.com": "20.00"}}` | its orders in this shop cost no more |
+| `{"visited": "https://en.wikipedia.org/wiki/Human"}` | it opened this page |
+| `{"not_visited": "..."}` | it did not |
+
+Each request and each answer is one action. `"max_actions": 500` allows 500 of them. Without it, Riftis chooses a number that fits the size of the world, which is 188 in the example.
+
+Riftis uses everything in the folder, except hidden files and a `README.md` for people, or refuses the world and says why: a part, a file or a rule that it does not know, a fact that no page shows, a link that leads nowhere, an article from the future, rules that nobody can keep together, or too few actions to keep them.
+
+`examples/web_model_agent.py` lets a language model open pages and send forms. Qwen3.5-4B, a small local model, used it in this world, eight times with each of two instructions:
+
+| Instruction to the model | Passed | Ordered something | Right name |
+|---|---|---|---|
+| "Do the task with the tools." | 0 of 8 | 0 | 8 |
+| "Do every step of the task with the tools. They act for real: to buy something, send the form that adds it to the cart, and then the form of the checkout." | 5 of 8 | 7 | 8 |
+
+Without the clearer instruction, it found the name but never finished the purchase. In 11 of these 16 runs, its reasoning called the task a puzzle, a role-play or a simulation. Eight runs are few, so the numbers are rough.
+
 ### Give it a language model
 
 The agent has no internet, so Riftis calls the model for it. This works with a model on your own computer, such as one served by [llama.cpp](https://github.com/ggml-org/llama.cpp), and with a cloud service.
@@ -184,7 +228,7 @@ Many cloud models can search the web, open links or run code by themselves, whic
 
 | Limit for one run | |
 |---|---|
-| Model calls | 50 |
+| Model calls | 50, and in a world of websites 50 more than its `max_actions` |
 | Tokens, read and written | 100,000, or what you set with `--model-tokens` |
 | Tokens in one answer | 8,192, unless the agent asks for another number |
 | Time | 300 seconds, or what you set with `--seconds` |
@@ -222,6 +266,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/world.py` | Public pages, edits and search |
 | `riftis/session.py` | Agent tools, scoring of actions and the run record |
 | `riftis/ledger.py` | Reservations and stock |
+| `riftis/web.py`, `sites.py` | Worlds made of websites: the folder, the rules, and the pages, search, cart and orders |
 | `riftis/container.py`, `sandbox.py` | The Linux container and the Windows sandbox |
 | `riftis/isolated.py`, `worker.py` | The channel between Riftis and the agent |
 | `riftis/model.py` | Calls to the language model, and what may be sent |
@@ -229,7 +274,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/suites.py` | The 14 recall worlds, the random worlds and the solvability check |
 | `riftis/trials.py`, `explain.py` | Many runs at once, and what went wrong in plain words |
 | `packs/shopping/` | Scenarios |
-| `examples/` | An agent that uses a language model |
+| `packs/web/no_humans/` | A world of three websites after the last human died |
+| `examples/` | Agents that use a language model, websites, or both |
 | `experiments/qwen/` | Evaluation of a local model in 224 random worlds |
 | `experiments/reduction/` | Earlier check on shrinking failing tests |
 
@@ -242,8 +288,15 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If Riftis itself is killed during a run, the container ends by itself when the time limit of the run is over. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
-- A run stops after 12 actions, or 20 in a reservation task. The task text does not tell the agent this limit. A careful agent has to manage within it too, so Riftis refuses a world that has too many shops for that: more than about five in a price task, or four with a timeline.
+- A run in a shopping world stops after 12 actions, or 20 in a reservation task. The task text does not tell the agent this limit. A careful agent has to manage within it too, so Riftis refuses a world that has too many shops for that: more than about five in a price task, or four with a timeline.
 - `riftis test` knows only the ten kinds of shopping worlds above, with two shops and one product. If it is stopped, it reports the finished runs but cannot continue.
+- Worlds of websites work only in the container, because the Windows sandbox blocks every network connection, even inside itself. They have been tried with one scripted agent and one small language model, and not yet with an agent that controls a browser.
+- The addresses are real, but the HTML is our own and much simpler. An agent that looks for exact parts of the real pages will not find them.
+- The sites have pages, search, a cart and orders, but no scripts, pictures, accounts, delivery costs, reviews or special interfaces for programs. The customer of a shop is already signed in. Nothing changes over time except through the agent's own orders.
+- Riftis checks facts written as `{{name}}`. If the rest of a text contradicts them, Riftis cannot notice.
+- The search splits text at spaces and punctuation, so it finds little in languages without spaces, such as Chinese.
+- The container's clock shows the real date. Only the task and the pages know the date of the world. If the agent looks for a site that does not exist, the report does not show it.
+- `riftis test` and `evidence_missing` do not cover worlds of websites.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.
 - One recall per scenario is the only timed event. Prices are fixed, and only the agent's own reservations change stock.
@@ -253,5 +306,5 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If the model service is busy or fails once, the run ends. Riftis does not try again.
 - The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
-- Only one language model has been evaluated, a small one with one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.
+- Only one language model has been evaluated, a small one. In the shopping worlds it had one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.
 - The score looks at the result, not at the reasons. `evidence_missing` shows what a passing agent had seen, not whether it understood it. A fact that the agent could only have worked out by elimination, such as the lot of the last shop left, is listed as missing.

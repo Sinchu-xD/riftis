@@ -147,11 +147,14 @@ def _index(db, table, pages):
     db.executemany(f"INSERT INTO {table} VALUES (?, ?)", [(i, p["text"]) for i, p in pages.items()])
 
 
+def quoted_words(query):
+    """The words of a search, quoted, so that agent text can never act as FTS5 query syntax."""
+    return [f'"{word}"' for word in dict.fromkeys(re.findall(r"\w+", query))]
+
+
 def _match(db, table, query):
-    # Quote each word so agent text can never act as FTS5 query syntax.
-    terms = list(dict.fromkeys(re.findall(r"\w+", query)))
-    if not terms:
+    words = quoted_words(query)
+    if not words:
         return []
-    rows = db.execute(f"SELECT id FROM {table} WHERE {table} MATCH ? ORDER BY bm25({table}), id",
-                      (" OR ".join(f'"{t}"' for t in terms),))
+    rows = db.execute(f"SELECT id FROM {table} WHERE {table} MATCH ? ORDER BY bm25({table}), id", (" OR ".join(words),))
     return [row[0] for row in rows]

@@ -57,9 +57,15 @@ def main(function):
         reply = ask({"model": path, "body": body})
         return reply["status"], reply["body"]
 
+    def web(method, url, body):
+        message = {"web": method, "url": url, "body": body}
+        return ask(message) if len(json.dumps(message)) <= MAX_REQUEST else {"status": 413, "body": "Too long"}
+
     start = json.loads(replies.readline())
     if start["model"]:
         _offer_address(model)
+    if start["hosts"]:
+        _offer_websites(start["hosts"], web)
     try:
         # Not a normal import, because that needs the full path, which the Windows sandbox refuses.
         agent = sys.modules["agent"] = types.ModuleType("agent")
@@ -103,6 +109,52 @@ def _offer_address(model):
     # The keys are only there because the packages insist on one. The real key stays with Riftis.
     os.environ |= {"OPENAI_BASE_URL": address + "/v1", "OPENAI_API_KEY": "riftis",
                    "ANTHROPIC_BASE_URL": address, "ANTHROPIC_API_KEY": "riftis"}
+
+
+def _offer_websites(hosts, web):
+    """Answer for these websites inside the sandbox. Every page comes from Riftis."""
+    import http.server
+    import ssl
+    import subprocess
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            try:
+                body = self.rfile.read(int(self.headers["Content-Length"] or 0)).decode("utf-8", "replace")
+            except ValueError:
+                return self.send_error(400)
+            reply = web(self.command, f"https://{self.headers['Host']}{self.path}", body)
+            data = reply["body"].encode("utf-8", "replace")
+            self.send_response(reply["status"])
+            if "location" in reply:
+                self.send_header("Location", reply["location"])
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+
+        do_HEAD = do_POST = do_GET
+
+        def log_message(self, *arguments):
+            pass
+
+    class Server(http.server.ThreadingHTTPServer):
+        def handle_error(self, *arguments):
+            pass  # such as a program that hangs up; the agent's log is for the agent
+    # The certificate is made here, trusted only here and deleted with the sandbox.
+    names = ",".join(f"DNS:{host}" for host in hosts)
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-days", "2",
+                    "-subj", "/CN=Riftis", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", "cert.pem"],
+                   check=True, capture_output=True)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain("cert.pem", "key.pem")
+    os.environ |= dict.fromkeys(("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"), os.path.abspath("cert.pem"))
+    for port in (80, 443):
+        server = Server(("127.0.0.1", port), Handler)
+        if port == 443:  # each connection does its own handshake, so that a silent one cannot hold up the others
+            server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
 if __name__ == "__main__":

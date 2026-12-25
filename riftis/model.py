@@ -55,7 +55,7 @@ class TimeUp(Exception):
 
 
 class Model:
-    def __init__(self, url, name, key=None, max_tokens=MAX_TOKENS):
+    def __init__(self, url, name, key=None, max_tokens=MAX_TOKENS, max_calls=MAX_CALLS):
         parts = urlsplit(url)
         if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None
                 or parts.query or parts.fragment):
@@ -67,13 +67,13 @@ class Model:
         if not name or max_tokens < 1:
             raise ValueError("a model needs a name and a token limit above zero")
         self.name, self.host, self.external = name, parts.netloc, parts.hostname not in THIS_COMPUTER
-        self.max_tokens, self.tokens, self.calls = max_tokens, 0, []
+        self.max_tokens, self.max_calls, self.tokens, self.calls = max_tokens, max_calls, 0, []
         self._scheme, self._address, self._path = parts.scheme, (parts.hostname, parts.port), parts.path.rstrip("/")
         self._key = key
 
     def call(self, path, body, seconds, step=0):
         """Pass on one request. Returns the status and the JSON body for the agent."""
-        if len(self.calls) >= MAX_CALLS:
+        if len(self.calls) >= self.max_calls:
             raise BudgetSpent
         record = {"after_step": step, "path": path if path in FIELDS else "other", "status": None, "seconds": 0.0,
                   "input_tokens": 0, "output_tokens": 0}

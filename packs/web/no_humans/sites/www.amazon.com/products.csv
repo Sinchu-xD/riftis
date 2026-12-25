@@ -1,0 +1,1001 @@
+id,title,category,price,stock,description
+LUBE-1-GAN,"Gantry Joint Lubricant, 100 ml",Robot parts,8.77,0,Synthetic grease for arm joints.
+LAMP-2-GAN,"Gantry Grow Lamp, 80 W",Lighting,66.61,8,Full-spectrum light for indoor plants.
+COAT-3-PIV,"Pivot Human Winter Coat, L",Unsold human goods,40.36,0,Never worn. Useful as insulation.
+BOOK-2-HEX,"Hexa Blank Paper Notebook, A5",Unsold human goods,5.01,3,For writing by hand.
+LUBE-1-CIR,"Cirrus Joint Lubricant, 100 ml",Robot parts,9.23,3,Synthetic grease for arm joints.
+LAMP-1-BOL,"Boltwerk Grow Lamp, 40 W",Lighting,35.95,0,Full-spectrum light for indoor plants.
+SOLA-1-HEX,"Hexa Solar Panel, 100 W",Power,98.36,45,Glass-covered panel with mounting holes.
+BATT-4-JUN,"Juniper Lithium Battery Pack, 50 Ah",Power,179.37,45,Swappable pack for service robots.
+SEED-RGR-0250-SIL,"Silo Nine Ryegrass Seed, 250 g",Seeds,2.74,60,Lolium perenne for lawns and pasture.
+SEED-RYE-1000-SIL,"Silo Nine Winter Rye Seed, 1 kg",Seeds,12.26,4,Secale cereale for sowing in cool weather.
+BEAR-3-EVE,"Everline Ball Bearing Kit, 12 mm",Robot parts,31.55,100,"Sealed steel bearings, 10 pieces."
+SEED-OAT-0100-HAL,"Halmlund Oat Seed, 100 g",Seeds,1.59,60,"Avena sativa, untreated."
+SOIL-2-KES,"Kestrel Potting Soil, 40 l",Pots and soil,16.41,20,Free of peat.
+POTS-1-JUN,"Juniper Growing Pot, 10 cm",Pots and soil,7.41,20,Made from pressed straw.
+SEED-TOM-5000-MEA,"Meadowline Tomato Seed, 5 kg",Seeds,123.65,15,"Solanum lycopersicum, medium height."
+HOSE-3-ARD,"Ardent Drip Hose, 50 m",Watering,49.26,100,Even drip along the whole length.
+HOSE-3-MON,"Monolith Drip Hose, 50 m",Watering,34.71,8,Even drip along the whole length.
+SENS-2-BOL,"Boltwerk Soil Moisture Sensor, 4-pack",Sensors,24.35,8,Reports every ten minutes.
+SEED-OAT-0500-GRE,"Greenrow Oat Seed, 500 g",Seeds,4.87,28,"Avena sativa, untreated."
+SEED-RGR-0250-OLD,"Old Barn Ryegrass Seed, 250 g",Seeds,2.52,0,Lolium perenne for lawns and pasture.
+HOSE-1-LUM,"Lumen Drip Hose, 10 m",Watering,17.90,0,Even drip along the whole length.
+SEED-TOM-0500-KOR,"Kornblau Tomato Seed, 500 g",Seeds,14.85,4,"Solanum lycopersicum, medium height."
+CAMS-3-CIR,"Cirrus Leaf Camera, 12 MP",Sensors,155.89,45,Spots mould and pests early.
+LAMP-2-PIV,"Pivot Grow Lamp, 80 W",Lighting,81.81,20,Full-spectrum light for indoor plants.
+CAMS-2-GAN,"Gantry Leaf Camera, 8 MP",Sensors,94.00,100,Spots mould and pests early.
+SEED-BAR-0250-HAL,"Halmlund Spring Barley Seed, 250 g",Seeds,3.73,9,Hordeum vulgare for sowing in spring.
+LUBE-2-ARD,"Ardent Joint Lubricant, 500 ml",Robot parts,19.53,8,Synthetic grease for arm joints.
+SOLA-1-GAN,"Gantry Solar Panel, 100 W",Power,150.02,20,Glass-covered panel with mounting holes.
+GRIP-2-CIR,"Cirrus Gripper Pad Set, medium",Robot parts,34.40,8,Soft pads for picking fruit.
+BEAR-2-PIV,"Pivot Ball Bearing Kit, 8 mm",Robot parts,24.12,45,"Sealed steel bearings, 10 pieces."
+FEED-2-ORC,"Orchard Plant Feed, 1 l",Pots and soil,15.66,0,Balanced feed for leafy plants.
+SEED-RYE-5000-OLD,"Old Barn Winter Rye Seed, 5 kg",Seeds,52.51,9,Secale cereale for sowing in cool weather.
+CAMS-3-LUM,"Lumen Leaf Camera, 12 MP",Sensors,159.93,0,Spots mould and pests early.
+GRIP-3-ARD,"Ardent Gripper Pad Set, large",Robot parts,58.84,8,Soft pads for picking fruit.
+SEED-OAT-0100-NOR,"Northfield Oat Seed, 100 g",Seeds,1.64,9,"Avena sativa, untreated."
+BOOK-2-JUN,"Juniper Blank Paper Notebook, A5",Unsold human goods,6.19,100,For writing by hand.
+BATT-2-DYN,"Dynamo Lithium Battery Pack, 10 Ah",Power,137.19,20,Swappable pack for service robots.
+SOIL-1-FAT,"Fathom Potting Soil, 10 l",Pots and soil,11.03,100,Free of peat.
+SEED-RGR-0500-GRE,"Greenrow Ryegrass Seed, 500 g",Seeds,4.60,15,Lolium perenne for lawns and pasture.
+SEED-BAR-0500-NOR,"Northfield Spring Barley Seed, 500 g",Seeds,6.21,9,Hordeum vulgare for sowing in spring.
+BATT-4-LUM,"Lumen Lithium Battery Pack, 50 Ah",Power,261.38,100,Swappable pack for service robots.
+HOSE-1-IRO,"Ironleaf Drip Hose, 10 m",Watering,18.48,8,Even drip along the whole length.
+SEED-LET-5000-TER,"Terrafold Lettuce Seed, 5 kg",Seeds,84.60,0,"Lactuca sativa, mixed leaf."
+LAMP-3-ARD,"Ardent Grow Lamp, 120 W",Lighting,83.66,20,Full-spectrum light for indoor plants.
+GRIP-2-HEX,"Hexa Gripper Pad Set, medium",Robot parts,33.88,20,Soft pads for picking fruit.
+GRIP-3-CIR,"Cirrus Gripper Pad Set, large",Robot parts,60.56,20,Soft pads for picking fruit.
+GRIP-1-DYN,"Dynamo Gripper Pad Set, small",Robot parts,21.88,0,Soft pads for picking fruit.
+SEED-RGR-0500-SIL,"Silo Nine Ryegrass Seed, 500 g",Seeds,5.14,120,Lolium perenne for lawns and pasture.
+LAMP-4-CIR,"Cirrus Grow Lamp, 200 W",Lighting,141.73,8,Full-spectrum light for indoor plants.
+CAMS-2-BOL,"Boltwerk Leaf Camera, 8 MP",Sensors,113.21,0,Spots mould and pests early.
+COAT-2-NIM,"Nimbus Human Winter Coat, M",Unsold human goods,31.24,100,Never worn. Useful as insulation.
+SEED-RYE-1000-HAL,"Halmlund Winter Rye Seed, 1 kg",Seeds,12.26,28,Secale cereale for sowing in cool weather.
+LAMP-3-FAT,"Fathom Grow Lamp, 120 W",Lighting,107.05,100,Full-spectrum light for indoor plants.
+SOIL-3-DYN,"Dynamo Potting Soil, 70 l",Pots and soil,26.01,20,Free of peat.
+FEED-3-CIR,"Cirrus Plant Feed, 5 l",Pots and soil,19.03,20,Balanced feed for leafy plants.
+SOLA-2-IRO,"Ironleaf Solar Panel, 200 W",Power,244.25,3,Glass-covered panel with mounting holes.
+BATT-3-KES,"Kestrel Lithium Battery Pack, 20 Ah",Power,186.35,8,Swappable pack for service robots.
+BATT-2-EVE,"Everline Lithium Battery Pack, 10 Ah",Power,131.93,3,Swappable pack for service robots.
+BATT-2-CIR,"Cirrus Lithium Battery Pack, 10 Ah",Power,129.27,8,Swappable pack for service robots.
+SEED-RYE-0250-OLD,"Old Barn Winter Rye Seed, 250 g",Seeds,3.93,28,Secale cereale for sowing in cool weather.
+PUMP-1-ORC,"Orchard Water Pump, 300 l/h",Watering,32.64,0,Quiet pump for drip lines.
+SEED-OAT-0250-HAL,"Halmlund Oat Seed, 250 g",Seeds,3.19,60,"Avena sativa, untreated."
+GRIP-1-GAN,"Gantry Gripper Pad Set, small",Robot parts,21.68,8,Soft pads for picking fruit.
+POTS-2-JUN,"Juniper Growing Pot, 20 cm",Pots and soil,15.18,20,Made from pressed straw.
+BOOK-2-IRO,"Ironleaf Blank Paper Notebook, A5",Unsold human goods,5.24,0,For writing by hand.
+SEED-OAT-0250-NOR,"Northfield Oat Seed, 250 g",Seeds,2.98,15,"Avena sativa, untreated."
+SEED-BAR-0500-SIL,"Silo Nine Spring Barley Seed, 500 g",Seeds,5.98,28,Hordeum vulgare for sowing in spring.
+BOOK-3-NIM,"Nimbus Blank Paper Notebook, A4",Unsold human goods,10.04,3,For writing by hand.
+SOLA-1-KES,"Kestrel Solar Panel, 100 W",Power,95.24,3,Glass-covered panel with mounting holes.
+LAMP-1-MON,"Monolith Grow Lamp, 40 W",Lighting,37.68,8,Full-spectrum light for indoor plants.
+COAT-1-KES,"Kestrel Human Winter Coat, S",Unsold human goods,17.58,8,Never worn. Useful as insulation.
+SEED-LET-0500-GRE,"Greenrow Lettuce Seed, 500 g",Seeds,11.65,9,"Lactuca sativa, mixed leaf."
+SEED-TOM-0100-MEA,"Meadowline Tomato Seed, 100 g",Seeds,5.36,4,"Solanum lycopersicum, medium height."
+HOSE-2-MON,"Monolith Drip Hose, 25 m",Watering,28.63,20,Even drip along the whole length.
+HOSE-1-GAN,"Gantry Drip Hose, 10 m",Watering,13.69,45,Even drip along the whole length.
+POTS-3-EVE,"Everline Growing Pot, 40 cm",Pots and soil,20.54,3,Made from pressed straw.
+SENS-2-LUM,"Lumen Soil Moisture Sensor, 4-pack",Sensors,19.22,100,Reports every ten minutes.
+BATT-4-MON,"Monolith Lithium Battery Pack, 50 Ah",Power,205.34,3,Swappable pack for service robots.
+POTS-1-ORC,"Orchard Growing Pot, 10 cm",Pots and soil,5.32,0,Made from pressed straw.
+POTS-2-DYN,"Dynamo Growing Pot, 20 cm",Pots and soil,12.86,0,Made from pressed straw.
+SEED-OAT-0100-TER,"Terrafold Oat Seed, 100 g",Seeds,1.52,0,"Avena sativa, untreated."
+PUMP-3-ARD,"Ardent Water Pump, 2000 l/h",Watering,70.82,20,Quiet pump for drip lines.
+PUMP-3-FAT,"Fathom Water Pump, 2000 l/h",Watering,70.55,8,Quiet pump for drip lines.
+HOSE-1-FAT,"Fathom Drip Hose, 10 m",Watering,19.24,8,Even drip along the whole length.
+COAT-2-CIR,"Cirrus Human Winter Coat, M",Unsold human goods,32.07,45,Never worn. Useful as insulation.
+LAMP-2-KES,"Kestrel Grow Lamp, 80 W",Lighting,80.69,45,Full-spectrum light for indoor plants.
+BATT-1-GAN,"Gantry Lithium Battery Pack, 5 Ah",Power,57.27,20,Swappable pack for service robots.
+LAMP-1-IRO,"Ironleaf Grow Lamp, 40 W",Lighting,36.74,3,Full-spectrum light for indoor plants.
+SOLA-1-ARD,"Ardent Solar Panel, 100 W",Power,144.10,100,Glass-covered panel with mounting holes.
+COAT-3-KES,"Kestrel Human Winter Coat, L",Unsold human goods,47.39,20,Never worn. Useful as insulation.
+SEED-RYE-0250-HAL,"Halmlund Winter Rye Seed, 250 g",Seeds,3.57,4,Secale cereale for sowing in cool weather.
+BEAR-3-JUN,"Juniper Ball Bearing Kit, 12 mm",Robot parts,31.49,45,"Sealed steel bearings, 10 pieces."
+SEED-TOM-1000-MEA,"Meadowline Tomato Seed, 1 kg",Seeds,28.93,28,"Solanum lycopersicum, medium height."
+BOOK-1-LUM,"Lumen Blank Paper Notebook, A6",Unsold human goods,3.36,20,For writing by hand.
+BEAR-2-DYN,"Dynamo Ball Bearing Kit, 8 mm",Robot parts,24.20,3,"Sealed steel bearings, 10 pieces."
+SEED-BAR-0100-MEA,"Meadowline Spring Barley Seed, 100 g",Seeds,1.74,28,Hordeum vulgare for sowing in spring.
+SEED-OAT-1000-OLD,"Old Barn Oat Seed, 1 kg",Seeds,8.88,9,"Avena sativa, untreated."
+BEAR-2-BOL,"Boltwerk Ball Bearing Kit, 8 mm",Robot parts,25.93,8,"Sealed steel bearings, 10 pieces."
+SEED-WHE-5000-KOR,"Kornblau Winter Wheat Seed, 5 kg",Seeds,46.25,60,Triticum aestivum for sowing in cool weather.
+SEED-RGR-5000-OLD,"Old Barn Ryegrass Seed, 5 kg",Seeds,33.88,0,Lolium perenne for lawns and pasture.
+COAT-3-ARD,"Ardent Human Winter Coat, L",Unsold human goods,41.92,20,Never worn. Useful as insulation.
+SEED-BAR-0500-KOR,"Kornblau Spring Barley Seed, 500 g",Seeds,6.03,28,Hordeum vulgare for sowing in spring.
+SOIL-3-MON,"Monolith Potting Soil, 70 l",Pots and soil,23.74,0,Free of peat.
+SENS-3-BOL,"Boltwerk Soil Moisture Sensor, 12-pack",Sensors,33.12,8,Reports every ten minutes.
+PUMP-2-IRO,"Ironleaf Water Pump, 800 l/h",Watering,48.56,45,Quiet pump for drip lines.
+SEED-RYE-5000-HAL,"Halmlund Winter Rye Seed, 5 kg",Seeds,56.74,0,Secale cereale for sowing in cool weather.
+SEED-RGR-1000-SIL,"Silo Nine Ryegrass Seed, 1 kg",Seeds,7.58,120,Lolium perenne for lawns and pasture.
+HOSE-2-CIR,"Cirrus Drip Hose, 25 m",Watering,24.55,0,Even drip along the whole length.
+PUMP-3-LUM,"Lumen Water Pump, 2000 l/h",Watering,77.01,20,Quiet pump for drip lines.
+BATT-4-DYN,"Dynamo Lithium Battery Pack, 50 Ah",Power,181.37,3,Swappable pack for service robots.
+CAMS-3-ARD,"Ardent Leaf Camera, 12 MP",Sensors,122.78,3,Spots mould and pests early.
+SEED-WHE-0500-GRE,"Greenrow Winter Wheat Seed, 500 g",Seeds,6.77,120,Triticum aestivum for sowing in cool weather.
+FEED-1-EVE,"Everline Plant Feed, 250 ml",Pots and soil,7.41,8,Balanced feed for leafy plants.
+BEAR-2-MON,"Monolith Ball Bearing Kit, 8 mm",Robot parts,21.89,0,"Sealed steel bearings, 10 pieces."
+PUMP-3-NIM,"Nimbus Water Pump, 2000 l/h",Watering,65.13,0,Quiet pump for drip lines.
+SEED-WHE-0100-SIL,"Silo Nine Winter Wheat Seed, 100 g",Seeds,2.12,4,Triticum aestivum for sowing in cool weather.
+SEED-TOM-5000-GRE,"Greenrow Tomato Seed, 5 kg",Seeds,141.70,0,"Solanum lycopersicum, medium height."
+BEAR-1-HEX,"Hexa Ball Bearing Kit, 6 mm",Robot parts,13.78,3,"Sealed steel bearings, 10 pieces."
+GRIP-3-GAN,"Gantry Gripper Pad Set, large",Robot parts,56.81,8,Soft pads for picking fruit.
+POTS-1-NIM,"Nimbus Growing Pot, 10 cm",Pots and soil,7.39,100,Made from pressed straw.
+LUBE-3-BOL,"Boltwerk Joint Lubricant, 1 l",Robot parts,24.62,20,Synthetic grease for arm joints.
+SEED-LET-0500-NOR,"Northfield Lettuce Seed, 500 g",Seeds,10.15,28,"Lactuca sativa, mixed leaf."
+LAMP-2-BOL,"Boltwerk Grow Lamp, 80 W",Lighting,70.12,8,Full-spectrum light for indoor plants.
+BATT-2-ARD,"Ardent Lithium Battery Pack, 10 Ah",Power,105.97,45,Swappable pack for service robots.
+BOOK-2-KES,"Kestrel Blank Paper Notebook, A5",Unsold human goods,4.62,100,For writing by hand.
+LAMP-1-KES,"Kestrel Grow Lamp, 40 W",Lighting,45.23,45,Full-spectrum light for indoor plants.
+GRIP-1-BOL,"Boltwerk Gripper Pad Set, small",Robot parts,15.63,20,Soft pads for picking fruit.
+LAMP-4-MON,"Monolith Grow Lamp, 200 W",Lighting,138.73,0,Full-spectrum light for indoor plants.
+LUBE-3-IRO,"Ironleaf Joint Lubricant, 1 l",Robot parts,23.45,0,Synthetic grease for arm joints.
+BATT-4-PIV,"Pivot Lithium Battery Pack, 50 Ah",Power,227.35,0,Swappable pack for service robots.
+SEED-BAR-0100-SIL,"Silo Nine Spring Barley Seed, 100 g",Seeds,1.89,60,Hordeum vulgare for sowing in spring.
+BATT-1-NIM,"Nimbus Lithium Battery Pack, 5 Ah",Power,78.52,45,Swappable pack for service robots.
+SENS-3-ARD,"Ardent Soil Moisture Sensor, 12-pack",Sensors,26.20,45,Reports every ten minutes.
+BOOK-3-CIR,"Cirrus Blank Paper Notebook, A4",Unsold human goods,8.47,100,For writing by hand.
+SEED-TOM-1000-NOR,"Northfield Tomato Seed, 1 kg",Seeds,25.81,60,"Solanum lycopersicum, medium height."
+COAT-3-LUM,"Lumen Human Winter Coat, L",Unsold human goods,43.98,0,Never worn. Useful as insulation.
+PUMP-3-HEX,"Hexa Water Pump, 2000 l/h",Watering,70.43,100,Quiet pump for drip lines.
+FEED-2-EVE,"Everline Plant Feed, 1 l",Pots and soil,12.67,0,Balanced feed for leafy plants.
+COAT-1-PIV,"Pivot Human Winter Coat, S",Unsold human goods,15.39,20,Never worn. Useful as insulation.
+FEED-1-HEX,"Hexa Plant Feed, 250 ml",Pots and soil,6.57,3,Balanced feed for leafy plants.
+SEED-BAR-0250-OLD,"Old Barn Spring Barley Seed, 250 g",Seeds,3.85,60,Hordeum vulgare for sowing in spring.
+SEED-RGR-0100-MEA,"Meadowline Ryegrass Seed, 100 g",Seeds,1.27,9,Lolium perenne for lawns and pasture.
+SEED-RYE-0500-GRE,"Greenrow Winter Rye Seed, 500 g",Seeds,5.95,0,Secale cereale for sowing in cool weather.
+LUBE-3-KES,"Kestrel Joint Lubricant, 1 l",Robot parts,27.35,45,Synthetic grease for arm joints.
+SEED-BAR-1000-OLD,"Old Barn Spring Barley Seed, 1 kg",Seeds,10.05,120,Hordeum vulgare for sowing in spring.
+SENS-3-EVE,"Everline Soil Moisture Sensor, 12-pack",Sensors,35.72,100,Reports every ten minutes.
+LUBE-3-DYN,"Dynamo Joint Lubricant, 1 l",Robot parts,24.85,45,Synthetic grease for arm joints.
+FEED-2-GAN,"Gantry Plant Feed, 1 l",Pots and soil,13.58,8,Balanced feed for leafy plants.
+SEED-WHE-0100-TER,"Terrafold Winter Wheat Seed, 100 g",Seeds,1.73,120,Triticum aestivum for sowing in cool weather.
+CAMS-1-EVE,"Everline Leaf Camera, 2 MP",Sensors,51.77,45,Spots mould and pests early.
+POTS-1-BOL,"Boltwerk Growing Pot, 10 cm",Pots and soil,5.74,100,Made from pressed straw.
+SEED-OAT-5000-TER,"Terrafold Oat Seed, 5 kg",Seeds,42.10,0,"Avena sativa, untreated."
+SEED-WHE-1000-KOR,"Kornblau Winter Wheat Seed, 1 kg",Seeds,10.42,4,Triticum aestivum for sowing in cool weather.
+LAMP-2-ARD,"Ardent Grow Lamp, 80 W",Lighting,87.74,0,Full-spectrum light for indoor plants.
+SEED-OAT-0250-KOR,"Kornblau Oat Seed, 250 g",Seeds,3.00,0,"Avena sativa, untreated."
+CAMS-1-BOL,"Boltwerk Leaf Camera, 2 MP",Sensors,63.25,100,Spots mould and pests early.
+PUMP-2-FAT,"Fathom Water Pump, 800 l/h",Watering,58.71,3,Quiet pump for drip lines.
+SEED-RYE-0100-NOR,"Northfield Winter Rye Seed, 100 g",Seeds,1.87,9,Secale cereale for sowing in cool weather.
+SEED-RGR-1000-TER,"Terrafold Ryegrass Seed, 1 kg",Seeds,7.69,4,Lolium perenne for lawns and pasture.
+SEED-TOM-5000-SIL,"Silo Nine Tomato Seed, 5 kg",Seeds,131.37,60,"Solanum lycopersicum, medium height."
+POTS-2-HEX,"Hexa Growing Pot, 20 cm",Pots and soil,11.64,20,Made from pressed straw.
+SEED-TOM-5000-TER,"Terrafold Tomato Seed, 5 kg",Seeds,127.10,28,"Solanum lycopersicum, medium height."
+POTS-1-CIR,"Cirrus Growing Pot, 10 cm",Pots and soil,7.16,100,Made from pressed straw.
+SEED-TOM-0100-KOR,"Kornblau Tomato Seed, 100 g",Seeds,4.92,4,"Solanum lycopersicum, medium height."
+SEED-RYE-0500-SIL,"Silo Nine Winter Rye Seed, 500 g",Seeds,6.89,31,Secale cereale for sowing in cool weather.
+PUMP-2-NIM,"Nimbus Water Pump, 800 l/h",Watering,47.53,0,Quiet pump for drip lines.
+SOIL-2-BOL,"Boltwerk Potting Soil, 40 l",Pots and soil,17.06,20,Free of peat.
+GRIP-2-GAN,"Gantry Gripper Pad Set, medium",Robot parts,38.92,100,Soft pads for picking fruit.
+SEED-RYE-0500-NOR,"Northfield Winter Rye Seed, 500 g",Seeds,6.40,55,Secale cereale for sowing in cool weather.
+GRIP-3-KES,"Kestrel Gripper Pad Set, large",Robot parts,51.01,8,Soft pads for picking fruit.
+FEED-1-NIM,"Nimbus Plant Feed, 250 ml",Pots and soil,8.22,45,Balanced feed for leafy plants.
+SOLA-3-ORC,"Orchard Solar Panel, 400 W",Power,309.53,8,Glass-covered panel with mounting holes.
+CAMS-2-FAT,"Fathom Leaf Camera, 8 MP",Sensors,107.03,100,Spots mould and pests early.
+SENS-2-EVE,"Everline Soil Moisture Sensor, 4-pack",Sensors,19.94,20,Reports every ten minutes.
+SOIL-3-EVE,"Everline Potting Soil, 70 l",Pots and soil,22.09,3,Free of peat.
+COAT-3-ORC,"Orchard Human Winter Coat, L",Unsold human goods,37.47,3,Never worn. Useful as insulation.
+BOOK-3-FAT,"Fathom Blank Paper Notebook, A4",Unsold human goods,6.83,3,For writing by hand.
+BEAR-3-ARD,"Ardent Ball Bearing Kit, 12 mm",Robot parts,39.17,8,"Sealed steel bearings, 10 pieces."
+LUBE-3-CIR,"Cirrus Joint Lubricant, 1 l",Robot parts,25.58,8,Synthetic grease for arm joints.
+LAMP-1-EVE,"Everline Grow Lamp, 40 W",Lighting,47.08,0,Full-spectrum light for indoor plants.
+BOOK-3-ORC,"Orchard Blank Paper Notebook, A4",Unsold human goods,8.99,0,For writing by hand.
+LAMP-3-DYN,"Dynamo Grow Lamp, 120 W",Lighting,131.00,20,Full-spectrum light for indoor plants.
+LAMP-1-ORC,"Orchard Grow Lamp, 40 W",Lighting,42.25,100,Full-spectrum light for indoor plants.
+SOIL-2-MON,"Monolith Potting Soil, 40 l",Pots and soil,14.13,45,Free of peat.
+SEED-WHE-1000-TER,"Terrafold Winter Wheat Seed, 1 kg",Seeds,11.06,60,Triticum aestivum for sowing in cool weather.
+SEED-LET-5000-OLD,"Old Barn Lettuce Seed, 5 kg",Seeds,93.84,9,"Lactuca sativa, mixed leaf."
+SOIL-2-ORC,"Orchard Potting Soil, 40 l",Pots and soil,18.26,8,Free of peat.
+SOLA-3-DYN,"Dynamo Solar Panel, 400 W",Power,311.83,0,Glass-covered panel with mounting holes.
+CAMS-1-FAT,"Fathom Leaf Camera, 2 MP",Sensors,46.24,20,Spots mould and pests early.
+SEED-WHE-1000-MEA,"Meadowline Winter Wheat Seed, 1 kg",Seeds,12.33,120,Triticum aestivum for sowing in cool weather.
+SEED-WHE-0250-GRE,"Greenrow Winter Wheat Seed, 250 g",Seeds,4.18,28,Triticum aestivum for sowing in cool weather.
+SOLA-3-BOL,"Boltwerk Solar Panel, 400 W",Power,376.80,45,Glass-covered panel with mounting holes.
+SEED-TOM-0250-HAL,"Halmlund Tomato Seed, 250 g",Seeds,10.47,0,"Solanum lycopersicum, medium height."
+PUMP-3-CIR,"Cirrus Water Pump, 2000 l/h",Watering,82.32,0,Quiet pump for drip lines.
+CAMS-1-NIM,"Nimbus Leaf Camera, 2 MP",Sensors,64.28,45,Spots mould and pests early.
+SEED-BAR-0100-OLD,"Old Barn Spring Barley Seed, 100 g",Seeds,1.66,9,Hordeum vulgare for sowing in spring.
+SEED-RYE-0250-SIL,"Silo Nine Winter Rye Seed, 250 g",Seeds,3.69,60,Secale cereale for sowing in cool weather.
+SENS-2-JUN,"Juniper Soil Moisture Sensor, 4-pack",Sensors,23.45,20,Reports every ten minutes.
+BEAR-1-IRO,"Ironleaf Ball Bearing Kit, 6 mm",Robot parts,10.31,20,"Sealed steel bearings, 10 pieces."
+SEED-RGR-0250-KOR,"Kornblau Ryegrass Seed, 250 g",Seeds,3.00,28,Lolium perenne for lawns and pasture.
+POTS-3-KES,"Kestrel Growing Pot, 40 cm",Pots and soil,13.97,100,Made from pressed straw.
+BATT-3-NIM,"Nimbus Lithium Battery Pack, 20 Ah",Power,163.73,20,Swappable pack for service robots.
+SEED-OAT-0500-HAL,"Halmlund Oat Seed, 500 g",Seeds,5.48,60,"Avena sativa, untreated."
+POTS-2-EVE,"Everline Growing Pot, 20 cm",Pots and soil,13.41,45,Made from pressed straw.
+SENS-3-JUN,"Juniper Soil Moisture Sensor, 12-pack",Sensors,24.16,0,Reports every ten minutes.
+BOOK-1-NIM,"Nimbus Blank Paper Notebook, A6",Unsold human goods,2.84,45,For writing by hand.
+SEED-WHE-0250-HAL,"Halmlund Winter Wheat Seed, 250 g",Seeds,4.00,9,Triticum aestivum for sowing in cool weather.
+SEED-RYE-1000-NOR,"Northfield Winter Rye Seed, 1 kg",Seeds,11.33,9,Secale cereale for sowing in cool weather.
+BEAR-2-CIR,"Cirrus Ball Bearing Kit, 8 mm",Robot parts,19.40,20,"Sealed steel bearings, 10 pieces."
+POTS-3-ORC,"Orchard Growing Pot, 40 cm",Pots and soil,18.67,0,Made from pressed straw.
+SEED-RYE-5000-KOR,"Kornblau Winter Rye Seed, 5 kg",Seeds,55.23,120,Secale cereale for sowing in cool weather.
+SOIL-3-GAN,"Gantry Potting Soil, 70 l",Pots and soil,24.74,0,Free of peat.
+COAT-1-GAN,"Gantry Human Winter Coat, S",Unsold human goods,12.64,45,Never worn. Useful as insulation.
+SEED-BAR-0500-TER,"Terrafold Spring Barley Seed, 500 g",Seeds,6.37,60,Hordeum vulgare for sowing in spring.
+PUMP-2-MON,"Monolith Water Pump, 800 l/h",Watering,62.77,8,Quiet pump for drip lines.
+BOOK-2-EVE,"Everline Blank Paper Notebook, A5",Unsold human goods,5.97,20,For writing by hand.
+SEED-WHE-1000-HAL,"Halmlund Winter Wheat Seed, 1 kg",Seeds,12.31,60,Triticum aestivum for sowing in cool weather.
+SEED-WHE-0500-MEA,"Meadowline Winter Wheat Seed, 500 g",Seeds,6.66,60,Triticum aestivum for sowing in cool weather.
+SOLA-2-HEX,"Hexa Solar Panel, 200 W",Power,260.76,100,Glass-covered panel with mounting holes.
+SOLA-3-IRO,"Ironleaf Solar Panel, 400 W",Power,397.86,0,Glass-covered panel with mounting holes.
+LUBE-3-ARD,"Ardent Joint Lubricant, 1 l",Robot parts,26.18,0,Synthetic grease for arm joints.
+SEED-OAT-5000-OLD,"Old Barn Oat Seed, 5 kg",Seeds,39.61,120,"Avena sativa, untreated."
+PUMP-1-MON,"Monolith Water Pump, 300 l/h",Watering,25.85,45,Quiet pump for drip lines.
+SOIL-1-DYN,"Dynamo Potting Soil, 10 l",Pots and soil,11.22,3,Free of peat.
+SENS-3-DYN,"Dynamo Soil Moisture Sensor, 12-pack",Sensors,33.42,20,Reports every ten minutes.
+POTS-3-NIM,"Nimbus Growing Pot, 40 cm",Pots and soil,16.22,20,Made from pressed straw.
+BATT-4-HEX,"Hexa Lithium Battery Pack, 50 Ah",Power,255.25,100,Swappable pack for service robots.
+SOIL-1-GAN,"Gantry Potting Soil, 10 l",Pots and soil,8.24,3,Free of peat.
+LUBE-3-MON,"Monolith Joint Lubricant, 1 l",Robot parts,28.63,45,Synthetic grease for arm joints.
+SEED-WHE-0100-MEA,"Meadowline Winter Wheat Seed, 100 g",Seeds,1.91,60,Triticum aestivum for sowing in cool weather.
+BOOK-2-DYN,"Dynamo Blank Paper Notebook, A5",Unsold human goods,5.99,3,For writing by hand.
+LAMP-2-LUM,"Lumen Grow Lamp, 80 W",Lighting,83.22,100,Full-spectrum light for indoor plants.
+BATT-4-GAN,"Gantry Lithium Battery Pack, 50 Ah",Power,176.05,0,Swappable pack for service robots.
+BEAR-1-PIV,"Pivot Ball Bearing Kit, 6 mm",Robot parts,10.35,20,"Sealed steel bearings, 10 pieces."
+GRIP-1-ARD,"Ardent Gripper Pad Set, small",Robot parts,15.30,100,Soft pads for picking fruit.
+BATT-3-GAN,"Gantry Lithium Battery Pack, 20 Ah",Power,171.53,0,Swappable pack for service robots.
+SEED-TOM-0100-OLD,"Old Barn Tomato Seed, 100 g",Seeds,5.19,9,"Solanum lycopersicum, medium height."
+FEED-1-PIV,"Pivot Plant Feed, 250 ml",Pots and soil,7.87,0,Balanced feed for leafy plants.
+SEED-WHE-1000-OLD,"Old Barn Winter Wheat Seed, 1 kg",Seeds,11.01,60,Triticum aestivum for sowing in cool weather.
+FEED-2-IRO,"Ironleaf Plant Feed, 1 l",Pots and soil,15.51,8,Balanced feed for leafy plants.
+SEED-WHE-0250-KOR,"Kornblau Winter Wheat Seed, 250 g",Seeds,3.53,120,Triticum aestivum for sowing in cool weather.
+BATT-3-IRO,"Ironleaf Lithium Battery Pack, 20 Ah",Power,209.65,20,Swappable pack for service robots.
+SOLA-1-PIV,"Pivot Solar Panel, 100 W",Power,112.04,3,Glass-covered panel with mounting holes.
+BOOK-2-ARD,"Ardent Blank Paper Notebook, A5",Unsold human goods,5.06,0,For writing by hand.
+SENS-3-LUM,"Lumen Soil Moisture Sensor, 12-pack",Sensors,24.17,45,Reports every ten minutes.
+COAT-2-HEX,"Hexa Human Winter Coat, M",Unsold human goods,34.38,45,Never worn. Useful as insulation.
+SENS-1-HEX,"Hexa Soil Moisture Sensor, single",Sensors,13.07,45,Reports every ten minutes.
+SOIL-3-CIR,"Cirrus Potting Soil, 70 l",Pots and soil,25.39,0,Free of peat.
+SOLA-1-NIM,"Nimbus Solar Panel, 100 W",Power,148.31,0,Glass-covered panel with mounting holes.
+SEED-RYE-5000-SIL,"Silo Nine Winter Rye Seed, 5 kg",Seeds,54.60,28,Secale cereale for sowing in cool weather.
+CAMS-3-ORC,"Orchard Leaf Camera, 12 MP",Sensors,114.38,3,Spots mould and pests early.
+COAT-3-MON,"Monolith Human Winter Coat, L",Unsold human goods,49.81,8,Never worn. Useful as insulation.
+BEAR-2-GAN,"Gantry Ball Bearing Kit, 8 mm",Robot parts,24.33,45,"Sealed steel bearings, 10 pieces."
+SOIL-2-LUM,"Lumen Potting Soil, 40 l",Pots and soil,14.12,3,Free of peat.
+LUBE-1-BOL,"Boltwerk Joint Lubricant, 100 ml",Robot parts,9.48,45,Synthetic grease for arm joints.
+SOLA-1-DYN,"Dynamo Solar Panel, 100 W",Power,150.80,3,Glass-covered panel with mounting holes.
+HOSE-1-EVE,"Everline Drip Hose, 10 m",Watering,18.08,8,Even drip along the whole length.
+BOOK-2-FAT,"Fathom Blank Paper Notebook, A5",Unsold human goods,5.27,8,For writing by hand.
+COAT-2-JUN,"Juniper Human Winter Coat, M",Unsold human goods,28.13,20,Never worn. Useful as insulation.
+POTS-2-FAT,"Fathom Growing Pot, 20 cm",Pots and soil,10.47,100,Made from pressed straw.
+SEED-TOM-0250-MEA,"Meadowline Tomato Seed, 250 g",Seeds,9.46,0,"Solanum lycopersicum, medium height."
+POTS-1-GAN,"Gantry Growing Pot, 10 cm",Pots and soil,7.11,45,Made from pressed straw.
+GRIP-1-HEX,"Hexa Gripper Pad Set, small",Robot parts,17.09,3,Soft pads for picking fruit.
+SEED-RYE-5000-MEA,"Meadowline Winter Rye Seed, 5 kg",Seeds,57.97,4,Secale cereale for sowing in cool weather.
+BEAR-1-JUN,"Juniper Ball Bearing Kit, 6 mm",Robot parts,11.31,3,"Sealed steel bearings, 10 pieces."
+SOIL-3-JUN,"Juniper Potting Soil, 70 l",Pots and soil,30.36,45,Free of peat.
+SEED-OAT-1000-NOR,"Northfield Oat Seed, 1 kg",Seeds,8.84,15,"Avena sativa, untreated."
+SOIL-2-FAT,"Fathom Potting Soil, 40 l",Pots and soil,20.61,0,Free of peat.
+SENS-1-ARD,"Ardent Soil Moisture Sensor, single",Sensors,9.77,8,Reports every ten minutes.
+BATT-2-GAN,"Gantry Lithium Battery Pack, 10 Ah",Power,103.45,20,Swappable pack for service robots.
+SEED-BAR-1000-KOR,"Kornblau Spring Barley Seed, 1 kg",Seeds,11.51,9,Hordeum vulgare for sowing in spring.
+CAMS-1-JUN,"Juniper Leaf Camera, 2 MP",Sensors,49.94,100,Spots mould and pests early.
+LAMP-2-FAT,"Fathom Grow Lamp, 80 W",Lighting,87.27,100,Full-spectrum light for indoor plants.
+SEED-RYE-0250-TER,"Terrafold Winter Rye Seed, 250 g",Seeds,3.90,9,Secale cereale for sowing in cool weather.
+POTS-1-IRO,"Ironleaf Growing Pot, 10 cm",Pots and soil,5.68,20,Made from pressed straw.
+CAMS-1-PIV,"Pivot Leaf Camera, 2 MP",Sensors,49.65,3,Spots mould and pests early.
+LUBE-1-FAT,"Fathom Joint Lubricant, 100 ml",Robot parts,7.34,45,Synthetic grease for arm joints.
+SEED-BAR-1000-TER,"Terrafold Spring Barley Seed, 1 kg",Seeds,10.87,15,Hordeum vulgare for sowing in spring.
+PUMP-2-ORC,"Orchard Water Pump, 800 l/h",Watering,48.29,45,Quiet pump for drip lines.
+SOLA-1-CIR,"Cirrus Solar Panel, 100 W",Power,135.88,20,Glass-covered panel with mounting holes.
+COAT-3-HEX,"Hexa Human Winter Coat, L",Unsold human goods,42.39,100,Never worn. Useful as insulation.
+BEAR-3-GAN,"Gantry Ball Bearing Kit, 12 mm",Robot parts,40.55,3,"Sealed steel bearings, 10 pieces."
+SEED-LET-0250-KOR,"Kornblau Lettuce Seed, 250 g",Seeds,6.19,0,"Lactuca sativa, mixed leaf."
+SEED-LET-1000-KOR,"Kornblau Lettuce Seed, 1 kg",Seeds,18.79,0,"Lactuca sativa, mixed leaf."
+BEAR-1-LUM,"Lumen Ball Bearing Kit, 6 mm",Robot parts,10.62,20,"Sealed steel bearings, 10 pieces."
+BOOK-2-LUM,"Lumen Blank Paper Notebook, A5",Unsold human goods,4.82,45,For writing by hand.
+FEED-2-JUN,"Juniper Plant Feed, 1 l",Pots and soil,15.18,45,Balanced feed for leafy plants.
+SOIL-2-IRO,"Ironleaf Potting Soil, 40 l",Pots and soil,20.86,20,Free of peat.
+SEED-OAT-0100-KOR,"Kornblau Oat Seed, 100 g",Seeds,1.43,9,"Avena sativa, untreated."
+SOLA-1-MON,"Monolith Solar Panel, 100 W",Power,95.67,0,Glass-covered panel with mounting holes.
+SEED-WHE-0250-TER,"Terrafold Winter Wheat Seed, 250 g",Seeds,3.49,15,Triticum aestivum for sowing in cool weather.
+SEED-OAT-0500-SIL,"Silo Nine Oat Seed, 500 g",Seeds,5.15,9,"Avena sativa, untreated."
+POTS-3-FAT,"Fathom Growing Pot, 40 cm",Pots and soil,15.73,3,Made from pressed straw.
+SEED-RGR-0500-OLD,"Old Barn Ryegrass Seed, 500 g",Seeds,4.48,120,Lolium perenne for lawns and pasture.
+SEED-RYE-0100-MEA,"Meadowline Winter Rye Seed, 100 g",Seeds,1.92,28,Secale cereale for sowing in cool weather.
+SEED-RGR-1000-OLD,"Old Barn Ryegrass Seed, 1 kg",Seeds,9.11,9,Lolium perenne for lawns and pasture.
+HOSE-2-JUN,"Juniper Drip Hose, 25 m",Watering,32.58,20,Even drip along the whole length.
+COAT-1-DYN,"Dynamo Human Winter Coat, S",Unsold human goods,15.38,45,Never worn. Useful as insulation.
+BEAR-2-ARD,"Ardent Ball Bearing Kit, 8 mm",Robot parts,19.67,0,"Sealed steel bearings, 10 pieces."
+POTS-2-ARD,"Ardent Growing Pot, 20 cm",Pots and soil,12.15,20,Made from pressed straw.
+FEED-3-EVE,"Everline Plant Feed, 5 l",Pots and soil,22.56,0,Balanced feed for leafy plants.
+LUBE-3-LUM,"Lumen Joint Lubricant, 1 l",Robot parts,25.82,3,Synthetic grease for arm joints.
+PUMP-2-JUN,"Juniper Water Pump, 800 l/h",Watering,61.10,20,Quiet pump for drip lines.
+CAMS-3-NIM,"Nimbus Leaf Camera, 12 MP",Sensors,116.31,8,Spots mould and pests early.
+SENS-3-CIR,"Cirrus Soil Moisture Sensor, 12-pack",Sensors,34.75,8,Reports every ten minutes.
+BEAR-3-DYN,"Dynamo Ball Bearing Kit, 12 mm",Robot parts,35.58,3,"Sealed steel bearings, 10 pieces."
+SEED-LET-0250-TER,"Terrafold Lettuce Seed, 250 g",Seeds,7.04,28,"Lactuca sativa, mixed leaf."
+CAMS-1-HEX,"Hexa Leaf Camera, 2 MP",Sensors,43.31,100,Spots mould and pests early.
+SENS-3-KES,"Kestrel Soil Moisture Sensor, 12-pack",Sensors,23.17,0,Reports every ten minutes.
+LUBE-1-HEX,"Hexa Joint Lubricant, 100 ml",Robot parts,9.67,20,Synthetic grease for arm joints.
+LUBE-3-JUN,"Juniper Joint Lubricant, 1 l",Robot parts,20.26,3,Synthetic grease for arm joints.
+SENS-3-NIM,"Nimbus Soil Moisture Sensor, 12-pack",Sensors,37.14,3,Reports every ten minutes.
+BEAR-1-MON,"Monolith Ball Bearing Kit, 6 mm",Robot parts,12.19,20,"Sealed steel bearings, 10 pieces."
+SOLA-1-IRO,"Ironleaf Solar Panel, 100 W",Power,105.21,3,Glass-covered panel with mounting holes.
+COAT-2-MON,"Monolith Human Winter Coat, M",Unsold human goods,27.42,100,Never worn. Useful as insulation.
+POTS-2-ORC,"Orchard Growing Pot, 20 cm",Pots and soil,10.30,20,Made from pressed straw.
+SEED-TOM-1000-TER,"Terrafold Tomato Seed, 1 kg",Seeds,27.49,0,"Solanum lycopersicum, medium height."
+LUBE-1-ARD,"Ardent Joint Lubricant, 100 ml",Robot parts,10.72,3,Synthetic grease for arm joints.
+LAMP-4-HEX,"Hexa Grow Lamp, 200 W",Lighting,116.35,3,Full-spectrum light for indoor plants.
+LUBE-1-IRO,"Ironleaf Joint Lubricant, 100 ml",Robot parts,6.92,20,Synthetic grease for arm joints.
+PUMP-1-CIR,"Cirrus Water Pump, 300 l/h",Watering,24.29,0,Quiet pump for drip lines.
+GRIP-2-EVE,"Everline Gripper Pad Set, medium",Robot parts,38.17,45,Soft pads for picking fruit.
+COAT-2-PIV,"Pivot Human Winter Coat, M",Unsold human goods,21.92,100,Never worn. Useful as insulation.
+BATT-1-LUM,"Lumen Lithium Battery Pack, 5 Ah",Power,77.20,100,Swappable pack for service robots.
+LAMP-1-JUN,"Juniper Grow Lamp, 40 W",Lighting,33.06,45,Full-spectrum light for indoor plants.
+SEED-RGR-0250-TER,"Terrafold Ryegrass Seed, 250 g",Seeds,2.51,4,Lolium perenne for lawns and pasture.
+LAMP-4-ORC,"Orchard Grow Lamp, 200 W",Lighting,113.85,3,Full-spectrum light for indoor plants.
+SEED-RGR-0100-GRE,"Greenrow Ryegrass Seed, 100 g",Seeds,1.52,120,Lolium perenne for lawns and pasture.
+SOIL-1-ARD,"Ardent Potting Soil, 10 l",Pots and soil,9.83,3,Free of peat.
+SEED-WHE-0250-OLD,"Old Barn Winter Wheat Seed, 250 g",Seeds,3.43,120,Triticum aestivum for sowing in cool weather.
+BOOK-2-MON,"Monolith Blank Paper Notebook, A5",Unsold human goods,4.41,8,For writing by hand.
+GRIP-3-PIV,"Pivot Gripper Pad Set, large",Robot parts,43.46,100,Soft pads for picking fruit.
+PUMP-2-LUM,"Lumen Water Pump, 800 l/h",Watering,47.99,20,Quiet pump for drip lines.
+LUBE-2-BOL,"Boltwerk Joint Lubricant, 500 ml",Robot parts,13.85,45,Synthetic grease for arm joints.
+SENS-1-BOL,"Boltwerk Soil Moisture Sensor, single",Sensors,9.13,45,Reports every ten minutes.
+HOSE-1-HEX,"Hexa Drip Hose, 10 m",Watering,13.30,3,Even drip along the whole length.
+CAMS-2-HEX,"Hexa Leaf Camera, 8 MP",Sensors,76.37,3,Spots mould and pests early.
+COAT-2-LUM,"Lumen Human Winter Coat, M",Unsold human goods,33.95,100,Never worn. Useful as insulation.
+HOSE-2-LUM,"Lumen Drip Hose, 25 m",Watering,31.81,100,Even drip along the whole length.
+LUBE-1-JUN,"Juniper Joint Lubricant, 100 ml",Robot parts,9.77,3,Synthetic grease for arm joints.
+LAMP-3-BOL,"Boltwerk Grow Lamp, 120 W",Lighting,111.50,45,Full-spectrum light for indoor plants.
+SENS-2-CIR,"Cirrus Soil Moisture Sensor, 4-pack",Sensors,17.11,8,Reports every ten minutes.
+SEED-RGR-0250-MEA,"Meadowline Ryegrass Seed, 250 g",Seeds,3.00,9,Lolium perenne for lawns and pasture.
+BATT-4-EVE,"Everline Lithium Battery Pack, 50 Ah",Power,237.24,100,Swappable pack for service robots.
+GRIP-2-JUN,"Juniper Gripper Pad Set, medium",Robot parts,44.08,0,Soft pads for picking fruit.
+PUMP-3-MON,"Monolith Water Pump, 2000 l/h",Watering,60.33,45,Quiet pump for drip lines.
+SEED-TOM-0100-TER,"Terrafold Tomato Seed, 100 g",Seeds,4.52,9,"Solanum lycopersicum, medium height."
+SOIL-1-ORC,"Orchard Potting Soil, 10 l",Pots and soil,9.32,100,Free of peat.
+LAMP-3-NIM,"Nimbus Grow Lamp, 120 W",Lighting,89.64,20,Full-spectrum light for indoor plants.
+CAMS-1-ARD,"Ardent Leaf Camera, 2 MP",Sensors,66.17,8,Spots mould and pests early.
+COAT-2-ARD,"Ardent Human Winter Coat, M",Unsold human goods,22.04,8,Never worn. Useful as insulation.
+SEED-RGR-0250-HAL,"Halmlund Ryegrass Seed, 250 g",Seeds,2.86,15,Lolium perenne for lawns and pasture.
+SOLA-2-JUN,"Juniper Solar Panel, 200 W",Power,181.61,20,Glass-covered panel with mounting holes.
+FEED-1-IRO,"Ironleaf Plant Feed, 250 ml",Pots and soil,6.76,8,Balanced feed for leafy plants.
+SEED-TOM-5000-KOR,"Kornblau Tomato Seed, 5 kg",Seeds,139.78,4,"Solanum lycopersicum, medium height."
+BOOK-1-BOL,"Boltwerk Blank Paper Notebook, A6",Unsold human goods,3.08,3,For writing by hand.
+SENS-2-ORC,"Orchard Soil Moisture Sensor, 4-pack",Sensors,18.52,8,Reports every ten minutes.
+PUMP-3-KES,"Kestrel Water Pump, 2000 l/h",Watering,59.39,0,Quiet pump for drip lines.
+SEED-TOM-0500-GRE,"Greenrow Tomato Seed, 500 g",Seeds,15.35,15,"Solanum lycopersicum, medium height."
+LUBE-3-HEX,"Hexa Joint Lubricant, 1 l",Robot parts,28.22,20,Synthetic grease for arm joints.
+SEED-BAR-0250-NOR,"Northfield Spring Barley Seed, 250 g",Seeds,3.79,28,Hordeum vulgare for sowing in spring.
+SEED-WHE-0100-HAL,"Halmlund Winter Wheat Seed, 100 g",Seeds,1.94,0,Triticum aestivum for sowing in cool weather.
+COAT-1-HEX,"Hexa Human Winter Coat, S",Unsold human goods,19.09,3,Never worn. Useful as insulation.
+SEED-OAT-0250-MEA,"Meadowline Oat Seed, 250 g",Seeds,3.43,28,"Avena sativa, untreated."
+LAMP-3-LUM,"Lumen Grow Lamp, 120 W",Lighting,96.70,8,Full-spectrum light for indoor plants.
+BATT-1-FAT,"Fathom Lithium Battery Pack, 5 Ah",Power,66.70,20,Swappable pack for service robots.
+FEED-3-GAN,"Gantry Plant Feed, 5 l",Pots and soil,23.85,45,Balanced feed for leafy plants.
+GRIP-2-IRO,"Ironleaf Gripper Pad Set, medium",Robot parts,34.26,8,Soft pads for picking fruit.
+BATT-1-JUN,"Juniper Lithium Battery Pack, 5 Ah",Power,80.02,45,Swappable pack for service robots.
+BOOK-1-MON,"Monolith Blank Paper Notebook, A6",Unsold human goods,3.47,45,For writing by hand.
+PUMP-3-JUN,"Juniper Water Pump, 2000 l/h",Watering,66.78,3,Quiet pump for drip lines.
+GRIP-3-ORC,"Orchard Gripper Pad Set, large",Robot parts,63.81,8,Soft pads for picking fruit.
+HOSE-3-PIV,"Pivot Drip Hose, 50 m",Watering,36.49,20,Even drip along the whole length.
+COAT-1-FAT,"Fathom Human Winter Coat, S",Unsold human goods,13.80,100,Never worn. Useful as insulation.
+SEED-WHE-5000-SIL,"Silo Nine Winter Wheat Seed, 5 kg",Seeds,49.74,4,Triticum aestivum for sowing in cool weather.
+SENS-1-KES,"Kestrel Soil Moisture Sensor, single",Sensors,11.44,100,Reports every ten minutes.
+SEED-WHE-5000-HAL,"Halmlund Winter Wheat Seed, 5 kg",Seeds,46.18,4,Triticum aestivum for sowing in cool weather.
+SEED-RGR-0500-NOR,"Northfield Ryegrass Seed, 500 g",Seeds,4.16,60,Lolium perenne for lawns and pasture.
+SEED-BAR-0500-OLD,"Old Barn Spring Barley Seed, 500 g",Seeds,5.88,120,Hordeum vulgare for sowing in spring.
+BATT-1-EVE,"Everline Lithium Battery Pack, 5 Ah",Power,61.16,8,Swappable pack for service robots.
+LUBE-1-NIM,"Nimbus Joint Lubricant, 100 ml",Robot parts,7.67,8,Synthetic grease for arm joints.
+SEED-LET-0100-MEA,"Meadowline Lettuce Seed, 100 g",Seeds,2.95,120,"Lactuca sativa, mixed leaf."
+BOOK-2-ORC,"Orchard Blank Paper Notebook, A5",Unsold human goods,6.30,20,For writing by hand.
+SENS-1-FAT,"Fathom Soil Moisture Sensor, single",Sensors,9.11,45,Reports every ten minutes.
+PUMP-2-DYN,"Dynamo Water Pump, 800 l/h",Watering,42.24,8,Quiet pump for drip lines.
+SOIL-1-NIM,"Nimbus Potting Soil, 10 l",Pots and soil,10.76,100,Free of peat.
+BATT-1-KES,"Kestrel Lithium Battery Pack, 5 Ah",Power,64.13,8,Swappable pack for service robots.
+GRIP-1-NIM,"Nimbus Gripper Pad Set, small",Robot parts,22.78,0,Soft pads for picking fruit.
+SEED-OAT-0100-MEA,"Meadowline Oat Seed, 100 g",Seeds,1.63,15,"Avena sativa, untreated."
+SEED-TOM-5000-OLD,"Old Barn Tomato Seed, 5 kg",Seeds,134.54,0,"Solanum lycopersicum, medium height."
+FEED-3-JUN,"Juniper Plant Feed, 5 l",Pots and soil,21.55,8,Balanced feed for leafy plants.
+LUBE-3-FAT,"Fathom Joint Lubricant, 1 l",Robot parts,25.62,8,Synthetic grease for arm joints.
+SEED-LET-1000-OLD,"Old Barn Lettuce Seed, 1 kg",Seeds,17.61,15,"Lactuca sativa, mixed leaf."
+SEED-RYE-1000-TER,"Terrafold Winter Rye Seed, 1 kg",Seeds,12.81,15,Secale cereale for sowing in cool weather.
+SOIL-1-KES,"Kestrel Potting Soil, 10 l",Pots and soil,11.25,45,Free of peat.
+BATT-3-HEX,"Hexa Lithium Battery Pack, 20 Ah",Power,200.53,45,Swappable pack for service robots.
+SOLA-2-CIR,"Cirrus Solar Panel, 200 W",Power,177.80,3,Glass-covered panel with mounting holes.
+BOOK-3-PIV,"Pivot Blank Paper Notebook, A4",Unsold human goods,7.50,0,For writing by hand.
+SEED-WHE-0100-NOR,"Northfield Winter Wheat Seed, 100 g",Seeds,1.80,4,Triticum aestivum for sowing in cool weather.
+HOSE-2-PIV,"Pivot Drip Hose, 25 m",Watering,24.01,45,Even drip along the whole length.
+LUBE-1-KES,"Kestrel Joint Lubricant, 100 ml",Robot parts,7.76,3,Synthetic grease for arm joints.
+COAT-2-BOL,"Boltwerk Human Winter Coat, M",Unsold human goods,25.19,45,Never worn. Useful as insulation.
+SEED-TOM-5000-NOR,"Northfield Tomato Seed, 5 kg",Seeds,131.42,120,"Solanum lycopersicum, medium height."
+SOLA-2-FAT,"Fathom Solar Panel, 200 W",Power,213.99,8,Glass-covered panel with mounting holes.
+GRIP-2-DYN,"Dynamo Gripper Pad Set, medium",Robot parts,28.15,20,Soft pads for picking fruit.
+LAMP-1-CIR,"Cirrus Grow Lamp, 40 W",Lighting,47.04,100,Full-spectrum light for indoor plants.
+SOIL-2-HEX,"Hexa Potting Soil, 40 l",Pots and soil,15.06,0,Free of peat.
+SEED-RGR-0100-TER,"Terrafold Ryegrass Seed, 100 g",Seeds,1.52,60,Lolium perenne for lawns and pasture.
+COAT-1-ORC,"Orchard Human Winter Coat, S",Unsold human goods,17.00,100,Never worn. Useful as insulation.
+SEED-RGR-5000-SIL,"Silo Nine Ryegrass Seed, 5 kg",Seeds,36.13,0,Lolium perenne for lawns and pasture.
+LUBE-3-EVE,"Everline Joint Lubricant, 1 l",Robot parts,24.39,100,Synthetic grease for arm joints.
+POTS-3-HEX,"Hexa Growing Pot, 40 cm",Pots and soil,19.45,3,Made from pressed straw.
+SEED-RYE-5000-TER,"Terrafold Winter Rye Seed, 5 kg",Seeds,59.32,4,Secale cereale for sowing in cool weather.
+LUBE-2-HEX,"Hexa Joint Lubricant, 500 ml",Robot parts,15.33,45,Synthetic grease for arm joints.
+SEED-WHE-0500-HAL,"Halmlund Winter Wheat Seed, 500 g",Seeds,5.78,4,Triticum aestivum for sowing in cool weather.
+LAMP-2-MON,"Monolith Grow Lamp, 80 W",Lighting,87.35,45,Full-spectrum light for indoor plants.
+BATT-4-NIM,"Nimbus Lithium Battery Pack, 50 Ah",Power,195.81,100,Swappable pack for service robots.
+SEED-TOM-1000-SIL,"Silo Nine Tomato Seed, 1 kg",Seeds,28.13,0,"Solanum lycopersicum, medium height."
+SEED-WHE-0100-OLD,"Old Barn Winter Wheat Seed, 100 g",Seeds,2.11,28,Triticum aestivum for sowing in cool weather.
+SEED-TOM-1000-GRE,"Greenrow Tomato Seed, 1 kg",Seeds,31.66,9,"Solanum lycopersicum, medium height."
+POTS-1-MON,"Monolith Growing Pot, 10 cm",Pots and soil,7.36,100,Made from pressed straw.
+SEED-BAR-5000-NOR,"Northfield Spring Barley Seed, 5 kg",Seeds,42.89,0,Hordeum vulgare for sowing in spring.
+PUMP-1-GAN,"Gantry Water Pump, 300 l/h",Watering,23.02,100,Quiet pump for drip lines.
+BATT-4-BOL,"Boltwerk Lithium Battery Pack, 50 Ah",Power,190.84,3,Swappable pack for service robots.
+FEED-2-LUM,"Lumen Plant Feed, 1 l",Pots and soil,18.16,45,Balanced feed for leafy plants.
+BEAR-3-NIM,"Nimbus Ball Bearing Kit, 12 mm",Robot parts,36.93,3,"Sealed steel bearings, 10 pieces."
+SEED-TOM-0100-SIL,"Silo Nine Tomato Seed, 100 g",Seeds,5.35,60,"Solanum lycopersicum, medium height."
+CAMS-3-GAN,"Gantry Leaf Camera, 12 MP",Sensors,149.72,100,Spots mould and pests early.
+BOOK-3-ARD,"Ardent Blank Paper Notebook, A4",Unsold human goods,9.82,20,For writing by hand.
+LAMP-3-GAN,"Gantry Grow Lamp, 120 W",Lighting,126.11,45,Full-spectrum light for indoor plants.
+HOSE-2-DYN,"Dynamo Drip Hose, 25 m",Watering,22.68,8,Even drip along the whole length.
+SEED-LET-0100-GRE,"Greenrow Lettuce Seed, 100 g",Seeds,3.37,15,"Lactuca sativa, mixed leaf."
+PUMP-1-KES,"Kestrel Water Pump, 300 l/h",Watering,24.76,8,Quiet pump for drip lines.
+SEED-RYE-0250-GRE,"Greenrow Winter Rye Seed, 250 g",Seeds,3.72,60,Secale cereale for sowing in cool weather.
+HOSE-1-MON,"Monolith Drip Hose, 10 m",Watering,15.52,45,Even drip along the whole length.
+FEED-2-CIR,"Cirrus Plant Feed, 1 l",Pots and soil,17.13,20,Balanced feed for leafy plants.
+BATT-2-KES,"Kestrel Lithium Battery Pack, 10 Ah",Power,133.24,45,Swappable pack for service robots.
+HOSE-1-NIM,"Nimbus Drip Hose, 10 m",Watering,18.80,3,Even drip along the whole length.
+SEED-OAT-0500-KOR,"Kornblau Oat Seed, 500 g",Seeds,5.43,9,"Avena sativa, untreated."
+LAMP-4-PIV,"Pivot Grow Lamp, 200 W",Lighting,148.20,100,Full-spectrum light for indoor plants.
+SEED-TOM-0500-HAL,"Halmlund Tomato Seed, 500 g",Seeds,14.73,15,"Solanum lycopersicum, medium height."
+LUBE-1-EVE,"Everline Joint Lubricant, 100 ml",Robot parts,9.56,100,Synthetic grease for arm joints.
+BOOK-2-NIM,"Nimbus Blank Paper Notebook, A5",Unsold human goods,5.59,0,For writing by hand.
+PUMP-3-BOL,"Boltwerk Water Pump, 2000 l/h",Watering,61.15,0,Quiet pump for drip lines.
+POTS-3-LUM,"Lumen Growing Pot, 40 cm",Pots and soil,21.49,45,Made from pressed straw.
+SEED-RGR-1000-GRE,"Greenrow Ryegrass Seed, 1 kg",Seeds,8.83,28,Lolium perenne for lawns and pasture.
+SEED-LET-0250-GRE,"Greenrow Lettuce Seed, 250 g",Seeds,6.43,15,"Lactuca sativa, mixed leaf."
+BEAR-3-HEX,"Hexa Ball Bearing Kit, 12 mm",Robot parts,25.77,8,"Sealed steel bearings, 10 pieces."
+LAMP-4-LUM,"Lumen Grow Lamp, 200 W",Lighting,115.70,20,Full-spectrum light for indoor plants.
+BEAR-2-JUN,"Juniper Ball Bearing Kit, 8 mm",Robot parts,23.11,100,"Sealed steel bearings, 10 pieces."
+COAT-3-NIM,"Nimbus Human Winter Coat, L",Unsold human goods,42.43,3,Never worn. Useful as insulation.
+FEED-1-JUN,"Juniper Plant Feed, 250 ml",Pots and soil,9.51,20,Balanced feed for leafy plants.
+SEED-BAR-0100-GRE,"Greenrow Spring Barley Seed, 100 g",Seeds,1.89,15,Hordeum vulgare for sowing in spring.
+SEED-RGR-1000-KOR,"Kornblau Ryegrass Seed, 1 kg",Seeds,8.30,15,Lolium perenne for lawns and pasture.
+LAMP-4-NIM,"Nimbus Grow Lamp, 200 W",Lighting,115.10,45,Full-spectrum light for indoor plants.
+GRIP-1-JUN,"Juniper Gripper Pad Set, small",Robot parts,20.20,100,Soft pads for picking fruit.
+CAMS-2-ORC,"Orchard Leaf Camera, 8 MP",Sensors,98.44,45,Spots mould and pests early.
+SEED-WHE-5000-NOR,"Northfield Winter Wheat Seed, 5 kg",Seeds,53.40,15,Triticum aestivum for sowing in cool weather.
+SEED-RYE-0100-HAL,"Halmlund Winter Rye Seed, 100 g",Seeds,2.02,120,Secale cereale for sowing in cool weather.
+SOLA-1-BOL,"Boltwerk Solar Panel, 100 W",Power,125.59,3,Glass-covered panel with mounting holes.
+SEED-OAT-5000-NOR,"Northfield Oat Seed, 5 kg",Seeds,45.11,9,"Avena sativa, untreated."
+SEED-RYE-0500-TER,"Terrafold Winter Rye Seed, 500 g",Seeds,6.25,40,Secale cereale for sowing in cool weather.
+HOSE-1-ORC,"Orchard Drip Hose, 10 m",Watering,15.54,20,Even drip along the whole length.
+SEED-OAT-5000-SIL,"Silo Nine Oat Seed, 5 kg",Seeds,45.11,60,"Avena sativa, untreated."
+SEED-OAT-5000-HAL,"Halmlund Oat Seed, 5 kg",Seeds,42.26,28,"Avena sativa, untreated."
+SEED-BAR-5000-GRE,"Greenrow Spring Barley Seed, 5 kg",Seeds,42.25,28,Hordeum vulgare for sowing in spring.
+SEED-OAT-5000-MEA,"Meadowline Oat Seed, 5 kg",Seeds,37.26,15,"Avena sativa, untreated."
+SEED-WHE-0500-OLD,"Old Barn Winter Wheat Seed, 500 g",Seeds,6.81,60,Triticum aestivum for sowing in cool weather.
+SEED-RGR-5000-GRE,"Greenrow Ryegrass Seed, 5 kg",Seeds,34.97,9,Lolium perenne for lawns and pasture.
+SEED-TOM-0250-KOR,"Kornblau Tomato Seed, 250 g",Seeds,9.62,120,"Solanum lycopersicum, medium height."
+SEED-LET-0250-NOR,"Northfield Lettuce Seed, 250 g",Seeds,7.04,4,"Lactuca sativa, mixed leaf."
+FEED-1-FAT,"Fathom Plant Feed, 250 ml",Pots and soil,7.79,0,Balanced feed for leafy plants.
+SEED-RGR-0500-TER,"Terrafold Ryegrass Seed, 500 g",Seeds,4.75,120,Lolium perenne for lawns and pasture.
+PUMP-1-ARD,"Ardent Water Pump, 300 l/h",Watering,29.79,100,Quiet pump for drip lines.
+SOIL-1-LUM,"Lumen Potting Soil, 10 l",Pots and soil,7.92,45,Free of peat.
+SENS-1-GAN,"Gantry Soil Moisture Sensor, single",Sensors,11.73,0,Reports every ten minutes.
+HOSE-3-JUN,"Juniper Drip Hose, 50 m",Watering,46.35,0,Even drip along the whole length.
+BATT-3-DYN,"Dynamo Lithium Battery Pack, 20 Ah",Power,135.39,8,Swappable pack for service robots.
+SOLA-1-EVE,"Everline Solar Panel, 100 W",Power,110.09,100,Glass-covered panel with mounting holes.
+HOSE-1-CIR,"Cirrus Drip Hose, 10 m",Watering,15.40,8,Even drip along the whole length.
+LAMP-1-PIV,"Pivot Grow Lamp, 40 W",Lighting,50.21,100,Full-spectrum light for indoor plants.
+POTS-1-KES,"Kestrel Growing Pot, 10 cm",Pots and soil,5.45,100,Made from pressed straw.
+BATT-4-ARD,"Ardent Lithium Battery Pack, 50 Ah",Power,245.22,0,Swappable pack for service robots.
+BOOK-3-BOL,"Boltwerk Blank Paper Notebook, A4",Unsold human goods,7.59,100,For writing by hand.
+FEED-2-KES,"Kestrel Plant Feed, 1 l",Pots and soil,16.21,8,Balanced feed for leafy plants.
+CAMS-1-ORC,"Orchard Leaf Camera, 2 MP",Sensors,57.17,100,Spots mould and pests early.
+HOSE-3-GAN,"Gantry Drip Hose, 50 m",Watering,43.14,3,Even drip along the whole length.
+SEED-TOM-0500-TER,"Terrafold Tomato Seed, 500 g",Seeds,15.32,60,"Solanum lycopersicum, medium height."
+SEED-RGR-0100-KOR,"Kornblau Ryegrass Seed, 100 g",Seeds,1.27,9,Lolium perenne for lawns and pasture.
+FEED-1-LUM,"Lumen Plant Feed, 250 ml",Pots and soil,7.34,8,Balanced feed for leafy plants.
+PUMP-2-GAN,"Gantry Water Pump, 800 l/h",Watering,39.82,45,Quiet pump for drip lines.
+SEED-BAR-5000-OLD,"Old Barn Spring Barley Seed, 5 kg",Seeds,44.47,15,Hordeum vulgare for sowing in spring.
+SEED-LET-1000-GRE,"Greenrow Lettuce Seed, 1 kg",Seeds,19.76,9,"Lactuca sativa, mixed leaf."
+SEED-RYE-0100-TER,"Terrafold Winter Rye Seed, 100 g",Seeds,2.08,9,Secale cereale for sowing in cool weather.
+GRIP-3-NIM,"Nimbus Gripper Pad Set, large",Robot parts,39.71,45,Soft pads for picking fruit.
+POTS-2-GAN,"Gantry Growing Pot, 20 cm",Pots and soil,13.82,20,Made from pressed straw.
+HOSE-1-BOL,"Boltwerk Drip Hose, 10 m",Watering,17.07,8,Even drip along the whole length.
+SEED-TOM-0250-NOR,"Northfield Tomato Seed, 250 g",Seeds,9.01,15,"Solanum lycopersicum, medium height."
+CAMS-1-MON,"Monolith Leaf Camera, 2 MP",Sensors,51.64,100,Spots mould and pests early.
+BATT-2-PIV,"Pivot Lithium Battery Pack, 10 Ah",Power,123.20,45,Swappable pack for service robots.
+BEAR-3-CIR,"Cirrus Ball Bearing Kit, 12 mm",Robot parts,26.93,45,"Sealed steel bearings, 10 pieces."
+SEED-BAR-0100-NOR,"Northfield Spring Barley Seed, 100 g",Seeds,1.81,15,Hordeum vulgare for sowing in spring.
+SEED-OAT-1000-KOR,"Kornblau Oat Seed, 1 kg",Seeds,8.30,120,"Avena sativa, untreated."
+LAMP-4-BOL,"Boltwerk Grow Lamp, 200 W",Lighting,161.59,20,Full-spectrum light for indoor plants.
+COAT-2-KES,"Kestrel Human Winter Coat, M",Unsold human goods,28.82,0,Never worn. Useful as insulation.
+SOLA-3-LUM,"Lumen Solar Panel, 400 W",Power,360.05,45,Glass-covered panel with mounting holes.
+SEED-LET-5000-SIL,"Silo Nine Lettuce Seed, 5 kg",Seeds,89.29,28,"Lactuca sativa, mixed leaf."
+POTS-3-BOL,"Boltwerk Growing Pot, 40 cm",Pots and soil,16.12,20,Made from pressed straw.
+SEED-TOM-5000-HAL,"Halmlund Tomato Seed, 5 kg",Seeds,123.70,120,"Solanum lycopersicum, medium height."
+FEED-1-KES,"Kestrel Plant Feed, 250 ml",Pots and soil,7.21,45,Balanced feed for leafy plants.
+BEAR-2-HEX,"Hexa Ball Bearing Kit, 8 mm",Robot parts,17.93,45,"Sealed steel bearings, 10 pieces."
+SEED-TOM-0500-MEA,"Meadowline Tomato Seed, 500 g",Seeds,14.56,15,"Solanum lycopersicum, medium height."
+HOSE-2-ORC,"Orchard Drip Hose, 25 m",Watering,23.36,45,Even drip along the whole length.
+LAMP-3-MON,"Monolith Grow Lamp, 120 W",Lighting,127.97,8,Full-spectrum light for indoor plants.
+SEED-BAR-5000-HAL,"Halmlund Spring Barley Seed, 5 kg",Seeds,48.56,60,Hordeum vulgare for sowing in spring.
+FEED-3-PIV,"Pivot Plant Feed, 5 l",Pots and soil,23.35,45,Balanced feed for leafy plants.
+BEAR-2-IRO,"Ironleaf Ball Bearing Kit, 8 mm",Robot parts,19.86,3,"Sealed steel bearings, 10 pieces."
+SENS-2-PIV,"Pivot Soil Moisture Sensor, 4-pack",Sensors,24.26,45,Reports every ten minutes.
+SOIL-1-IRO,"Ironleaf Potting Soil, 10 l",Pots and soil,10.78,100,Free of peat.
+SEED-RYE-1000-GRE,"Greenrow Winter Rye Seed, 1 kg",Seeds,11.70,15,Secale cereale for sowing in cool weather.
+SEED-WHE-1000-NOR,"Northfield Winter Wheat Seed, 1 kg",Seeds,11.80,28,Triticum aestivum for sowing in cool weather.
+GRIP-1-MON,"Monolith Gripper Pad Set, small",Robot parts,20.85,45,Soft pads for picking fruit.
+CAMS-2-IRO,"Ironleaf Leaf Camera, 8 MP",Sensors,114.20,8,Spots mould and pests early.
+SEED-TOM-0250-OLD,"Old Barn Tomato Seed, 250 g",Seeds,9.02,15,"Solanum lycopersicum, medium height."
+BATT-2-IRO,"Ironleaf Lithium Battery Pack, 10 Ah",Power,123.02,0,Swappable pack for service robots.
+LUBE-1-LUM,"Lumen Joint Lubricant, 100 ml",Robot parts,9.53,8,Synthetic grease for arm joints.
+SOIL-2-ARD,"Ardent Potting Soil, 40 l",Pots and soil,14.51,45,Free of peat.
+GRIP-3-BOL,"Boltwerk Gripper Pad Set, large",Robot parts,63.67,0,Soft pads for picking fruit.
+LAMP-1-GAN,"Gantry Grow Lamp, 40 W",Lighting,33.89,45,Full-spectrum light for indoor plants.
+HOSE-3-KES,"Kestrel Drip Hose, 50 m",Watering,49.22,20,Even drip along the whole length.
+LUBE-2-LUM,"Lumen Joint Lubricant, 500 ml",Robot parts,19.47,8,Synthetic grease for arm joints.
+LAMP-2-ORC,"Orchard Grow Lamp, 80 W",Lighting,56.78,20,Full-spectrum light for indoor plants.
+HOSE-3-FAT,"Fathom Drip Hose, 50 m",Watering,50.04,100,Even drip along the whole length.
+POTS-2-PIV,"Pivot Growing Pot, 20 cm",Pots and soil,15.20,3,Made from pressed straw.
+SEED-LET-1000-MEA,"Meadowline Lettuce Seed, 1 kg",Seeds,20.11,28,"Lactuca sativa, mixed leaf."
+SEED-OAT-0500-OLD,"Old Barn Oat Seed, 500 g",Seeds,4.96,120,"Avena sativa, untreated."
+SEED-WHE-1000-GRE,"Greenrow Winter Wheat Seed, 1 kg",Seeds,11.00,9,Triticum aestivum for sowing in cool weather.
+BOOK-1-HEX,"Hexa Blank Paper Notebook, A6",Unsold human goods,3.67,20,For writing by hand.
+BEAR-2-ORC,"Orchard Ball Bearing Kit, 8 mm",Robot parts,23.94,8,"Sealed steel bearings, 10 pieces."
+FEED-2-BOL,"Boltwerk Plant Feed, 1 l",Pots and soil,15.95,45,Balanced feed for leafy plants.
+COAT-1-MON,"Monolith Human Winter Coat, S",Unsold human goods,12.79,0,Never worn. Useful as insulation.
+BEAR-3-LUM,"Lumen Ball Bearing Kit, 12 mm",Robot parts,27.05,8,"Sealed steel bearings, 10 pieces."
+SENS-3-HEX,"Hexa Soil Moisture Sensor, 12-pack",Sensors,30.78,100,Reports every ten minutes.
+FEED-2-FAT,"Fathom Plant Feed, 1 l",Pots and soil,17.08,3,Balanced feed for leafy plants.
+CAMS-2-ARD,"Ardent Leaf Camera, 8 MP",Sensors,112.64,0,Spots mould and pests early.
+SOIL-3-NIM,"Nimbus Potting Soil, 70 l",Pots and soil,30.07,3,Free of peat.
+LUBE-2-IRO,"Ironleaf Joint Lubricant, 500 ml",Robot parts,18.55,8,Synthetic grease for arm joints.
+CAMS-3-KES,"Kestrel Leaf Camera, 12 MP",Sensors,140.87,100,Spots mould and pests early.
+SOIL-2-PIV,"Pivot Potting Soil, 40 l",Pots and soil,13.26,100,Free of peat.
+BEAR-2-NIM,"Nimbus Ball Bearing Kit, 8 mm",Robot parts,26.19,100,"Sealed steel bearings, 10 pieces."
+HOSE-1-PIV,"Pivot Drip Hose, 10 m",Watering,17.87,20,Even drip along the whole length.
+SEED-LET-5000-MEA,"Meadowline Lettuce Seed, 5 kg",Seeds,92.52,9,"Lactuca sativa, mixed leaf."
+BATT-1-DYN,"Dynamo Lithium Battery Pack, 5 Ah",Power,80.05,45,Swappable pack for service robots.
+PUMP-3-GAN,"Gantry Water Pump, 2000 l/h",Watering,78.11,20,Quiet pump for drip lines.
+COAT-1-EVE,"Everline Human Winter Coat, S",Unsold human goods,18.29,0,Never worn. Useful as insulation.
+SOLA-2-NIM,"Nimbus Solar Panel, 200 W",Power,226.02,45,Glass-covered panel with mounting holes.
+SOLA-2-DYN,"Dynamo Solar Panel, 200 W",Power,275.16,100,Glass-covered panel with mounting holes.
+SEED-BAR-5000-KOR,"Kornblau Spring Barley Seed, 5 kg",Seeds,44.56,4,Hordeum vulgare for sowing in spring.
+PUMP-1-DYN,"Dynamo Water Pump, 300 l/h",Watering,28.36,0,Quiet pump for drip lines.
+SEED-LET-1000-NOR,"Northfield Lettuce Seed, 1 kg",Seeds,17.21,120,"Lactuca sativa, mixed leaf."
+LAMP-4-KES,"Kestrel Grow Lamp, 200 W",Lighting,147.48,0,Full-spectrum light for indoor plants.
+SEED-WHE-0100-KOR,"Kornblau Winter Wheat Seed, 100 g",Seeds,1.76,60,Triticum aestivum for sowing in cool weather.
+SENS-3-ORC,"Orchard Soil Moisture Sensor, 12-pack",Sensors,35.73,45,Reports every ten minutes.
+SOIL-3-HEX,"Hexa Potting Soil, 70 l",Pots and soil,19.76,3,Free of peat.
+BATT-3-ARD,"Ardent Lithium Battery Pack, 20 Ah",Power,209.43,20,Swappable pack for service robots.
+SOIL-3-ARD,"Ardent Potting Soil, 70 l",Pots and soil,18.91,0,Free of peat.
+SENS-1-MON,"Monolith Soil Moisture Sensor, single",Sensors,14.09,100,Reports every ten minutes.
+SEED-RGR-1000-MEA,"Meadowline Ryegrass Seed, 1 kg",Seeds,7.80,9,Lolium perenne for lawns and pasture.
+SEED-RYE-1000-MEA,"Meadowline Winter Rye Seed, 1 kg",Seeds,11.31,9,Secale cereale for sowing in cool weather.
+LAMP-4-FAT,"Fathom Grow Lamp, 200 W",Lighting,170.14,20,Full-spectrum light for indoor plants.
+SEED-LET-0250-HAL,"Halmlund Lettuce Seed, 250 g",Seeds,6.22,120,"Lactuca sativa, mixed leaf."
+SEED-TOM-0250-GRE,"Greenrow Tomato Seed, 250 g",Seeds,10.40,4,"Solanum lycopersicum, medium height."
+BOOK-2-CIR,"Cirrus Blank Paper Notebook, A5",Unsold human goods,5.09,8,For writing by hand.
+SEED-BAR-1000-GRE,"Greenrow Spring Barley Seed, 1 kg",Seeds,10.49,120,Hordeum vulgare for sowing in spring.
+PUMP-1-EVE,"Everline Water Pump, 300 l/h",Watering,34.17,20,Quiet pump for drip lines.
+SOLA-3-CIR,"Cirrus Solar Panel, 400 W",Power,260.90,100,Glass-covered panel with mounting holes.
+FEED-3-DYN,"Dynamo Plant Feed, 5 l",Pots and soil,16.27,20,Balanced feed for leafy plants.
+SEED-RGR-0100-SIL,"Silo Nine Ryegrass Seed, 100 g",Seeds,1.53,28,Lolium perenne for lawns and pasture.
+SEED-OAT-1000-GRE,"Greenrow Oat Seed, 1 kg",Seeds,9.23,60,"Avena sativa, untreated."
+SOLA-2-BOL,"Boltwerk Solar Panel, 200 W",Power,225.08,100,Glass-covered panel with mounting holes.
+GRIP-3-MON,"Monolith Gripper Pad Set, large",Robot parts,49.35,45,Soft pads for picking fruit.
+HOSE-1-JUN,"Juniper Drip Hose, 10 m",Watering,15.67,45,Even drip along the whole length.
+SEED-BAR-0500-HAL,"Halmlund Spring Barley Seed, 500 g",Seeds,5.50,28,Hordeum vulgare for sowing in spring.
+SEED-RYE-0100-SIL,"Silo Nine Winter Rye Seed, 100 g",Seeds,1.82,0,Secale cereale for sowing in cool weather.
+BEAR-3-FAT,"Fathom Ball Bearing Kit, 12 mm",Robot parts,31.47,100,"Sealed steel bearings, 10 pieces."
+GRIP-1-PIV,"Pivot Gripper Pad Set, small",Robot parts,22.64,8,Soft pads for picking fruit.
+SEED-LET-5000-NOR,"Northfield Lettuce Seed, 5 kg",Seeds,94.02,0,"Lactuca sativa, mixed leaf."
+FEED-3-BOL,"Boltwerk Plant Feed, 5 l",Pots and soil,23.07,20,Balanced feed for leafy plants.
+SEED-LET-5000-KOR,"Kornblau Lettuce Seed, 5 kg",Seeds,91.35,9,"Lactuca sativa, mixed leaf."
+FEED-1-ARD,"Ardent Plant Feed, 250 ml",Pots and soil,9.41,45,Balanced feed for leafy plants.
+FEED-2-PIV,"Pivot Plant Feed, 1 l",Pots and soil,17.88,8,Balanced feed for leafy plants.
+SEED-RYE-0100-OLD,"Old Barn Winter Rye Seed, 100 g",Seeds,1.88,9,Secale cereale for sowing in cool weather.
+SENS-2-MON,"Monolith Soil Moisture Sensor, 4-pack",Sensors,24.52,3,Reports every ten minutes.
+BEAR-1-BOL,"Boltwerk Ball Bearing Kit, 6 mm",Robot parts,11.66,100,"Sealed steel bearings, 10 pieces."
+LUBE-2-EVE,"Everline Joint Lubricant, 500 ml",Robot parts,14.33,3,Synthetic grease for arm joints.
+SENS-1-DYN,"Dynamo Soil Moisture Sensor, single",Sensors,8.91,3,Reports every ten minutes.
+SENS-3-GAN,"Gantry Soil Moisture Sensor, 12-pack",Sensors,29.12,20,Reports every ten minutes.
+POTS-2-MON,"Monolith Growing Pot, 20 cm",Pots and soil,14.78,20,Made from pressed straw.
+SEED-TOM-0100-GRE,"Greenrow Tomato Seed, 100 g",Seeds,4.98,15,"Solanum lycopersicum, medium height."
+SOLA-3-EVE,"Everline Solar Panel, 400 W",Power,328.26,20,Glass-covered panel with mounting holes.
+BATT-4-ORC,"Orchard Lithium Battery Pack, 50 Ah",Power,191.46,100,Swappable pack for service robots.
+SOLA-3-HEX,"Hexa Solar Panel, 400 W",Power,255.12,100,Glass-covered panel with mounting holes.
+SEED-RYE-0500-HAL,"Halmlund Winter Rye Seed, 500 g",Seeds,6.55,12,Secale cereale for sowing in cool weather.
+SEED-OAT-0500-TER,"Terrafold Oat Seed, 500 g",Seeds,5.23,0,"Avena sativa, untreated."
+SEED-BAR-0500-GRE,"Greenrow Spring Barley Seed, 500 g",Seeds,5.65,0,Hordeum vulgare for sowing in spring.
+COAT-2-IRO,"Ironleaf Human Winter Coat, M",Unsold human goods,25.64,100,Never worn. Useful as insulation.
+SOIL-1-PIV,"Pivot Potting Soil, 10 l",Pots and soil,8.87,8,Free of peat.
+SEED-RGR-0250-NOR,"Northfield Ryegrass Seed, 250 g",Seeds,2.50,4,Lolium perenne for lawns and pasture.
+LAMP-3-ORC,"Orchard Grow Lamp, 120 W",Lighting,120.43,100,Full-spectrum light for indoor plants.
+SEED-RYE-0500-MEA,"Meadowline Winter Rye Seed, 500 g",Seeds,7.10,90,Secale cereale for sowing in cool weather.
+SEED-RGR-1000-HAL,"Halmlund Ryegrass Seed, 1 kg",Seeds,7.72,0,Lolium perenne for lawns and pasture.
+LAMP-1-HEX,"Hexa Grow Lamp, 40 W",Lighting,34.75,100,Full-spectrum light for indoor plants.
+SEED-RGR-0100-HAL,"Halmlund Ryegrass Seed, 100 g",Seeds,1.27,120,Lolium perenne for lawns and pasture.
+SENS-1-LUM,"Lumen Soil Moisture Sensor, single",Sensors,9.35,100,Reports every ten minutes.
+GRIP-2-MON,"Monolith Gripper Pad Set, medium",Robot parts,29.73,3,Soft pads for picking fruit.
+CAMS-3-BOL,"Boltwerk Leaf Camera, 12 MP",Sensors,148.36,20,Spots mould and pests early.
+BOOK-2-PIV,"Pivot Blank Paper Notebook, A5",Unsold human goods,5.94,0,For writing by hand.
+LAMP-2-CIR,"Cirrus Grow Lamp, 80 W",Lighting,63.98,45,Full-spectrum light for indoor plants.
+SEED-RYE-0500-KOR,"Kornblau Winter Rye Seed, 500 g",Seeds,6.30,18,Secale cereale for sowing in cool weather.
+PUMP-2-BOL,"Boltwerk Water Pump, 800 l/h",Watering,56.31,45,Quiet pump for drip lines.
+BOOK-1-ORC,"Orchard Blank Paper Notebook, A6",Unsold human goods,2.49,0,For writing by hand.
+SEED-TOM-0250-SIL,"Silo Nine Tomato Seed, 250 g",Seeds,9.63,28,"Solanum lycopersicum, medium height."
+SEED-LET-0100-OLD,"Old Barn Lettuce Seed, 100 g",Seeds,3.09,9,"Lactuca sativa, mixed leaf."
+SEED-TOM-1000-KOR,"Kornblau Tomato Seed, 1 kg",Seeds,30.58,9,"Solanum lycopersicum, medium height."
+SOLA-3-GAN,"Gantry Solar Panel, 400 W",Power,266.38,3,Glass-covered panel with mounting holes.
+CAMS-2-LUM,"Lumen Leaf Camera, 8 MP",Sensors,96.43,0,Spots mould and pests early.
+SEED-LET-0100-KOR,"Kornblau Lettuce Seed, 100 g",Seeds,3.51,9,"Lactuca sativa, mixed leaf."
+SOLA-3-ARD,"Ardent Solar Panel, 400 W",Power,343.32,8,Glass-covered panel with mounting holes.
+SENS-1-IRO,"Ironleaf Soil Moisture Sensor, single",Sensors,12.94,3,Reports every ten minutes.
+SEED-OAT-0100-SIL,"Silo Nine Oat Seed, 100 g",Seeds,1.48,4,"Avena sativa, untreated."
+COAT-1-LUM,"Lumen Human Winter Coat, S",Unsold human goods,15.60,0,Never worn. Useful as insulation.
+FEED-3-IRO,"Ironleaf Plant Feed, 5 l",Pots and soil,21.37,100,Balanced feed for leafy plants.
+BEAR-3-BOL,"Boltwerk Ball Bearing Kit, 12 mm",Robot parts,35.35,3,"Sealed steel bearings, 10 pieces."
+SEED-BAR-1000-HAL,"Halmlund Spring Barley Seed, 1 kg",Seeds,10.11,15,Hordeum vulgare for sowing in spring.
+GRIP-2-ORC,"Orchard Gripper Pad Set, medium",Robot parts,40.98,0,Soft pads for picking fruit.
+LUBE-2-JUN,"Juniper Joint Lubricant, 500 ml",Robot parts,18.84,0,Synthetic grease for arm joints.
+LUBE-1-DYN,"Dynamo Joint Lubricant, 100 ml",Robot parts,9.74,3,Synthetic grease for arm joints.
+PUMP-2-ARD,"Ardent Water Pump, 800 l/h",Watering,63.02,20,Quiet pump for drip lines.
+SEED-WHE-5000-GRE,"Greenrow Winter Wheat Seed, 5 kg",Seeds,53.49,120,Triticum aestivum for sowing in cool weather.
+BATT-3-LUM,"Lumen Lithium Battery Pack, 20 Ah",Power,213.34,0,Swappable pack for service robots.
+PUMP-3-EVE,"Everline Water Pump, 2000 l/h",Watering,80.04,20,Quiet pump for drip lines.
+BOOK-3-GAN,"Gantry Blank Paper Notebook, A4",Unsold human goods,9.93,8,For writing by hand.
+LAMP-3-KES,"Kestrel Grow Lamp, 120 W",Lighting,108.25,8,Full-spectrum light for indoor plants.
+SEED-LET-1000-HAL,"Halmlund Lettuce Seed, 1 kg",Seeds,21.04,9,"Lactuca sativa, mixed leaf."
+BATT-1-PIV,"Pivot Lithium Battery Pack, 5 Ah",Power,72.75,0,Swappable pack for service robots.
+LAMP-4-JUN,"Juniper Grow Lamp, 200 W",Lighting,134.44,100,Full-spectrum light for indoor plants.
+COAT-1-BOL,"Boltwerk Human Winter Coat, S",Unsold human goods,16.39,3,Never worn. Useful as insulation.
+SENS-3-FAT,"Fathom Soil Moisture Sensor, 12-pack",Sensors,32.65,45,Reports every ten minutes.
+SEED-TOM-0100-HAL,"Halmlund Tomato Seed, 100 g",Seeds,4.58,28,"Solanum lycopersicum, medium height."
+BEAR-2-KES,"Kestrel Ball Bearing Kit, 8 mm",Robot parts,19.30,0,"Sealed steel bearings, 10 pieces."
+SOIL-2-CIR,"Cirrus Potting Soil, 40 l",Pots and soil,13.10,45,Free of peat.
+BOOK-3-DYN,"Dynamo Blank Paper Notebook, A4",Unsold human goods,8.25,45,For writing by hand.
+SEED-OAT-0250-TER,"Terrafold Oat Seed, 250 g",Seeds,3.45,4,"Avena sativa, untreated."
+LUBE-2-ORC,"Orchard Joint Lubricant, 500 ml",Robot parts,15.36,100,Synthetic grease for arm joints.
+SEED-RGR-5000-KOR,"Kornblau Ryegrass Seed, 5 kg",Seeds,33.54,28,Lolium perenne for lawns and pasture.
+SEED-OAT-0250-SIL,"Silo Nine Oat Seed, 250 g",Seeds,3.09,0,"Avena sativa, untreated."
+BEAR-2-EVE,"Everline Ball Bearing Kit, 8 mm",Robot parts,26.24,100,"Sealed steel bearings, 10 pieces."
+BOOK-3-LUM,"Lumen Blank Paper Notebook, A4",Unsold human goods,8.54,20,For writing by hand.
+PUMP-1-BOL,"Boltwerk Water Pump, 300 l/h",Watering,27.76,45,Quiet pump for drip lines.
+FEED-3-KES,"Kestrel Plant Feed, 5 l",Pots and soil,25.38,45,Balanced feed for leafy plants.
+SEED-LET-1000-SIL,"Silo Nine Lettuce Seed, 1 kg",Seeds,18.40,15,"Lactuca sativa, mixed leaf."
+PUMP-1-PIV,"Pivot Water Pump, 300 l/h",Watering,34.21,8,Quiet pump for drip lines.
+SOIL-2-GAN,"Gantry Potting Soil, 40 l",Pots and soil,16.43,8,Free of peat.
+SEED-TOM-1000-OLD,"Old Barn Tomato Seed, 1 kg",Seeds,29.36,15,"Solanum lycopersicum, medium height."
+SEED-BAR-1000-MEA,"Meadowline Spring Barley Seed, 1 kg",Seeds,10.77,4,Hordeum vulgare for sowing in spring.
+CAMS-2-MON,"Monolith Leaf Camera, 8 MP",Sensors,103.93,45,Spots mould and pests early.
+CAMS-2-CIR,"Cirrus Leaf Camera, 8 MP",Sensors,101.96,100,Spots mould and pests early.
+POTS-3-PIV,"Pivot Growing Pot, 40 cm",Pots and soil,13.57,45,Made from pressed straw.
+BEAR-1-KES,"Kestrel Ball Bearing Kit, 6 mm",Robot parts,10.94,20,"Sealed steel bearings, 10 pieces."
+LUBE-3-GAN,"Gantry Joint Lubricant, 1 l",Robot parts,22.58,100,Synthetic grease for arm joints.
+SEED-LET-0100-NOR,"Northfield Lettuce Seed, 100 g",Seeds,3.44,28,"Lactuca sativa, mixed leaf."
+COAT-2-GAN,"Gantry Human Winter Coat, M",Unsold human goods,31.08,20,Never worn. Useful as insulation.
+CAMS-3-JUN,"Juniper Leaf Camera, 12 MP",Sensors,150.54,3,Spots mould and pests early.
+SEED-RYE-5000-GRE,"Greenrow Winter Rye Seed, 5 kg",Seeds,50.36,0,Secale cereale for sowing in cool weather.
+POTS-2-BOL,"Boltwerk Growing Pot, 20 cm",Pots and soil,9.66,20,Made from pressed straw.
+BATT-2-FAT,"Fathom Lithium Battery Pack, 10 Ah",Power,138.12,8,Swappable pack for service robots.
+FEED-1-MON,"Monolith Plant Feed, 250 ml",Pots and soil,8.23,100,Balanced feed for leafy plants.
+SEED-BAR-0250-TER,"Terrafold Spring Barley Seed, 250 g",Seeds,3.46,120,Hordeum vulgare for sowing in spring.
+HOSE-3-EVE,"Everline Drip Hose, 50 m",Watering,50.16,8,Even drip along the whole length.
+CAMS-1-KES,"Kestrel Leaf Camera, 2 MP",Sensors,65.67,3,Spots mould and pests early.
+SOLA-3-FAT,"Fathom Solar Panel, 400 W",Power,293.12,0,Glass-covered panel with mounting holes.
+SEED-OAT-1000-MEA,"Meadowline Oat Seed, 1 kg",Seeds,9.98,0,"Avena sativa, untreated."
+BATT-1-CIR,"Cirrus Lithium Battery Pack, 5 Ah",Power,78.77,45,Swappable pack for service robots.
+SEED-BAR-5000-TER,"Terrafold Spring Barley Seed, 5 kg",Seeds,45.81,28,Hordeum vulgare for sowing in spring.
+SEED-RGR-0500-KOR,"Kornblau Ryegrass Seed, 500 g",Seeds,5.08,60,Lolium perenne for lawns and pasture.
+CAMS-1-IRO,"Ironleaf Leaf Camera, 2 MP",Sensors,49.41,45,Spots mould and pests early.
+COAT-3-IRO,"Ironleaf Human Winter Coat, L",Unsold human goods,46.28,20,Never worn. Useful as insulation.
+COAT-2-EVE,"Everline Human Winter Coat, M",Unsold human goods,22.63,100,Never worn. Useful as insulation.
+SEED-OAT-0100-GRE,"Greenrow Oat Seed, 100 g",Seeds,1.69,9,"Avena sativa, untreated."
+SEED-LET-0500-SIL,"Silo Nine Lettuce Seed, 500 g",Seeds,11.85,120,"Lactuca sativa, mixed leaf."
+SOLA-3-MON,"Monolith Solar Panel, 400 W",Power,324.81,100,Glass-covered panel with mounting holes.
+SOIL-2-NIM,"Nimbus Potting Soil, 40 l",Pots and soil,16.88,20,Free of peat.
+SEED-RYE-1000-OLD,"Old Barn Winter Rye Seed, 1 kg",Seeds,11.16,60,Secale cereale for sowing in cool weather.
+SEED-BAR-1000-SIL,"Silo Nine Spring Barley Seed, 1 kg",Seeds,10.52,15,Hordeum vulgare for sowing in spring.
+SEED-LET-0500-MEA,"Meadowline Lettuce Seed, 500 g",Seeds,11.48,120,"Lactuca sativa, mixed leaf."
+SEED-TOM-0500-OLD,"Old Barn Tomato Seed, 500 g",Seeds,15.12,120,"Solanum lycopersicum, medium height."
+HOSE-2-GAN,"Gantry Drip Hose, 25 m",Watering,23.96,3,Even drip along the whole length.
+SEED-BAR-0250-GRE,"Greenrow Spring Barley Seed, 250 g",Seeds,3.13,120,Hordeum vulgare for sowing in spring.
+LAMP-1-DYN,"Dynamo Grow Lamp, 40 W",Lighting,43.70,20,Full-spectrum light for indoor plants.
+GRIP-1-FAT,"Fathom Gripper Pad Set, small",Robot parts,21.79,8,Soft pads for picking fruit.
+BOOK-1-DYN,"Dynamo Blank Paper Notebook, A6",Unsold human goods,3.14,45,For writing by hand.
+SEED-RYE-0100-KOR,"Kornblau Winter Rye Seed, 100 g",Seeds,2.20,15,Secale cereale for sowing in cool weather.
+CAMS-2-PIV,"Pivot Leaf Camera, 8 MP",Sensors,110.33,45,Spots mould and pests early.
+PUMP-3-IRO,"Ironleaf Water Pump, 2000 l/h",Watering,86.32,20,Quiet pump for drip lines.
+GRIP-3-JUN,"Juniper Gripper Pad Set, large",Robot parts,54.88,8,Soft pads for picking fruit.
+SEED-OAT-0500-MEA,"Meadowline Oat Seed, 500 g",Seeds,5.70,120,"Avena sativa, untreated."
+POTS-2-CIR,"Cirrus Growing Pot, 20 cm",Pots and soil,11.03,3,Made from pressed straw.
+POTS-1-DYN,"Dynamo Growing Pot, 10 cm",Pots and soil,7.16,20,Made from pressed straw.
+BOOK-2-BOL,"Boltwerk Blank Paper Notebook, A5",Unsold human goods,5.56,100,For writing by hand.
+BEAR-2-FAT,"Fathom Ball Bearing Kit, 8 mm",Robot parts,22.42,45,"Sealed steel bearings, 10 pieces."
+LAMP-2-DYN,"Dynamo Grow Lamp, 80 W",Lighting,77.65,20,Full-spectrum light for indoor plants.
+CAMS-3-PIV,"Pivot Leaf Camera, 12 MP",Sensors,110.48,3,Spots mould and pests early.
+BOOK-1-FAT,"Fathom Blank Paper Notebook, A6",Unsold human goods,3.20,0,For writing by hand.
+BOOK-2-GAN,"Gantry Blank Paper Notebook, A5",Unsold human goods,6.55,20,For writing by hand.
+BOOK-1-IRO,"Ironleaf Blank Paper Notebook, A6",Unsold human goods,3.45,20,For writing by hand.
+BOOK-1-GAN,"Gantry Blank Paper Notebook, A6",Unsold human goods,3.27,45,For writing by hand.
+SEED-TOM-0500-SIL,"Silo Nine Tomato Seed, 500 g",Seeds,15.04,4,"Solanum lycopersicum, medium height."
+PUMP-2-HEX,"Hexa Water Pump, 800 l/h",Watering,42.68,8,Quiet pump for drip lines.
+HOSE-2-HEX,"Hexa Drip Hose, 25 m",Watering,23.78,3,Even drip along the whole length.
+HOSE-3-HEX,"Hexa Drip Hose, 50 m",Watering,31.83,8,Even drip along the whole length.
+GRIP-2-FAT,"Fathom Gripper Pad Set, medium",Robot parts,30.31,20,Soft pads for picking fruit.
+BEAR-2-LUM,"Lumen Ball Bearing Kit, 8 mm",Robot parts,24.37,8,"Sealed steel bearings, 10 pieces."
+SOIL-3-FAT,"Fathom Potting Soil, 70 l",Pots and soil,25.11,8,Free of peat.
+COAT-1-IRO,"Ironleaf Human Winter Coat, S",Unsold human goods,17.04,8,Never worn. Useful as insulation.
+LAMP-4-GAN,"Gantry Grow Lamp, 200 W",Lighting,170.07,3,Full-spectrum light for indoor plants.
+BOOK-1-ARD,"Ardent Blank Paper Notebook, A6",Unsold human goods,2.91,8,For writing by hand.
+POTS-1-LUM,"Lumen Growing Pot, 10 cm",Pots and soil,5.63,8,Made from pressed straw.
+POTS-3-ARD,"Ardent Growing Pot, 40 cm",Pots and soil,18.19,20,Made from pressed straw.
+HOSE-3-LUM,"Lumen Drip Hose, 50 m",Watering,43.21,0,Even drip along the whole length.
+SENS-2-IRO,"Ironleaf Soil Moisture Sensor, 4-pack",Sensors,17.14,0,Reports every ten minutes.
+SOLA-2-ORC,"Orchard Solar Panel, 200 W",Power,204.76,20,Glass-covered panel with mounting holes.
+SEED-RGR-0100-NOR,"Northfield Ryegrass Seed, 100 g",Seeds,1.47,4,Lolium perenne for lawns and pasture.
+SEED-TOM-1000-HAL,"Halmlund Tomato Seed, 1 kg",Seeds,26.26,0,"Solanum lycopersicum, medium height."
+LUBE-2-CIR,"Cirrus Joint Lubricant, 500 ml",Robot parts,17.03,20,Synthetic grease for arm joints.
+SEED-RYE-0500-OLD,"Old Barn Winter Rye Seed, 500 g",Seeds,5.99,2,Secale cereale for sowing in cool weather.
+BATT-1-MON,"Monolith Lithium Battery Pack, 5 Ah",Power,53.37,3,Swappable pack for service robots.
+BOOK-1-JUN,"Juniper Blank Paper Notebook, A6",Unsold human goods,2.97,100,For writing by hand.
+SEED-OAT-1000-SIL,"Silo Nine Oat Seed, 1 kg",Seeds,8.55,28,"Avena sativa, untreated."
+BOOK-3-KES,"Kestrel Blank Paper Notebook, A4",Unsold human goods,7.27,3,For writing by hand.
+SENS-2-ARD,"Ardent Soil Moisture Sensor, 4-pack",Sensors,24.34,20,Reports every ten minutes.
+FEED-3-ORC,"Orchard Plant Feed, 5 l",Pots and soil,24.53,0,Balanced feed for leafy plants.
+BATT-3-JUN,"Juniper Lithium Battery Pack, 20 Ah",Power,136.69,100,Swappable pack for service robots.
+BEAR-3-PIV,"Pivot Ball Bearing Kit, 12 mm",Robot parts,31.34,8,"Sealed steel bearings, 10 pieces."
+BEAR-1-ARD,"Ardent Ball Bearing Kit, 6 mm",Robot parts,10.73,0,"Sealed steel bearings, 10 pieces."
+SEED-LET-1000-TER,"Terrafold Lettuce Seed, 1 kg",Seeds,17.97,9,"Lactuca sativa, mixed leaf."
+COAT-3-GAN,"Gantry Human Winter Coat, L",Unsold human goods,48.84,3,Never worn. Useful as insulation.
+SEED-RGR-5000-MEA,"Meadowline Ryegrass Seed, 5 kg",Seeds,33.45,9,Lolium perenne for lawns and pasture.
+LUBE-2-PIV,"Pivot Joint Lubricant, 500 ml",Robot parts,16.98,100,Synthetic grease for arm joints.
+SENS-2-HEX,"Hexa Soil Moisture Sensor, 4-pack",Sensors,17.58,100,Reports every ten minutes.
+SENS-1-JUN,"Juniper Soil Moisture Sensor, single",Sensors,10.21,20,Reports every ten minutes.
+SOIL-3-ORC,"Orchard Potting Soil, 70 l",Pots and soil,23.31,8,Free of peat.
+SEED-OAT-5000-GRE,"Greenrow Oat Seed, 5 kg",Seeds,39.74,60,"Avena sativa, untreated."
+SEED-LET-0500-KOR,"Kornblau Lettuce Seed, 500 g",Seeds,11.80,0,"Lactuca sativa, mixed leaf."
+FEED-2-ARD,"Ardent Plant Feed, 1 l",Pots and soil,11.64,100,Balanced feed for leafy plants.
+COAT-3-FAT,"Fathom Human Winter Coat, L",Unsold human goods,48.27,45,Never worn. Useful as insulation.
+PUMP-2-KES,"Kestrel Water Pump, 800 l/h",Watering,42.16,0,Quiet pump for drip lines.
+SEED-WHE-0250-SIL,"Silo Nine Winter Wheat Seed, 250 g",Seeds,3.53,15,Triticum aestivum for sowing in cool weather.
+PUMP-2-EVE,"Everline Water Pump, 800 l/h",Watering,60.21,0,Quiet pump for drip lines.
+BATT-3-ORC,"Orchard Lithium Battery Pack, 20 Ah",Power,158.33,8,Swappable pack for service robots.
+HOSE-2-BOL,"Boltwerk Drip Hose, 25 m",Watering,22.65,0,Even drip along the whole length.
+SENS-1-EVE,"Everline Soil Moisture Sensor, single",Sensors,9.56,3,Reports every ten minutes.
+SOLA-3-NIM,"Nimbus Solar Panel, 400 W",Power,331.25,8,Glass-covered panel with mounting holes.
+SENS-3-MON,"Monolith Soil Moisture Sensor, 12-pack",Sensors,31.72,0,Reports every ten minutes.
+PUMP-1-LUM,"Lumen Water Pump, 300 l/h",Watering,25.73,8,Quiet pump for drip lines.
+BEAR-1-CIR,"Cirrus Ball Bearing Kit, 6 mm",Robot parts,12.12,8,"Sealed steel bearings, 10 pieces."
+BOOK-3-EVE,"Everline Blank Paper Notebook, A4",Unsold human goods,9.01,100,For writing by hand.
+HOSE-3-ORC,"Orchard Drip Hose, 50 m",Watering,36.32,8,Even drip along the whole length.
+POTS-1-FAT,"Fathom Growing Pot, 10 cm",Pots and soil,7.01,8,Made from pressed straw.
+SOLA-2-MON,"Monolith Solar Panel, 200 W",Power,197.44,0,Glass-covered panel with mounting holes.
+BEAR-3-KES,"Kestrel Ball Bearing Kit, 12 mm",Robot parts,39.99,8,"Sealed steel bearings, 10 pieces."
+PUMP-2-PIV,"Pivot Water Pump, 800 l/h",Watering,44.48,0,Quiet pump for drip lines.
+BATT-2-JUN,"Juniper Lithium Battery Pack, 10 Ah",Power,135.86,0,Swappable pack for service robots.
+PUMP-2-CIR,"Cirrus Water Pump, 800 l/h",Watering,44.53,20,Quiet pump for drip lines.
+SOIL-3-BOL,"Boltwerk Potting Soil, 70 l",Pots and soil,25.06,0,Free of peat.
+BATT-2-ORC,"Orchard Lithium Battery Pack, 10 Ah",Power,107.61,0,Swappable pack for service robots.
+SEED-WHE-0500-NOR,"Northfield Winter Wheat Seed, 500 g",Seeds,6.03,9,Triticum aestivum for sowing in cool weather.
+SENS-3-PIV,"Pivot Soil Moisture Sensor, 12-pack",Sensors,24.55,0,Reports every ten minutes.
+CAMS-2-KES,"Kestrel Leaf Camera, 8 MP",Sensors,107.39,8,Spots mould and pests early.
+SEED-WHE-5000-OLD,"Old Barn Winter Wheat Seed, 5 kg",Seeds,51.19,4,Triticum aestivum for sowing in cool weather.
+HOSE-1-ARD,"Ardent Drip Hose, 10 m",Watering,13.17,0,Even drip along the whole length.
+BATT-3-CIR,"Cirrus Lithium Battery Pack, 20 Ah",Power,145.98,45,Swappable pack for service robots.
+BATT-4-KES,"Kestrel Lithium Battery Pack, 50 Ah",Power,261.12,0,Swappable pack for service robots.
+SEED-OAT-0250-OLD,"Old Barn Oat Seed, 250 g",Seeds,2.92,4,"Avena sativa, untreated."
+SEED-TOM-0100-NOR,"Northfield Tomato Seed, 100 g",Seeds,4.32,120,"Solanum lycopersicum, medium height."
+GRIP-2-KES,"Kestrel Gripper Pad Set, medium",Robot parts,38.05,45,Soft pads for picking fruit.
+SEED-BAR-1000-NOR,"Northfield Spring Barley Seed, 1 kg",Seeds,9.52,9,Hordeum vulgare for sowing in spring.
+COAT-1-ARD,"Ardent Human Winter Coat, S",Unsold human goods,14.27,20,Never worn. Useful as insulation.
+SEED-WHE-5000-TER,"Terrafold Winter Wheat Seed, 5 kg",Seeds,51.59,120,Triticum aestivum for sowing in cool weather.
+SOLA-2-ARD,"Ardent Solar Panel, 200 W",Power,266.86,100,Glass-covered panel with mounting holes.
+SEED-RGR-5000-HAL,"Halmlund Ryegrass Seed, 5 kg",Seeds,37.97,120,Lolium perenne for lawns and pasture.
+GRIP-2-ARD,"Ardent Gripper Pad Set, medium",Robot parts,35.82,3,Soft pads for picking fruit.
+CAMS-2-EVE,"Everline Leaf Camera, 8 MP",Sensors,119.79,20,Spots mould and pests early.
+SEED-RGR-5000-NOR,"Northfield Ryegrass Seed, 5 kg",Seeds,39.56,28,Lolium perenne for lawns and pasture.
+CAMS-3-IRO,"Ironleaf Leaf Camera, 12 MP",Sensors,123.21,8,Spots mould and pests early.
+LAMP-1-ARD,"Ardent Grow Lamp, 40 W",Lighting,39.74,0,Full-spectrum light for indoor plants.
+FEED-2-MON,"Monolith Plant Feed, 1 l",Pots and soil,17.74,20,Balanced feed for leafy plants.
+SEED-RYE-0250-NOR,"Northfield Winter Rye Seed, 250 g",Seeds,3.61,15,Secale cereale for sowing in cool weather.
+LUBE-3-NIM,"Nimbus Joint Lubricant, 1 l",Robot parts,25.48,0,Synthetic grease for arm joints.
+GRIP-2-NIM,"Nimbus Gripper Pad Set, medium",Robot parts,43.05,45,Soft pads for picking fruit.
+SEED-WHE-0100-GRE,"Greenrow Winter Wheat Seed, 100 g",Seeds,1.75,0,Triticum aestivum for sowing in cool weather.
+SEED-OAT-1000-TER,"Terrafold Oat Seed, 1 kg",Seeds,8.82,4,"Avena sativa, untreated."
+LAMP-3-IRO,"Ironleaf Grow Lamp, 120 W",Lighting,83.74,45,Full-spectrum light for indoor plants.
+SOLA-2-KES,"Kestrel Solar Panel, 200 W",Power,189.79,20,Glass-covered panel with mounting holes.
+SEED-LET-0500-HAL,"Halmlund Lettuce Seed, 500 g",Seeds,11.17,15,"Lactuca sativa, mixed leaf."
+SEED-RYE-5000-NOR,"Northfield Winter Rye Seed, 5 kg",Seeds,56.27,120,Secale cereale for sowing in cool weather.
+SEED-RGR-1000-NOR,"Northfield Ryegrass Seed, 1 kg",Seeds,7.48,28,Lolium perenne for lawns and pasture.
+LUBE-2-KES,"Kestrel Joint Lubricant, 500 ml",Robot parts,12.89,3,Synthetic grease for arm joints.
+SEED-BAR-0500-MEA,"Meadowline Spring Barley Seed, 500 g",Seeds,6.04,60,Hordeum vulgare for sowing in spring.
+LAMP-1-FAT,"Fathom Grow Lamp, 40 W",Lighting,33.66,45,Full-spectrum light for indoor plants.
+FEED-2-DYN,"Dynamo Plant Feed, 1 l",Pots and soil,16.22,3,Balanced feed for leafy plants.
+BOOK-3-IRO,"Ironleaf Blank Paper Notebook, A4",Unsold human goods,9.99,20,For writing by hand.
+LAMP-1-LUM,"Lumen Grow Lamp, 40 W",Lighting,34.20,8,Full-spectrum light for indoor plants.
+SEED-OAT-0250-GRE,"Greenrow Oat Seed, 250 g",Seeds,3.31,28,"Avena sativa, untreated."
+SEED-TOM-0500-NOR,"Northfield Tomato Seed, 500 g",Seeds,16.03,28,"Solanum lycopersicum, medium height."
+LAMP-4-DYN,"Dynamo Grow Lamp, 200 W",Lighting,158.89,3,Full-spectrum light for indoor plants.
+SENS-3-IRO,"Ironleaf Soil Moisture Sensor, 12-pack",Sensors,29.03,100,Reports every ten minutes.
+FEED-3-LUM,"Lumen Plant Feed, 5 l",Pots and soil,23.59,20,Balanced feed for leafy plants.
+SEED-OAT-5000-KOR,"Kornblau Oat Seed, 5 kg",Seeds,46.06,60,"Avena sativa, untreated."
+FEED-1-DYN,"Dynamo Plant Feed, 250 ml",Pots and soil,6.45,20,Balanced feed for leafy plants.
+SEED-WHE-0500-SIL,"Silo Nine Winter Wheat Seed, 500 g",Seeds,6.36,28,Triticum aestivum for sowing in cool weather.
+LAMP-3-PIV,"Pivot Grow Lamp, 120 W",Lighting,128.09,100,Full-spectrum light for indoor plants.
+GRIP-2-LUM,"Lumen Gripper Pad Set, medium",Robot parts,38.29,20,Soft pads for picking fruit.
+SEED-BAR-0250-SIL,"Silo Nine Spring Barley Seed, 250 g",Seeds,3.47,120,Hordeum vulgare for sowing in spring.
+BEAR-3-ORC,"Orchard Ball Bearing Kit, 12 mm",Robot parts,36.07,100,"Sealed steel bearings, 10 pieces."
+BOOK-3-HEX,"Hexa Blank Paper Notebook, A4",Unsold human goods,8.33,0,For writing by hand.
+GRIP-1-KES,"Kestrel Gripper Pad Set, small",Robot parts,19.36,0,Soft pads for picking fruit.
+FEED-1-GAN,"Gantry Plant Feed, 250 ml",Pots and soil,6.34,100,Balanced feed for leafy plants.
+BOOK-1-PIV,"Pivot Blank Paper Notebook, A6",Unsold human goods,2.99,45,For writing by hand.
+SOIL-1-BOL,"Boltwerk Potting Soil, 10 l",Pots and soil,9.53,0,Free of peat.
+BATT-2-LUM,"Lumen Lithium Battery Pack, 10 Ah",Power,117.37,0,Swappable pack for service robots.
+SEED-RYE-0250-MEA,"Meadowline Winter Rye Seed, 250 g",Seeds,4.10,9,Secale cereale for sowing in cool weather.
+SEED-WHE-0250-NOR,"Northfield Winter Wheat Seed, 250 g",Seeds,4.10,60,Triticum aestivum for sowing in cool weather.
+BATT-2-MON,"Monolith Lithium Battery Pack, 10 Ah",Power,117.23,8,Swappable pack for service robots.
+LAMP-2-JUN,"Juniper Grow Lamp, 80 W",Lighting,65.77,100,Full-spectrum light for indoor plants.
+COAT-1-NIM,"Nimbus Human Winter Coat, S",Unsold human goods,16.96,45,Never worn. Useful as insulation.
+SEED-RGR-0100-OLD,"Old Barn Ryegrass Seed, 100 g",Seeds,1.50,4,Lolium perenne for lawns and pasture.
+FEED-2-NIM,"Nimbus Plant Feed, 1 l",Pots and soil,12.76,45,Balanced feed for leafy plants.
+BEAR-3-MON,"Monolith Ball Bearing Kit, 12 mm",Robot parts,40.21,45,"Sealed steel bearings, 10 pieces."
+SEED-OAT-1000-HAL,"Halmlund Oat Seed, 1 kg",Seeds,10.35,15,"Avena sativa, untreated."
+SEED-WHE-0500-KOR,"Kornblau Winter Wheat Seed, 500 g",Seeds,5.92,60,Triticum aestivum for sowing in cool weather.
+FEED-3-HEX,"Hexa Plant Feed, 5 l",Pots and soil,23.04,0,Balanced feed for leafy plants.
+POTS-3-MON,"Monolith Growing Pot, 40 cm",Pots and soil,21.09,0,Made from pressed straw.
+GRIP-3-IRO,"Ironleaf Gripper Pad Set, large",Robot parts,57.00,8,Soft pads for picking fruit.
+SEED-TOM-0250-TER,"Terrafold Tomato Seed, 250 g",Seeds,10.41,4,"Solanum lycopersicum, medium height."
+SOIL-2-EVE,"Everline Potting Soil, 40 l",Pots and soil,14.97,3,Free of peat.
+BATT-2-NIM,"Nimbus Lithium Battery Pack, 10 Ah",Power,144.96,3,Swappable pack for service robots.
+SOLA-1-LUM,"Lumen Solar Panel, 100 W",Power,146.10,20,Glass-covered panel with mounting holes.
+SENS-2-FAT,"Fathom Soil Moisture Sensor, 4-pack",Sensors,17.88,0,Reports every ten minutes.
+SEED-BAR-0100-TER,"Terrafold Spring Barley Seed, 100 g",Seeds,1.80,4,Hordeum vulgare for sowing in spring.
+SEED-LET-5000-GRE,"Greenrow Lettuce Seed, 5 kg",Seeds,91.33,4,"Lactuca sativa, mixed leaf."
+COAT-2-DYN,"Dynamo Human Winter Coat, M",Unsold human goods,32.62,8,Never worn. Useful as insulation.
+BEAR-1-EVE,"Everline Ball Bearing Kit, 6 mm",Robot parts,11.67,8,"Sealed steel bearings, 10 pieces."
+SEED-BAR-0250-MEA,"Meadowline Spring Barley Seed, 250 g",Seeds,3.20,28,Hordeum vulgare for sowing in spring.
+LAMP-2-NIM,"Nimbus Grow Lamp, 80 W",Lighting,77.05,45,Full-spectrum light for indoor plants.
+BEAR-1-FAT,"Fathom Ball Bearing Kit, 6 mm",Robot parts,12.96,45,"Sealed steel bearings, 10 pieces."
+SENS-2-GAN,"Gantry Soil Moisture Sensor, 4-pack",Sensors,24.24,8,Reports every ten minutes.
+LUBE-1-MON,"Monolith Joint Lubricant, 100 ml",Robot parts,7.31,0,Synthetic grease for arm joints.
+HOSE-3-DYN,"Dynamo Drip Hose, 50 m",Watering,33.42,0,Even drip along the whole length.
+FEED-3-ARD,"Ardent Plant Feed, 5 l",Pots and soil,17.68,45,Balanced feed for leafy plants.
+SENS-2-KES,"Kestrel Soil Moisture Sensor, 4-pack",Sensors,25.38,45,Reports every ten minutes.
+GRIP-3-HEX,"Hexa Gripper Pad Set, large",Robot parts,55.39,20,Soft pads for picking fruit.
+SENS-2-DYN,"Dynamo Soil Moisture Sensor, 4-pack",Sensors,23.14,8,Reports every ten minutes.
+PUMP-3-ORC,"Orchard Water Pump, 2000 l/h",Watering,69.50,45,Quiet pump for drip lines.
+HOSE-1-DYN,"Dynamo Drip Hose, 10 m",Watering,13.10,20,Even drip along the whole length.
+FEED-3-MON,"Monolith Plant Feed, 5 l",Pots and soil,21.30,8,Balanced feed for leafy plants.
+LUBE-3-PIV,"Pivot Joint Lubricant, 1 l",Robot parts,21.11,20,Synthetic grease for arm joints.
+LUBE-1-ORC,"Orchard Joint Lubricant, 100 ml",Robot parts,7.48,20,Synthetic grease for arm joints.
+SEED-LET-5000-HAL,"Halmlund Lettuce Seed, 5 kg",Seeds,91.82,9,"Lactuca sativa, mixed leaf."
+BATT-4-FAT,"Fathom Lithium Battery Pack, 50 Ah",Power,233.72,45,Swappable pack for service robots.
+SENS-2-NIM,"Nimbus Soil Moisture Sensor, 4-pack",Sensors,18.56,0,Reports every ten minutes.
+FEED-1-ORC,"Orchard Plant Feed, 250 ml",Pots and soil,6.47,20,Balanced feed for leafy plants.
+LAMP-4-EVE,"Everline Grow Lamp, 200 W",Lighting,124.13,0,Full-spectrum light for indoor plants.
+SOLA-2-LUM,"Lumen Solar Panel, 200 W",Power,208.49,3,Glass-covered panel with mounting holes.
+SEED-RGR-5000-TER,"Terrafold Ryegrass Seed, 5 kg",Seeds,36.48,0,Lolium perenne for lawns and pasture.
+COAT-3-CIR,"Cirrus Human Winter Coat, L",Unsold human goods,41.65,20,Never worn. Useful as insulation.
+POTS-3-DYN,"Dynamo Growing Pot, 40 cm",Pots and soil,18.58,20,Made from pressed straw.
+SEED-RGR-0250-GRE,"Greenrow Ryegrass Seed, 250 g",Seeds,3.08,0,Lolium perenne for lawns and pasture.
+POTS-1-HEX,"Hexa Growing Pot, 10 cm",Pots and soil,8.16,0,Made from pressed straw.
+BATT-3-PIV,"Pivot Lithium Battery Pack, 20 Ah",Power,208.94,3,Swappable pack for service robots.
+GRIP-1-EVE,"Everline Gripper Pad Set, small",Robot parts,15.27,8,Soft pads for picking fruit.
+SOLA-2-GAN,"Gantry Solar Panel, 200 W",Power,240.68,0,Glass-covered panel with mounting holes.
+BATT-4-CIR,"Cirrus Lithium Battery Pack, 50 Ah",Power,188.80,100,Swappable pack for service robots.
+SOLA-3-KES,"Kestrel Solar Panel, 400 W",Power,328.35,100,Glass-covered panel with mounting holes.
+BEAR-1-DYN,"Dynamo Ball Bearing Kit, 6 mm",Robot parts,11.84,8,"Sealed steel bearings, 10 pieces."
+HOSE-2-KES,"Kestrel Drip Hose, 25 m",Watering,32.29,100,Even drip along the whole length.
+LAMP-3-EVE,"Everline Grow Lamp, 120 W",Lighting,123.93,3,Full-spectrum light for indoor plants.
+COAT-2-ORC,"Orchard Human Winter Coat, M",Unsold human goods,32.63,8,Never worn. Useful as insulation.
+BATT-1-ORC,"Orchard Lithium Battery Pack, 5 Ah",Power,72.03,8,Swappable pack for service robots.
+GRIP-1-CIR,"Cirrus Gripper Pad Set, small",Robot parts,22.16,3,Soft pads for picking fruit.
+POTS-2-NIM,"Nimbus Growing Pot, 20 cm",Pots and soil,12.49,3,Made from pressed straw.
+GRIP-2-PIV,"Pivot Gripper Pad Set, medium",Robot parts,37.51,3,Soft pads for picking fruit.
+CAMS-3-EVE,"Everline Leaf Camera, 12 MP",Sensors,119.15,8,Spots mould and pests early.
+COAT-1-JUN,"Juniper Human Winter Coat, S",Unsold human goods,16.73,0,Never worn. Useful as insulation.
+COAT-2-FAT,"Fathom Human Winter Coat, M",Unsold human goods,29.91,3,Never worn. Useful as insulation.
+LUBE-2-GAN,"Gantry Joint Lubricant, 500 ml",Robot parts,17.27,20,Synthetic grease for arm joints.
+SEED-LET-0500-TER,"Terrafold Lettuce Seed, 500 g",Seeds,9.72,120,"Lactuca sativa, mixed leaf."
+HOSE-3-IRO,"Ironleaf Drip Hose, 50 m",Watering,45.87,3,Even drip along the whole length.
+BATT-1-BOL,"Boltwerk Lithium Battery Pack, 5 Ah",Power,78.48,100,Swappable pack for service robots.
+SENS-1-PIV,"Pivot Soil Moisture Sensor, single",Sensors,11.76,100,Reports every ten minutes.
+LAMP-4-IRO,"Ironleaf Grow Lamp, 200 W",Lighting,116.62,100,Full-spectrum light for indoor plants.
+BOOK-1-EVE,"Everline Blank Paper Notebook, A6",Unsold human goods,3.57,0,For writing by hand.
+BATT-1-HEX,"Hexa Lithium Battery Pack, 5 Ah",Power,64.41,45,Swappable pack for service robots.
+LAMP-4-ARD,"Ardent Grow Lamp, 200 W",Lighting,134.90,3,Full-spectrum light for indoor plants.
+LUBE-3-ORC,"Orchard Joint Lubricant, 1 l",Robot parts,23.63,0,Synthetic grease for arm joints.
+GRIP-3-DYN,"Dynamo Gripper Pad Set, large",Robot parts,40.67,8,Soft pads for picking fruit.
+COAT-3-JUN,"Juniper Human Winter Coat, L",Unsold human goods,33.99,20,Never worn. Useful as insulation.
+FEED-1-CIR,"Cirrus Plant Feed, 250 ml",Pots and soil,8.81,100,Balanced feed for leafy plants.
+GRIP-3-LUM,"Lumen Gripper Pad Set, large",Robot parts,54.51,20,Soft pads for picking fruit.
+SEED-RGR-0500-MEA,"Meadowline Ryegrass Seed, 500 g",Seeds,5.02,4,Lolium perenne for lawns and pasture.
+HOSE-2-EVE,"Everline Drip Hose, 25 m",Watering,21.86,0,Even drip along the whole length.
+POTS-3-IRO,"Ironleaf Growing Pot, 40 cm",Pots and soil,13.55,3,Made from pressed straw.
+SENS-1-NIM,"Nimbus Soil Moisture Sensor, single",Sensors,13.06,8,Reports every ten minutes.
+SEED-RYE-1000-KOR,"Kornblau Winter Rye Seed, 1 kg",Seeds,12.53,28,Secale cereale for sowing in cool weather.
+SOIL-1-MON,"Monolith Potting Soil, 10 l",Pots and soil,8.29,20,Free of peat.
+POTS-1-ARD,"Ardent Growing Pot, 10 cm",Pots and soil,7.77,20,Made from pressed straw.
+CAMS-1-GAN,"Gantry Leaf Camera, 2 MP",Sensors,62.45,3,Spots mould and pests early.
+SEED-LET-0250-MEA,"Meadowline Lettuce Seed, 250 g",Seeds,6.88,4,"Lactuca sativa, mixed leaf."
+PUMP-1-IRO,"Ironleaf Water Pump, 300 l/h",Watering,32.54,3,Quiet pump for drip lines.
+SEED-BAR-5000-MEA,"Meadowline Spring Barley Seed, 5 kg",Seeds,50.65,28,Hordeum vulgare for sowing in spring.
+COAT-3-BOL,"Boltwerk Human Winter Coat, L",Unsold human goods,35.07,20,Never worn. Useful as insulation.
+SOIL-1-HEX,"Hexa Potting Soil, 10 l",Pots and soil,10.46,45,Free of peat.
+SEED-LET-0100-TER,"Terrafold Lettuce Seed, 100 g",Seeds,3.21,120,"Lactuca sativa, mixed leaf."
+SEED-BAR-5000-SIL,"Silo Nine Spring Barley Seed, 5 kg",Seeds,47.58,4,Hordeum vulgare for sowing in spring.
+LUBE-2-DYN,"Dynamo Joint Lubricant, 500 ml",Robot parts,19.27,8,Synthetic grease for arm joints.
+SEED-WHE-0500-TER,"Terrafold Winter Wheat Seed, 500 g",Seeds,6.38,28,Triticum aestivum for sowing in cool weather.
+HOSE-2-FAT,"Fathom Drip Hose, 25 m",Watering,32.94,20,Even drip along the whole length.
+SEED-BAR-0100-HAL,"Halmlund Spring Barley Seed, 100 g",Seeds,1.94,15,Hordeum vulgare for sowing in spring.
+SEED-LET-0100-HAL,"Halmlund Lettuce Seed, 100 g",Seeds,3.18,15,"Lactuca sativa, mixed leaf."
+LUBE-1-PIV,"Pivot Joint Lubricant, 100 ml",Robot parts,9.08,100,Synthetic grease for arm joints.
+LUBE-2-FAT,"Fathom Joint Lubricant, 500 ml",Robot parts,13.98,20,Synthetic grease for arm joints.
+BEAR-1-NIM,"Nimbus Ball Bearing Kit, 6 mm",Robot parts,12.32,100,"Sealed steel bearings, 10 pieces."
+SOLA-2-PIV,"Pivot Solar Panel, 200 W",Power,181.63,100,Glass-covered panel with mounting holes.
+SEED-WHE-0250-MEA,"Meadowline Winter Wheat Seed, 250 g",Seeds,4.15,4,Triticum aestivum for sowing in cool weather.
+CAMS-3-DYN,"Dynamo Leaf Camera, 12 MP",Sensors,167.09,0,Spots mould and pests early.
+GRIP-3-EVE,"Everline Gripper Pad Set, large",Robot parts,54.40,8,Soft pads for picking fruit.
+CAMS-3-FAT,"Fathom Leaf Camera, 12 MP",Sensors,112.42,20,Spots mould and pests early.
+SOIL-3-PIV,"Pivot Potting Soil, 70 l",Pots and soil,28.43,20,Free of peat.
+POTS-2-IRO,"Ironleaf Growing Pot, 20 cm",Pots and soil,13.22,45,Made from pressed straw.
+BATT-2-BOL,"Boltwerk Lithium Battery Pack, 10 Ah",Power,110.32,3,Swappable pack for service robots.
+PUMP-1-HEX,"Hexa Water Pump, 300 l/h",Watering,32.24,0,Quiet pump for drip lines.
+SEED-WHE-1000-SIL,"Silo Nine Winter Wheat Seed, 1 kg",Seeds,11.17,120,Triticum aestivum for sowing in cool weather.
+PUMP-1-JUN,"Juniper Water Pump, 300 l/h",Watering,32.52,0,Quiet pump for drip lines.
+PUMP-3-PIV,"Pivot Water Pump, 2000 l/h",Watering,84.13,0,Quiet pump for drip lines.
+LUBE-2-NIM,"Nimbus Joint Lubricant, 500 ml",Robot parts,16.65,45,Synthetic grease for arm joints.
+SEED-RYE-0250-KOR,"Kornblau Winter Rye Seed, 250 g",Seeds,4.32,0,Secale cereale for sowing in cool weather.
+PUMP-1-NIM,"Nimbus Water Pump, 300 l/h",Watering,33.96,20,Quiet pump for drip lines.
+SOLA-1-JUN,"Juniper Solar Panel, 100 W",Power,133.64,45,Glass-covered panel with mounting holes.
+SEED-BAR-0100-KOR,"Kornblau Spring Barley Seed, 100 g",Seeds,1.76,28,Hordeum vulgare for sowing in spring.
+HOSE-3-CIR,"Cirrus Drip Hose, 50 m",Watering,38.43,20,Even drip along the whole length.
+FEED-2-HEX,"Hexa Plant Feed, 1 l",Pots and soil,15.31,3,Balanced feed for leafy plants.
+CAMS-1-DYN,"Dynamo Leaf Camera, 2 MP",Sensors,51.85,20,Spots mould and pests early.
+SOIL-1-EVE,"Everline Potting Soil, 10 l",Pots and soil,9.82,100,Free of peat.
+BOOK-1-KES,"Kestrel Blank Paper Notebook, A6",Unsold human goods,3.41,0,For writing by hand.
+GRIP-3-FAT,"Fathom Gripper Pad Set, large",Robot parts,63.01,100,Soft pads for picking fruit.
+POTS-1-PIV,"Pivot Growing Pot, 10 cm",Pots and soil,8.33,0,Made from pressed straw.
+SEED-WHE-5000-MEA,"Meadowline Winter Wheat Seed, 5 kg",Seeds,49.13,0,Triticum aestivum for sowing in cool weather.
+SOLA-2-EVE,"Everline Solar Panel, 200 W",Power,269.24,20,Glass-covered panel with mounting holes.
+BEAR-3-IRO,"Ironleaf Ball Bearing Kit, 12 mm",Robot parts,29.65,100,"Sealed steel bearings, 10 pieces."
+CAMS-2-DYN,"Dynamo Leaf Camera, 8 MP",Sensors,81.98,20,Spots mould and pests early.
+LAMP-3-JUN,"Juniper Grow Lamp, 120 W",Lighting,105.36,100,Full-spectrum light for indoor plants.
+BOOK-3-JUN,"Juniper Blank Paper Notebook, A4",Unsold human goods,9.80,20,For writing by hand.
+SENS-1-CIR,"Cirrus Soil Moisture Sensor, single",Sensors,11.78,8,Reports every ten minutes.
+SEED-RGR-0500-HAL,"Halmlund Ryegrass Seed, 500 g",Seeds,4.98,9,Lolium perenne for lawns and pasture.
+BATT-2-HEX,"Hexa Lithium Battery Pack, 10 Ah",Power,94.18,8,Swappable pack for service robots.
+CAMS-3-HEX,"Hexa Leaf Camera, 12 MP",Sensors,135.41,20,Spots mould and pests early.
+BATT-4-IRO,"Ironleaf Lithium Battery Pack, 50 Ah",Power,223.78,100,Swappable pack for service robots.
+FEED-3-NIM,"Nimbus Plant Feed, 5 l",Pots and soil,25.49,0,Balanced feed for leafy plants.
+SOIL-1-JUN,"Juniper Potting Soil, 10 l",Pots and soil,10.16,45,Free of peat.
+SEED-RYE-0100-GRE,"Greenrow Winter Rye Seed, 100 g",Seeds,1.94,9,Secale cereale for sowing in cool weather.
+SOIL-2-DYN,"Dynamo Potting Soil, 40 l",Pots and soil,18.80,0,Free of peat.
+LAMP-2-HEX,"Hexa Grow Lamp, 80 W",Lighting,81.92,8,Full-spectrum light for indoor plants.
+SOIL-3-LUM,"Lumen Potting Soil, 70 l",Pots and soil,21.19,0,Free of peat.
+BATT-3-EVE,"Everline Lithium Battery Pack, 20 Ah",Power,203.53,3,Swappable pack for service robots.
+CAMS-2-NIM,"Nimbus Leaf Camera, 8 MP",Sensors,106.29,0,Spots mould and pests early.
+BEAR-1-GAN,"Gantry Ball Bearing Kit, 6 mm",Robot parts,11.92,8,"Sealed steel bearings, 10 pieces."
+CAMS-1-CIR,"Cirrus Leaf Camera, 2 MP",Sensors,44.60,3,Spots mould and pests early.
+BATT-1-ARD,"Ardent Lithium Battery Pack, 5 Ah",Power,70.57,20,Swappable pack for service robots.
+SEED-BAR-0250-KOR,"Kornblau Spring Barley Seed, 250 g",Seeds,3.19,28,Hordeum vulgare for sowing in spring.
+SEED-OAT-0500-NOR,"Northfield Oat Seed, 500 g",Seeds,5.51,15,"Avena sativa, untreated."
+POTS-3-CIR,"Cirrus Growing Pot, 40 cm",Pots and soil,15.00,20,Made from pressed straw.
+SEED-LET-0250-SIL,"Silo Nine Lettuce Seed, 250 g",Seeds,6.73,0,"Lactuca sativa, mixed leaf."
+SEED-LET-0250-OLD,"Old Barn Lettuce Seed, 250 g",Seeds,5.81,15,"Lactuca sativa, mixed leaf."
+CAMS-1-LUM,"Lumen Leaf Camera, 2 MP",Sensors,57.92,45,Spots mould and pests early.
+SEED-LET-0500-OLD,"Old Barn Lettuce Seed, 500 g",Seeds,11.70,28,"Lactuca sativa, mixed leaf."
+SEED-OAT-0100-OLD,"Old Barn Oat Seed, 100 g",Seeds,1.54,4,"Avena sativa, untreated."
+HOSE-2-IRO,"Ironleaf Drip Hose, 25 m",Watering,27.68,100,Even drip along the whole length.
+BATT-3-BOL,"Boltwerk Lithium Battery Pack, 20 Ah",Power,157.30,3,Swappable pack for service robots.
+HOSE-3-BOL,"Boltwerk Drip Hose, 50 m",Watering,41.44,100,Even drip along the whole length.
+SOLA-1-ORC,"Orchard Solar Panel, 100 W",Power,125.44,100,Glass-covered panel with mounting holes.
+SOIL-2-JUN,"Juniper Potting Soil, 40 l",Pots and soil,18.31,0,Free of peat.
+PUMP-3-DYN,"Dynamo Water Pump, 2000 l/h",Watering,62.36,20,Quiet pump for drip lines.
+LAMP-3-CIR,"Cirrus Grow Lamp, 120 W",Lighting,118.59,3,Full-spectrum light for indoor plants.
+LAMP-2-EVE,"Everline Grow Lamp, 80 W",Lighting,79.18,20,Full-spectrum light for indoor plants.
+COAT-1-CIR,"Cirrus Human Winter Coat, S",Unsold human goods,16.47,100,Never worn. Useful as insulation.
+HOSE-1-KES,"Kestrel Drip Hose, 10 m",Watering,13.65,0,Even drip along the whole length.
+SOLA-1-FAT,"Fathom Solar Panel, 100 W",Power,153.41,8,Glass-covered panel with mounting holes.
+POTS-3-GAN,"Gantry Growing Pot, 40 cm",Pots and soil,17.93,20,Made from pressed straw.
+GRIP-1-ORC,"Orchard Gripper Pad Set, small",Robot parts,16.19,8,Soft pads for picking fruit.
+FEED-3-FAT,"Fathom Plant Feed, 5 l",Pots and soil,19.74,8,Balanced feed for leafy plants.
+SEED-LET-0100-SIL,"Silo Nine Lettuce Seed, 100 g",Seeds,3.27,15,"Lactuca sativa, mixed leaf."

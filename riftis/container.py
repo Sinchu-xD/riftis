@@ -103,15 +103,19 @@ def with_packages(file):
 
 
 @contextlib.contextmanager
-def start(arguments, folder, seconds, image=IMAGE):
-    """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`."""
+def start(arguments, folder, seconds, image=IMAGE, hosts=()):
+    """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`.
+
+    `hosts` are the website names that lead back into the container.
+    """
     _get_image()
     _forget_dead_runs()
     files = _archive({file.name: file.read_bytes() for file in Path(folder).iterdir()})
     name = f"riftis-{int(time.time() + seconds) + 60}-{uuid.uuid4().hex}"
     # The limit inside the container only matters if Riftis is killed and cannot stop the container itself.
     # -S matters: without it, Python would run a package's own start-up file before the filter exists.
-    _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *LIMITS, image,
+    _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *LIMITS,
+             *(f"--add-host={host}:127.0.0.1" for host in hosts), image,
              "python", "-I", "-S", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
     with contextlib.ExitStack() as cleanup:
         client = cleanup.enter_context(subprocess.Popen(

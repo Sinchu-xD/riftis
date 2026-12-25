@@ -355,6 +355,17 @@ def wheel(name, files):
     return {f"{name}-1.0-py3-none-any.whl": data.getvalue()}
 
 
+class PackageImages(unittest.TestCase):
+    def test_another_recipe_or_list_gives_another_image(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(container, "_docker", return_value=mock.Mock(returncode=0)):
+            file, names = Path(folder, "requirements.txt"), []
+            for text, recipe in (("a==1", "x"), ("a==1", "x"), ("a==2", "x"), ("a==1", "y")):
+                file.write_text(text)
+                with mock.patch.object(container, "DOCKERFILE", recipe):
+                    names.append(container.with_packages(file))
+        self.assertEqual((names[0] == names[1], len(set(names))), (True, 3))
+
+
 class Packages(Contained):
     def install(self, requirements):
         with tempfile.TemporaryDirectory() as folder:
@@ -420,9 +431,9 @@ class Packages(Contained):
 
     def test_a_long_line_is_checked_at_once(self):
         start = time.monotonic()
-        for line in ("a " + "==1 " * 5000 + "/", "a" + " " * 50_000 + "/", "a==" + "1!" * 20_000 + "/", "a ;" + " " * 50_000 + "/", "a==1" + " ," * 20_000 + "/"):
+        for line in ("a " + "==1 " * 5000 + "/", "a" + " " * 50_000 + "/", "a==" + "1!" * 20_000 + "/", "a ;" + " " * 200_000 + "/", "a==1" + " ," * 20_000 + "/"):
             self.assertIsNone(container.REQUIREMENT.fullmatch(line))
-        self.assertLess(time.monotonic() - start, 5)
+        self.assertLess(time.monotonic() - start, 2)
 
     def test_only_names_and_versions_are_accepted(self):
         digest = "--hash=sha256:" + "0" * 64

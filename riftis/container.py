@@ -32,8 +32,9 @@ RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action ig
     && python -c "import site; open(site.getsitepackages()[0] + '/riftis.pth', 'w').write('/packages')"
 """
 # A name, versions, a condition and checksums. Options, links and paths could switch the rules above off.
-REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+(\s*,)?)*(\s*;[\w\s.'\"<>=!~()]*)?"
-                         r"(\s+--hash=sha256:[0-9a-f]{64})*", re.ASCII | re.IGNORECASE)
+# The `*+` never gives anything back, so a long line cannot take long.
+REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+(\s*,)?)*(\s*;[\w\s.'\"<>=!~()]*+)?"
+                         r"(\s*+(?<=\s)--hash=sha256:[0-9a-f]{64})*", re.ASCII | re.IGNORECASE)
 
 # Docker's own filter misses one 32-bit call that opens a channel (VSOCK) to the machine that runs the containers.
 # So before the agent exists, this adds a filter that allows only ordinary 64-bit calls. Nothing can remove it later.

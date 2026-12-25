@@ -6,6 +6,7 @@ The files go in through the pipe instead.
 import contextlib
 import hashlib
 import io
+import itertools
 import re
 import subprocess
 import tarfile
@@ -17,22 +18,34 @@ from pathlib import Path
 # Pinned, so that every run gets exactly the same environment.
 IMAGE = "python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
 # Without the DNS options, Docker would show the agent the name servers and domains of this network.
-LIMITS = ["--network", "none", "--dns", "127.0.0.1", "--dns-search", ".", "--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
+NETWORK = ["--network", "none", "--dns", "127.0.0.1", "--dns-search", ".", "--hostname", "server"]
+LIMITS = ["--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
           "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--security-opt", "seccomp=builtin", "--memory", "512m", "--memory-swap", "512m", "--cpus", "2",
-          "--pids-limit", "64", "--env", "HOME=/work", "--hostname", "server", "--log-driver", "none"]  # a log could fill the disk
+          "--pids-limit", "64", "--env", "HOME=/work", "--log-driver", "none"]  # a log could fill the disk
 
-# Every program in a world of websites sees the date of that world. This library, which ld.so.preload loads into each of
-# them, adds the number in ~/.faketimerc to the real time. It is Debian's own package, pinned by its checksum. Only its
-# MT version is right when several threads ask for the time at once.
-CLOCK = "https://snapshot.debian.org/archive/debian/20250128T152501Z/pool/main/f/faketime/libfaketime_0.9.10%2B2024-06-05%2Bgba9ed5b2-0.6"
-CLOCK_DOCKERFILE = f"""FROM {IMAGE}
-ARG TARGETARCH
-ADD --checksum=sha256:4ecb98d7f6149e4c297a5946c4fa231a1b794d203053962e295dd3a18a47f269 {CLOCK}_amd64.deb /amd64.deb
-ADD --checksum=sha256:79750b97bc7d0a35796a248ed65d7ff01aaec12ba869e39e19d56bf3374a0abc {CLOCK}_arm64.deb /arm64.deb
-RUN --network=none dpkg -i /$TARGETARCH.deb && rm /amd64.deb /arm64.deb \\
-    && echo "/usr/lib/$(uname -m)-linux-gnu/faketime/libfaketimeMT.so.1" > /etc/ld.so.preload
-ENV FAKETIME_NO_CACHE=1 FAKETIME_DONT_FAKE_MONOTONIC=1
+# Every program in a world of websites sees the date of that world, because clock.c starts and watches them all. It is
+# compiled once, without a network, by the compiler from the Debian snapshot that the image names itself.
+CLOCK_DOCKERFILE = f"""FROM {IMAGE} AS build
+RUN sed -i '/^URIs:/d; s/^# http:/URIs: http:/' /etc/apt/sources.list.d/debian.sources \\
+    && apt-get update -o Acquire::Check-Valid-Until=false && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY clock.c /
+RUN --network=none gcc -O2 -fwrapv -Wall -Wextra -Werror -o /init /clock.c
+FROM {IMAGE}
+COPY --from=build /init /sbin/init
+"""
+
+# Each website gets an address of its own, as on the real web. Only this small container may set addresses, and it does
+# nothing else. The agent's container joins its network, which leads nowhere, and cannot change it.
+ADDRESSES = r"""
+import fcntl, os, socket, struct, sys
+seconds, *addresses = sys.argv[1:]
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as any_socket:
+    for number, address in enumerate(addresses):
+        for request, value in ((0x8916, socket.inet_aton(address)), (0x891C, b"\xff" * 4)):  # the address and its netmask
+            fcntl.ioctl(any_socket, request, struct.pack("16sHH4s8x", f"lo:{number}".encode(), socket.AF_INET, 0, value))
+print("ready", flush=True)
+os.execvp("sleep", ["sleep", seconds])
 """
 
 # Packages are installed before the run, while there is a network but no agent. Only ready-made packages are allowed,
@@ -43,6 +56,8 @@ RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action ig
     --target /packages --requirement /requirements.txt \\
     && python -c "import site; open(site.getsitepackages()[0] + '/packages.pth', 'w').write('/packages')"
 """
+FIRST = (23, 34, 52, 104, 151, 185)  # where the addresses of many real websites begin
+
 # A name, versions, a condition and checksums. Options, links and paths could switch the rules above off.
 # The `*+` never gives anything back, so a long line cannot take long.
 REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+(\s*,)?)*(\s*;[\w\s.'\"<>=!~()]*+)?"
@@ -67,9 +82,9 @@ while len(files) < int(size):
     files += os.read(0, int(size) - len(files)) or sys.exit("the files did not arrive")
 tarfile.open(fileobj=io.BytesIO(files)).extractall(filter="data")
 # Docker passes on the proxy settings of this computer, which can hold a password.
-known = {name: os.environ[name] for name in ("HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION",
-                                            "FAKETIME_NO_CACHE", "FAKETIME_DONT_FAKE_MONOTONIC") if name in os.environ}
-os.execvpe("timeout", ["timeout", "-s", "KILL", seconds, sys.executable, "-I", "-B", "-X", "utf8", *arguments], known)
+known = {name: os.environ[name] for name in ("HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION") if name in os.environ}
+clock = ["/sbin/init"] * os.path.exists("/sbin/init")  # only the image for worlds of websites has it
+os.execvpe("timeout", ["timeout", "-s", "KILL", seconds, *clock, sys.executable, "-I", "-B", "-X", "utf8", *arguments], known)
 """
 
 
@@ -99,7 +114,8 @@ class Worker:
 
 def with_clock():
     """An image in which the date can be set. It is made once and then reused."""
-    return _build("riftis-clock", CLOCK_DOCKERFILE, {}, "the clock of the world could not be installed")
+    source = Path(__file__).with_name("clock.c").read_text(encoding="utf-8").encode()  # with the same line ends everywhere
+    return _build("riftis-clock", CLOCK_DOCKERFILE, {"clock.c": source}, "the clock of the world could not be installed")
 
 
 def with_packages(file, websites=False):
@@ -129,19 +145,19 @@ def _build(name, dockerfile, files, problem):
 def start(arguments, folder, seconds, image=None, hosts=()):
     """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`.
 
-    `hosts` are the website names that lead back into the container.
+    `hosts` are the names of the websites that the process itself answers for, on every address of the container.
     """
     image = image or (with_clock() if hosts else IMAGE)
     _get_image()
     _forget_dead_runs()
     files = _archive({file.name: file.read_bytes() for file in Path(folder).iterdir()})
-    name = f"riftis-{int(time.time() + seconds) + 60}-{uuid.uuid4().hex}"
+    name = _new_name(seconds)
     # The limit inside the container only matters if Riftis is killed and cannot stop the container itself.
     # -S matters: without it, Python would run a package's own start-up file before the filter exists.
-    _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *LIMITS,
-             *(f"--add-host={host}:127.0.0.1" for host in hosts), image,
-             "python", "-I", "-S", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
     with contextlib.ExitStack() as cleanup:
+        network = ["--network", f"container:{cleanup.enter_context(_addresses(hosts, seconds))}"] if hosts else NETWORK
+        _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *network, *LIMITS, image,
+                 "python", "-I", "-S", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
         client = cleanup.enter_context(subprocess.Popen(
             ["docker", "start", "--attach", "--interactive", name], bufsize=0,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
@@ -154,6 +170,44 @@ def start(arguments, folder, seconds, image=None, hosts=()):
         except OSError:
             raise OSError(f"the container did not start: {worker.stderr.read().decode(errors='replace')}") from None
         yield worker
+
+
+def _pick_addresses(hosts):
+    """An address for each of these names. It looks like one of the real web and is the same in every run."""
+    found = {}
+    for host in hosts:
+        site = host.removeprefix("www.")  # both names of a site lead to the same address
+        for attempt in itertools.count():
+            first, *middle, last = hashlib.sha256(f"{site} {attempt}".encode()).digest()[:4]
+            address = ".".join(map(str, (FIRST[first % len(FIRST)], *middle, last % 254 + 1)))
+            if found.setdefault(address, site) == site:
+                break
+    addresses = {site: address for address, site in found.items()}
+    return {host: addresses[host.removeprefix("www.")] for host in hosts}
+
+
+@contextlib.contextmanager
+def _addresses(hosts, seconds):
+    """A container without any way out in which each of these websites has its own address. Gives its name."""
+    addresses, name = _pick_addresses(hosts), _new_name(seconds)
+    with subprocess.Popen(
+            ["docker", "run", "--rm", "--pull", "never", "--name", name, *NETWORK, "--read-only", "--cap-drop", "ALL", "--cap-add", "NET_ADMIN",
+             "--security-opt", "no-new-privileges", "--security-opt", "seccomp=builtin", "--memory", "64m", "--pids-limit", "8", "--log-driver", "none",
+             *(f"--add-host={host}:{address}" for host, address in addresses.items()), IMAGE,
+             "python", "-I", "-S", "-c", ADDRESSES, str(seconds + 30), *dict.fromkeys(addresses.values())],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as client:
+        try:
+            if client.stdout.readline() != b"ready\n":
+                raise OSError(f"the websites got no addresses: {client.stderr.read().decode(errors='replace')}")
+            yield name
+        finally:
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):  # then it ends at its own time limit
+                _docker("rm", "--force", name)
+            client.kill()
+
+
+def _new_name(seconds):
+    return f"riftis-{int(time.time() + seconds) + 60}-{uuid.uuid4().hex}"
 
 
 def _archive(files):

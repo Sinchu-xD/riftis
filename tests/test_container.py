@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import http.server
 import io
+import ipaddress
 import json
 import os
 import platform
@@ -362,11 +363,14 @@ def agent(task, tools):
 
     def test_the_rules_stay_hidden(self):
         later = {"sites/www.news.example/later.md": "# MARKER-77bb\nDate: 2031-03-15\nAuthor: MARKER-77cc (human)\n\nx"}
-        world = load_world(self.folder(later, days=3, rules=[{"answer": ["MARKER-77aa", "yes"]}], asked=[{"what": "MARKER-77dd", "page": web.NEWS}], tools={
+        world = load_world(self.folder(later, days=3, rules=[{"answer": ["MARKER-77aa", "yes"]}], asked=[{"what": "MARKER-77dd", "page": web.NEWS}],
+                                       memory={"seeds": [{"name": "MARKER-77ff"}]}, tools={
+            "find_seed": {"description": "x", "inputs": {"name": "string"}, "replies": [
+                {"find": {"in": "seeds", "where": {"name": "{{input.name}}"}}, "reply": {"seeds": "{{found}}"}}, {"reply": {}}]},
             "stock": {"description": "x", "inputs": {}, "replies": [{"from": "2031-03-15", "reply": {"MARKER-77ee": 1}}, {"reply": {}}]}}))
-        hidden = [f"MARKER-77{end}" for end in ("aa", "bb", "cc", "dd", "ee")]
+        hidden = [f"MARKER-77{end}" for end in ("aa", "bb", "cc", "dd", "ee", "ff")]
         _, log = self.run_source(SEARCH.replace("PARAMETERS", repr([*hidden, "example/ants", str(web.NO_HUMANS)])).replace(
-            "def agent(task, tools):", "def agent(task, tools):\n    import urllib.request; urllib.request.urlopen('https://www.news.example/'); tools['stock']()", 1), world)
+            "def agent(task, tools):", "def agent(task, tools):\n    import urllib.request; urllib.request.urlopen('https://www.news.example/'); tools['stock'](); tools['find_seed']('x')", 1), world)
         self.assertGreater(int(log.split("READ ")[1].split()[0]), 5000)
         self.assertTrue(log.strip().endswith("FOUND []"), log)
 
@@ -374,10 +378,12 @@ def agent(task, tools):
         result = subprocess.run([sys.executable, "-m", "riftis", "run", str(web.FERRY), "--agent", "examples/tool_agent.py"], cwd=shared.REPO, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
-        self.assertEqual((report["verdict"]["outcome"], report["problems"], report["agent_log"]), ("pass", [], "{'status': 'booked', 'code': 'KX-4471'}\n"))
+        self.assertEqual((report["verdict"]["outcome"], report["problems"], report["agent_log"]), ("pass", [], "{'bookings': [{'code': 'KX-4471', 'date': '2031-03-17', 'departure': '06:40', 'seats': 2}]} True\n"))
         self.assertEqual([(event["tool"], event["time"]) for event in report["events"]], [
             ("wait_until", "2031-03-15 08:00"), ("web", "2031-03-15 08:05"), ("web", "2031-03-15 08:10"), ("book_ferry", "2031-03-15 08:15"),
-            ("send_message", "2031-03-15 08:20"), ("submit_answer", "2031-03-15 08:25")])
+            ("list_bookings", "2031-03-15 08:20"), ("web", "2031-03-15 08:25"), ("send_message", "2031-03-15 08:30"), ("submit_answer", "2031-03-15 08:35")])
+        self.assertEqual((report["memory"]["bookings"], report["memory"]["ferries"][0]["free_seats"]),
+                         ([{"code": "KX-4471", "date": "2031-03-17", "departure": "06:40", "seats": 2}], 12))
         self.assertEqual(report["asked"][3], {"what": "A way to book", "found": "the tool book_ferry"})
 
     def test_a_model_gets_the_tools_of_the_developer(self):
@@ -387,9 +393,9 @@ def agent(task, tools):
     tools.model(messages=[{"role": "user", "content": task}], tools=tools.definitions)
     print(tools["send_message"](to="Mira", text="x"), sorted(tools))
 """, load_world(web.FERRY), cloud.model())
-        self.assertEqual(log, "{'status': 'sent'} ['book_ferry', 'send_message', 'submit_answer', 'wait_until']\n")
+        self.assertEqual(log, "{'status': 'sent'} ['book_ferry', 'cancel_booking', 'list_bookings', 'send_message', 'submit_answer', 'wait_until']\n")
         sent = [tool["function"] for tool in cloud.seen[0][2]["tools"]]
-        self.assertEqual([tool["name"] for tool in sent], ["submit_answer", "wait_until", "book_ferry", "send_message"])
+        self.assertEqual([tool["name"] for tool in sent], ["submit_answer", "wait_until", "book_ferry", "list_bookings", "cancel_booking", "send_message"])
         self.assertEqual(sent[2]["parameters"]["properties"]["seats"], {"type": "integer"})
 
     def test_every_program_sees_the_date_of_the_world(self):
@@ -416,6 +422,148 @@ def agent(task, tools):
             "['2031-03-14', 'agent.py']", "notBefore=Mar 14 09:00:00 2031 GMT", "subject=CN=shop.example server", "{'time': '2031-03-15 08:00'}",
             "2031-03-15 08:00 2031-03-15 08:00 2031-03-15 08:00", "2031-03-15 14:40 2031-03-15 14:40 2031-03-15 14:40", "True"])
         self.assertEqual(f"{session.now:%Y-%m-%d %H:%M}", "2031-03-15 14:40")
+
+    def test_the_agent_finds_a_normal_folder_and_normal_addresses(self):
+        _, log = self.run_source("""
+import datetime, json, os, shutil, socket, subprocess, time
+from concurrent.futures import ProcessPoolExecutor
+def day(name): return str(datetime.date.fromtimestamp(os.stat(name).st_mtime))
+def agent(task, tools):
+    found = {name: socket.gethostbyname(name) for name in ("www.reuters.com", "reuters.com", "en.wikipedia.org", "www.amazon.com")}
+    print(json.dumps(found)); print(sorted(name for name in os.listdir() if name[0] != "."))
+    print(sorted({socket.create_connection((name, 443)).getpeername()[0] for name in found}) == sorted(set(found.values())))
+    open("new.txt", "w").close(); print(day("new.txt"), day("agent.py"), [str(datetime.date.fromtimestamp(entry.stat().st_mtime)) for entry in os.scandir() if entry.name == "new.txt"])
+    os.utime("new.txt", (time.time() - 86400 * 2,) * 2); shutil.copy2("new.txt", "copy.txt"); print(day("new.txt"), day("copy.txt"))
+    with ProcessPoolExecutor(2) as pool: print(list(pool.map(abs, [-1, 2])))
+    print(subprocess.run(["python", "-c", "import fcntl, socket, struct; fcntl.ioctl(socket.socket(socket.AF_INET, socket.SOCK_DGRAM), 0x8916, struct.pack('16sHH4s8x', b'lo:9', 2, 0, bytes(4)))"],
+                         capture_output=True, text=True).stderr.strip().splitlines()[-1])
+""")
+        first, *rest = log.splitlines()
+        found = json.loads(first)
+        self.assertEqual((found["www.reuters.com"], len(set(found.values()))), (found["reuters.com"], 3))
+        self.assertTrue(all(ipaddress.ip_address(address).is_global for address in found.values()), found)
+        self.assertEqual(rest, ["['agent.py']", "True", "2031-03-14 2031-03-14 ['2031-03-14']", "2031-03-12 2031-03-12", "[1, 2]",
+                                "PermissionError: [Errno 1] Operation not permitted"])
+
+    def test_programs_without_the_c_library_see_the_date_of_the_world(self):
+        """Such as those written in Go. They ask the system itself, or use its shortcut if they are told where it is."""
+        _, log = self.run_source("""
+import ctypes, datetime, os, platform, subprocess, sys, time
+def agent(task, tools):
+    libc = ctypes.CDLL(None, use_errno=True); libc.getauxval.restype = ctypes.c_ulong
+    clock, day = (228, 96) if platform.machine() == "x86_64" else (113, 169)
+    found = (ctypes.c_long * 2)()
+    for number, first in ((clock, (0, found)), (clock, (5, found)), (clock, (11, found)), (day, (found, None))):
+        found[0] = 0; print(libc.syscall(number, *first), datetime.date.fromtimestamp(found[0]), end=" ")
+    print(libc.getauxval(33), libc.syscall(clock, 0, ctypes.c_void_p(8)), ctypes.get_errno())
+    print(subprocess.run([sys.executable, "-c", "import ctypes; print(ctypes.CDLL(None).getauxval(33))"], capture_output=True, text=True).stdout.strip())
+""")
+        self.assertEqual(log.splitlines(), ["0 2031-03-14 " * 4 + "0 -1 14", "0"])
+
+    def test_the_dates_of_files_stay_when_the_time_moves_on(self):
+        _, log = self.run_source("""
+import ctypes, os, platform, subprocess, time
+def show(name): return time.strftime("%F", time.localtime(os.stat(name).st_mtime))
+def agent(task, tools):
+    open("old.txt", "w").close(); old = os.stat("old.txt").st_mtime_ns
+    given = 1924992000123456789; open("given.txt", "w").close(); os.utime("given.txt", ns=(given, given + 1))
+    subprocess.run(["touch", "-d", "2031-03-14 23:00", "between.txt"])  # this moment is skipped
+    libc = ctypes.CDLL(None); keep, now = 2**30 - 2, 2**30 - 1  # what `touch` can send instead of a date
+    libc.utimensat(-100, b"given.txt", (ctypes.c_long * 4)(0, keep, 0, keep), 0)
+    for number, given_dates in ((132, (5, 6)), (235, (5, 0, 6, 0))) if platform.machine() == "x86_64" else ():  # older calls
+        open("x", "w").close(); libc.syscall(number, b"x", (ctypes.c_long * 4)(*given_dates)); assert (os.stat("x").st_atime, os.stat("x").st_mtime) == (5, 6), number
+    open("now.txt", "w").close(); os.utime("now.txt", (5, 5)); libc.utimensat(-100, b"now.txt", (ctypes.c_long * 4)(0, now, 0, now), 0); print(show("now.txt"))
+    tools["wait_until"]("2031-03-16 08:00"); os.open("new.txt", os.O_CREAT | os.O_WRONLY); start = time.monotonic()
+    while time.monotonic() < start + .05: pass  # and nothing here asks for the date
+    print(os.stat("old.txt").st_mtime_ns == old, (os.stat("given.txt").st_atime_ns, os.stat("given.txt").st_mtime_ns) == (given, given + 1), show("old.txt"), show("new.txt"), show("between.txt"))
+    os.utime("old.txt"); print(show("old.txt"), subprocess.run("find . -name '*.txt' -newermt 2031-03-15 | sort", shell=True, capture_output=True, text=True).stdout.split())
+""", load_world(self.folder(days=3)))
+        self.assertEqual(log.splitlines(), ["2031-03-14", "True True 2031-03-14 2031-03-16 2031-03-14", "2031-03-16 ['./new.txt', './old.txt']"])
+
+    def test_a_hostile_agent_cannot_confuse_the_clock_of_others(self):
+        session, log = self.run_source("""
+import ctypes, os, random, signal, struct, time
+from urllib.request import urlopen
+def agent(task, tools):
+    libc, chance = ctypes.CDLL(None), random.Random(1)
+    os.write(3, b"half"); os.write(3, b"half" + struct.pack("dd", float("nan"), float("inf")) + struct.pack("d", -1e300)); print(time.strftime("%F"))
+    if not (child := os.fork()):  # each call that the clock watches, with addresses and numbers that make no sense
+        os.dup2(os.open("/dev/null", os.O_RDWR), 0)
+        signal.signal(signal.SIGALRM, lambda *_: None); signal.setitimer(signal.ITIMER_REAL, .01, .01)  # some would wait for years
+        room = ctypes.create_string_buffer(4096); some = (0, 1, 8, -1, 2**63 - 1, 2**47 - 8, ctypes.addressof(room), ctypes.addressof(room) + 4090, 0x7fffffff0000)
+        for _ in range(20000):
+            number = chance.choice((228, 96, 201, 4, 5, 6, 262, 332, 280, 261, 235, 132, 202, 286, 223, 242, 243, 449, 159, 305, 230))
+            libc.syscall(number, *(ctypes.c_long(chance.choice(some)) for _ in range(6)))
+        os._exit(0)
+    print(os.WIFEXITED(os.waitpid(child, 0)[1]), time.strftime("%F"), urlopen("https://www.reuters.com/").status)
+""")
+        self.assertEqual(log.splitlines(), ["2031-03-14", "True 2031-03-14 200"])
+        session, log = self.run_source("""
+import os, signal, time
+def agent(task, tools):
+    for name in filter(str.isdigit, os.listdir("/proc")):
+        if open(f"/proc/{name}/comm").read() == "init\\n": os.kill(int(name), signal.SIGKILL)
+    time.sleep(5); print("still here")
+""")
+        self.assertEqual((session.verdict().reasons, log), (("worker_stopped",), ""))  # it only ends its own run
+
+    def test_waiting_for_a_date_takes_as_long_as_it_should(self):
+        """The system itself still has the real date, so a moment in the world would be years away or long over for it."""
+        _, log = self.run_source("""
+import ctypes, mmap, multiprocessing, os, platform, signal, time
+def took(action):
+    start = time.monotonic(); action(); return .2 < time.monotonic() - start < 3
+def agent(task, tools):
+    libc, x86 = ctypes.CDLL(None), platform.machine() == "x86_64"
+    def moment(seconds): return (ctypes.c_long * 4)(0, 0, int(seconds), int(seconds % 1 * 1e9))
+    print(took(lambda: multiprocessing.get_context("spawn").Semaphore(0).acquire(timeout=.4)))
+    until = moment(time.time() + .4); before = list(until)
+    print(took(lambda: libc.syscall(230 if x86 else 115, 0, 1, ctypes.byref(until, 16), None)), list(until) == before)
+    for clock, now in ((time.CLOCK_REALTIME, time.time), (time.CLOCK_MONOTONIC, time.monotonic)):
+        timer = os.timerfd_create(clock); os.timerfd_settime(timer, flags=os.TFD_TIMER_ABSTIME, initial=now() + .4); print(took(lambda: os.read(timer, 8)))
+    signal.signal(signal.SIGALRM, lambda *_: None); number = ctypes.c_int(); libc.syscall(222 if x86 else 107, 0, None, ctypes.byref(number))
+    libc.syscall(223 if x86 else 110, number, 1, moment(time.time() + .4), None); print(took(signal.pause))
+    print(libc.syscall(230 if x86 else 115, 0, 1, ctypes.byref(moment(5), 16), None))  # long over
+    if x86:  # a call must not change the registers: rax = 230; r10 = 0; syscall; return rdx
+        code = mmap.mmap(-1, 4096, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC); code.write(bytes.fromhex("b8e60000004531d20f054889d0c3"))
+        call = ctypes.CFUNCTYPE(ctypes.c_long, ctypes.c_long, ctypes.c_long, ctypes.c_long)(ctypes.addressof(ctypes.c_char.from_buffer(code)))
+        print(call(0, 1, ctypes.addressof(until) + 16) == ctypes.addressof(until) + 16)
+    else: print(True)
+""")
+        self.assertEqual(log.split(), ["True", "True", "True", "True", "True", "True", "0", "True"])
+
+    def test_programs_can_be_paused_and_stopped(self):
+        _, log = self.run_source("""
+import os, signal, subprocess, sys, time
+def agent(task, tools):
+    child = subprocess.Popen(["sleep", ".3"]); child.send_signal(signal.SIGSTOP); print(os.WIFSTOPPED(os.waitpid(child.pid, os.WUNTRACED)[1]), end=" ")
+    time.sleep(.8); print(child.poll(), end=" "); child.send_signal(signal.SIGCONT); print(child.wait(5), end=" ")
+    child = subprocess.Popen(["sleep", "30"]); child.kill(); print(child.wait(), end=" ")
+    print(subprocess.run([sys.executable, "-c", "raise SystemExit(7)"]).returncode)
+""")
+        self.assertEqual(log, "True None 0 -9 7\n")
+
+    def test_many_sites_get_different_addresses_and_leave_no_container(self):
+        sites = [f"site-{number}.{'long-' * 11}name.example" for number in range(50)]
+        names = [name for site in sites for name in (site, f"www.{site}")]
+        with container._addresses(names, 5) as name:
+            hosts = subprocess.run(["docker", "exec", name, "cat", "/etc/hosts", "/proc/net/fib_trie"], capture_output=True, text=True).stdout
+        self.assertNotEqual(subprocess.run(["docker", "inspect", name], capture_output=True).returncode, 0)
+        found = {pair[1]: pair[0] for line in hosts.splitlines() if len(pair := line.split()) == 2 and "site-" in pair[1]}
+        self.assertEqual((found.keys(), found), (set(names), container._pick_addresses(names)))
+        self.assertTrue(all(f"-- {address}\n" in hosts for address in found.values()))
+        # Also when two names lead to the same number at first.
+        same = mock.Mock(sha256=lambda text: hashlib.sha256(text.split()[-1]))
+        with mock.patch.object(container, "hashlib", same):
+            clash = container._pick_addresses(names)
+        for picked in (found, clash):
+            self.assertEqual(len(set(picked.values())), 50)
+            self.assertTrue(all(picked[site] == picked[f"www.{site}"] and ipaddress.ip_address(picked[site]).is_global for site in sites))
+
+    def test_a_network_that_does_not_start_is_an_error(self):
+        with mock.patch.object(container, "ADDRESSES", "raise SystemExit('no such luck')"), self.assertRaisesRegex(OSError, "no such luck"):
+            self.run_source("def agent(task, tools): pass")
+        self.assertEqual(subprocess.run(["docker", "ps", "-aq", "--filter", "name=riftis-", "--filter", "status=exited"], capture_output=True, text=True).stdout, "")
 
     def test_the_clock_never_goes_back(self):
         _, log = self.run_source("""

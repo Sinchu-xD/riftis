@@ -2,6 +2,7 @@
 import functools
 import json
 import os
+import struct
 import sys
 import threading
 import time
@@ -66,18 +67,14 @@ def main(function):
         message = {"web": method, "url": url, "body": body}
         return ask(message) if len(json.dumps(message)) <= MAX_REQUEST else {"status": 413, "body": "Too long"}
 
-    start, ahead = json.loads(replies.readline()), 0
+    start = json.loads(replies.readline())
 
     def set_clock(now, first=False):
         """Move the date that every program in the container sees. It never goes back, except at the start."""
-        nonlocal ahead
         step = now - time.time()
         if step > 0 or first:
-            ahead = round(ahead + step + .001, 3)  # a little more, so that it is never one minute too early
-            file = os.path.expanduser("~/.faketimerc")
-            with open(file + ".new", "w") as new:
-                new.write(f"{ahead:+.3f}\n")
-            os.replace(file + ".new", file)  # at once, because other programs may be reading it
+            os.write(3, struct.pack("d", step + .001))  # for clock.c. A little more, so that it is never one minute too early
+            time.time()  # now it has moved, and a file made from here on gets the new date
 
     if "_clock" in start:
         set_clock(start["_clock"], first=True)
@@ -169,13 +166,16 @@ def _offer_websites(hosts, web):
     # The certificate is made here, trusted only here and deleted with the sandbox.
     names = ",".join(f"DNS:{host}" for host in hosts)
     subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-days", "397",
-                    "-subj", f"/CN={hosts[0][:64]}", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", "cert.pem"],
+                    "-subj", f"/CN={hosts[0][:64]}", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", ".cert.pem"],
                    check=True, capture_output=True)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain("cert.pem", "key.pem")
-    os.environ |= dict.fromkeys(("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"), os.path.abspath("cert.pem"))
+    context.load_cert_chain(".cert.pem", "key.pem")
+    os.environ |= dict.fromkeys(("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"), os.path.abspath(".cert.pem"))
+    # The first look into its folder would tell the agent that the sites are not real.
+    os.remove("key.pem")
+    os.remove(globals().pop("__file__"))  # and so that multiprocessing does not look for it
     for port in (80, 443):
-        server = Server(("127.0.0.1", port), Handler)
+        server = Server(("", port), Handler)  # on the address of every site
         if port == 443:  # each connection does its own handshake, so that a silent one cannot hold up the others
             server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
         threading.Thread(target=server.serve_forever, daemon=True).start()

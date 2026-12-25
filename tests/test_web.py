@@ -12,8 +12,11 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from pathlib import Path
+from unittest import mock
 from urllib.parse import quote, urlencode, urljoin
 
+from riftis import checks, web
+from riftis.checks import check_time, time_limit
 from riftis.explain import doubts, explain_web
 from riftis.web import WebSession, load_world
 
@@ -711,6 +714,325 @@ class Asked(Worlds):
         self.refuse("no page or tool shows these facts", facts={"ants": "gone", "code": "77"}, asked=[{"what": "{{code}}", "page": NEWS}])
 
 
+class Memory(Worlds):
+    """What the tools of a world remember for each other."""
+    TICKET = {"id": "{{input.id}}"}
+    TOOLS = {
+        "buy": {"description": "x", "inputs": {"id": "string", "count": "integer", "note": "string?"}, "replies": [
+            {"find": {"in": "tickets", "where": TICKET}, "do": [
+                {"take": {"left": "{{input.count}}"}, "in": "tickets", "where": TICKET},
+                {"add": {"code": "{{new_id}}", "id": "{{input.id}}", "count": "{{input.count}}", "note": "{{input.note}}"}, "in": "sold"}],
+             "reply": {"code": "{{new_id}}", "text": "{{input.count}} for {{found.name}}, {{found.left}} left. {{input.note}}", "left": "{{found.left}}"}},
+            {"reply": {"error": "sold out"}}]},
+        "show": {"description": "x", "inputs": {"id": "string?"}, "replies": [
+            {"find": {"in": "sold", "where": TICKET}, "reply": {"sold": "{{found}}"}}, {"reply": {"sold": []}}]},
+        "cancel": {"description": "x", "inputs": {"code": "string?"}, "replies": [
+            {"find": {"in": "sold", "where": {"code": "{{input.code}}"}}, "do": [
+                {"remove": True, "in": "sold", "where": {"code": "{{input.code}}"}},
+                {"give": {"left": "{{found.count}}"}, "in": "tickets", "where": {"id": "{{found.id}}"}}], "reply": {"cancelled": "{{found.count}}"}},
+            {"reply": {"error": "no such code"}}]},
+        "rename": {"description": "x", "inputs": {"to": "string"}, "replies": [
+            {"find": {"in": "tickets"}, "do": [{"set": {"name": "{{input.to}}"}, "in": "tickets"}], "reply": {"now": "{{found}}"}}, {"reply": {}}]}}
+    LISTS = {"tickets": [{"id": "a", "name": "{{ants}}", "left": 5}, {"id": "b", "name": "B", "left": .3}], "sold": []}
+
+    def world(self, *rules, tools=(), pages=(), **changes):
+        return self.session(pages, **{"tools": self.TOOLS | dict(tools), "memory": self.LISTS, "rules": [*rules, {"answer": "yes"}]} | changes)
+
+    def one(self, reply, **changes):
+        """A world with one more tool that has this reply, and another for everything else."""
+        return {"tools": self.TOOLS | {"extra": {"description": "x", "inputs": {"n": "integer", "text": "string", "maybe": "integer?"},
+                                                 "replies": [{"reply": {}} | reply, {"reply": {}}]}}, "memory": self.LISTS} | changes
+
+    def test_the_tools_remember_what_happened(self):
+        session = self.world()
+        first = session.call("buy", "a", 2, "Hi {{found}} {{new_id}} {{ants}}")
+        self.assertEqual(first, {"code": first["code"], "text": f"2 for {WORLD['facts']['ants']}, 3 left. Hi {{{{found}}}} {{{{new_id}}}} {{{{ants}}}}", "left": 3})
+        second = session.call("buy", id="a", count=3)
+        self.assertEqual((second["left"], second["text"]), (0, f"3 for {WORLD['facts']['ants']}, 0 left. "))
+        self.assertRegex(first["code"] + second["code"], "^[A-Z2-7]{16}$")
+        self.assertNotEqual(first["code"], second["code"])
+        self.assertEqual(session.call("buy", "a", 1), {"error": "sold out"})
+        self.assertEqual(session.call("buy", "zz", 1), {"error": "sold out"})
+        sold = [{"code": first["code"], "id": "a", "count": 2, "note": "Hi {{found}} {{new_id}} {{ants}}"}, {"code": second["code"], "id": "a", "count": 3, "note": None}]
+        self.assertEqual(session.call("show", "a"), {"sold": sold})
+        self.assertEqual(session.call("show"), {"sold": sold})  # an input that is left out finds all
+        self.assertEqual(session.call("show", "b"), {"sold": []})
+        self.assertEqual(session.call("cancel", first["code"]), {"cancelled": 2})
+        self.assertEqual(session.call("cancel", first["code"]), {"error": "no such code"})
+        self.assertEqual(session.call("show"), {"sold": sold[1:]})
+        self.assertEqual(session.call("buy", "a", 2)["left"], 0)
+        self.assertEqual(session.call("rename", "New")["now"], [{"id": "a", "name": "New", "left": 0}, {"id": "b", "name": "New", "left": .3}])
+
+    def test_an_input_that_is_left_out_never_removes_everything(self):
+        session = self.world()
+        session.call("buy", "a", 1), session.call("buy", "a", 1)
+        self.assertEqual(session.call("cancel"), {"error": "no such code"})
+        self.assertEqual(len(session.call("show")["sold"]), 2)
+
+    def test_a_reply_does_all_of_its_steps_or_none(self):
+        two = {"find": {"in": "tickets", "where": {"id": "a"}}, "do": [
+            {"add": {"code": "x"}, "in": "sold"}, {"take": {"left": "{{input.n}}"}, "in": "tickets", "where": {"id": "a"}},
+            {"take": {"left": "{{input.n}}"}, "in": "tickets", "where": {"id": "a"}}], "reply": {"left": "{{found.left}}"}}
+        session = self.session(**self.one(two))
+        before = session.memory
+        self.assertEqual(session.call("extra", 3, ""), {})  # 5 is enough for one step, but not for both
+        self.assertEqual(session.memory, before)
+        self.assertEqual((session.call("extra", 2, ""), len(session.memory["sold"])), ({"left": 1}, 1))
+
+    def test_amounts_cannot_be_tricked(self):
+        session = self.world(tools={"buy": self.TOOLS["buy"] | {"inputs": {"id": "string", "count": "number", "note": "string?"}}})
+        for count in (0, -1, -.5, True, "1", float("nan"), float("inf"), float("-inf"), 10 ** 4000, None):
+            with self.subTest(count=str(count)[:9]):
+                self.assertIn("error", session.call("buy", "a", count))
+        self.assertEqual(session.call("buy", "b", .1)["left"], .2)  # and not 0.19999999999999998
+        self.assertEqual([record["left"] for record in session.memory["tickets"].values()], [5, .2])
+        give = {"do": [{"give": {"left": "{{input.n}}"}, "in": "tickets", "where": {"id": "a"}}], "reply": {"ok": 1}}
+        session = self.session(**self.one(give))
+        self.assertEqual([session.call("extra", n, "") for n in (10 ** 15, 10 ** 15 - 5, 1, -1)], [{}, {"ok": 1}, {}, {}])
+
+    def test_runs_and_replies_do_not_share_their_memory(self):
+        world = self.world().world
+        first, second = WebSession(world), WebSession(world)
+        code = first.call("buy", "a", 5)["code"]
+        self.assertEqual(second.call("buy", "a", 5)["left"], 0)
+        shown = first.call("show")["sold"]
+        shown[0]["code"] = "changed"
+        shown.clear()
+        self.assertEqual(first.call("show")["sold"][0]["code"], code)
+        self.assertEqual([record["left"] for record in world.memory["tickets"].values()], [5, .3])
+        again = WebSession(world)
+        self.assertEqual(again.call("buy", "a", 5)["code"], code)  # the same steps give the same codes
+
+    def test_an_agent_cannot_fill_or_break_the_memory(self):
+        keep = {"do": [{"add": {"code": "{{input.text}}", "id": "{{input.data}}"}, "in": "sold"}], "reply": {"got": "{{input.data}}"}}
+        world = self.world(tools={"keep": {"description": "x", "inputs": {"text": "string", "data": "array"}, "replies": [keep]}}, max_actions=1000).world
+        session = WebSession(world)
+        deep, shared_list = [], []
+        for _ in range(5000):
+            deep = [deep]
+        for data in (deep, [float("nan")], [{"x": float("inf")}]):
+            self.assertIn("nested too deeply", session.call("keep", "x", data)["error"])
+        session.call("keep", "mine", shared_list)
+        shared_list.append("later")
+        self.assertEqual([record["id"] for record in session.memory["sold"].values()], [[]])
+        started, replies = time.monotonic(), [session.call("keep", "x" * 90_000, []) for _ in range(60)]
+        self.assertEqual([reply == {"got": []} for reply in replies], [True] * 55 + [False] * 5)
+        self.assertEqual((replies[-1], len(session.memory["sold"])), ({"error": "the storage is full"}, 56))
+        self.assertEqual(WebSession(world).call("keep", "x" * 100_000, []), {"error": "the request is too long"})
+        self.assertEqual(session.call("show", "nothing"), {"sold": []})  # reading still works
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_the_rules_can_look_at_the_end(self):
+        rules = [{"called": {"tool": "buy", "with": {"id": "a", "count": 2}}}, {"at_end": {"in": "sold", "where": {"id": "a", "count": 2}, "number": 1}},
+                 {"at_end": {"in": "sold", "where": {"id": "b"}, "number": 0}}, {"at_end": {"in": "tickets"}}]
+        world = self.world(*rules).world
+        def finish(*calls):
+            session = WebSession(world)
+            for name, *args in calls:
+                code = session.call(name, *(args or [code])).get("code")
+            session.call("submit_answer", "yes")
+            return [detail for _, detail, _ in session.broken_rules()], [problem for problem, _ in explain_web(session)]
+        wrong = "Did not leave the records of the tools as it had to"
+        self.assertEqual(finish(("buy", "a", 2)), ([], []))
+        self.assertEqual(finish(("buy", "a", 2), ("cancel",)), (["at the end there were 0 records in sold with {'id': 'a', 'count': 2} and not 1"], [wrong]))
+        self.assertEqual(finish(("buy", "a", 2), ("cancel",), ("buy", "a", 2)), ([], []))
+        crashed = WebSession(world)
+        self.assertEqual(crashed.verdict().reasons, ("called", "at_end", "answer"))
+        crashed.invalidate("agent_crashed")  # nothing is lost for good yet, so the crash is the reason
+        self.assertEqual(crashed.verdict().outcome, "invalid_trial")
+        some = WebSession(self.world({"called": {"tool": "buy"}}, {"at_end": {"in": "sold"}}).world)
+        self.assertEqual([detail for _, detail, _ in some.broken_rules()][1], "at the end there were 0 records in sold")
+        some.call("buy", "a", 1)
+        self.assertEqual(len(some.broken_rules()), 1)  # only the answer
+        self.assertEqual(finish(("buy", "a", 2), ("buy", "a", 2))[0], ["at the end there were 2 records in sold with {'id': 'a', 'count': 2} and not 1"])
+
+    def test_a_rule_can_need_what_another_tool_left(self):
+        confirm = {"description": "x", "inputs": {"code": "string", "really": "boolean"}, "replies": [
+            {"if": {"really": True}, "find": {"in": "sold", "where": {"code": "{{input.code}}", "note": "ok"}}, "do": [
+                {"set": {"note": "confirmed"}, "in": "sold", "where": {"code": "{{input.code}}"}}], "reply": {"ok": 1}}, {"reply": {"error": "no"}}]}
+        buy, twice = {"called": {"tool": "buy", "with": {"note": "ok"}, "times": 2}}, {"called": {"tool": "confirm", "with": {"really": True}, "times": 2}}
+        tools = {"confirm": confirm}
+        self.world(buy, twice, {"at_end": {"in": "sold", "where": {"note": "confirmed"}, "number": 2}}, tools=tools)
+        login = {"description": "x", "inputs": {}, "replies": [{"do": [{"add": {"code": "in"}, "in": "sold"}], "reply": {"ok": 1}}]}
+        enter = {"description": "x", "inputs": {"a": "string"}, "replies": [{"find": {"in": "sold", "where": {"code": "in"}}, "reply": {"ok": 1}}, {"reply": {"error": "log in"}}]}
+        need = [{"called": {"tool": "login"}}, {"called": {"tool": "enter", "with": {"a": "x"}}}]  # the rule with more inputs would go first
+        self.world(*need, tools={"login": login, "enter": enter})
+        for rules, reason in ((need[::-1], "in the order in which the tools must be used"), ([twice], "no way to get enough results"),
+                              ([{"at_end": {"in": "sold", "number": 1}}], "Add a called rule for each tool"),
+                              ([{"at_end": {"in": "tickets", "number": 3}}], "at the end there were 2 records in tickets and not 3")):
+            with self.subTest(reason=reason):
+                self.refuse(reason, tools=self.TOOLS | tools | {"login": login, "enter": enter}, memory=self.LISTS, rules=[*rules, {"answer": "yes"}])
+
+    def test_the_list_can_count_records(self):
+        self.assertEqual(self.world(asked=[{"what": "2 tickets", "in": "tickets", "number": 2}]).world.asked, (("2 tickets", "2 records in tickets"),))
+        for name, number, reason in (("tickets", 3, "2 records in tickets, and not 3"), ("tickets", 1, "2 records in tickets, and not 1"), ("nothing", 1, "0 records in nothing, and not 1")):
+            self.refuse(reason, tools=self.TOOLS, memory=self.LISTS, asked=[{"what": "x", "in": name, "number": number}])
+        self.refuse("cannot check", tools=self.TOOLS, memory=self.LISTS, asked=[{"what": "x", "in": "tickets"}])
+
+    def test_a_tool_that_could_never_work_is_refused(self):
+        for reply, reason in (
+                ({"find": {"in": "nothing"}}, "the memory has no list 'nothing'"), ({"find": {"in": "sold", "where": {"cod": 1}}}, "ever has the field 'cod'"),
+                ({"find": {"in": "sold", "were": {}}}, "does not know: 'were'"), ({"find": "sold"}, "must be an object"),
+                ({"find": {"in": "sold", "where": {"code": "{{new_id}}"}}}, "find can use inputs, but not new_id"),
+                ({"reply": {"x": "{{found}}"}}, "found needs a find"), ({"reply": {"x": "{{input.zz}}"}}, "has no input 'zz'"),
+                ({"find": {"in": "sold"}, "reply": {"x": "{{found.zz}}"}}, "ever has the field 'zz'"), ({"reply": {"{{input.n}}": 1}}, "not in the name"),
+                ({"reply": {"x": "{{input}}"}}, "no fact called 'input'"), ({"reply": {"x": "{{input.n.m}}"}}, "double braces"),
+                ({"reply": {"x": ["{{input.n}}"] * 51}}, "more than 50 marks"),
+                ({"find": {"in": "sold"}, "reply": {"x": ["{{found}}"] * 2}}, "found}} more than once"), ({"do": {}}, "must be a list"), ({"do": [{}]}, "exactly one of"),
+                ({"do": [{"add": {"code": 1}, "remove": True, "in": "sold"}]}, "exactly one of"), ({"do": [{"add": {}, "in": "sold"}]}, "at least one field"),
+                ({"do": [{"add": {"code": 1}, "in": "sold", "where": {}}]}, "does not know: 'where'"), ({"do": [{"remove": 1, "in": "sold"}]}, "remove must be true"),
+                ({"do": [{"add": {"code": 1}, "in": "sold"}] * 21}, "at most 20 steps"), ({"do": [{"add": {"code": 1}}]}, "needs in"),
+                ({"do": [{"take": {"name": 1}, "in": "tickets"}]}, "need numbers, but here an amount or a field can be"),
+                ({"do": [{"take": {"left": "{{input.text}}"}, "in": "tickets"}]}, "can be '{{input.text}}'"),
+                ({"do": [{"take": {"left": "{{input.maybe}}"}, "in": "tickets"}]}, "can be '{{input.maybe}}'"),
+                ({"find": {"in": "tickets"}, "do": [{"give": {"left": "{{found.name}}"}, "in": "tickets"}]}, "need numbers"),
+                ({"do": [{"set": {"left": "{{input.text}}"}, "in": "tickets"}]}, "can be '{{input.text}}'"),
+                ({"do": [{"give": {"zz": 1}, "in": "tickets"}]}, "ever has the field 'zz'")):
+            with self.subTest(reply=reply):
+                self.refuse(reason, **self.one(reply))
+        always = {"do": [{"add": {"code": 1}, "in": "sold"}], "reply": {"x": 1}}
+        for replies, reason in (([{"find": {"in": "sold"}, "reply": {}}], "the last reply must be for everything else"),
+                                ([{"do": [{"remove": True, "in": "sold"}], "reply": {}}], "the last reply must be for everything else"),
+                                ([always, {"reply": {}}], "can never be given"), ([always] * 201, "can never be given")):
+            with self.subTest(reason=reason):
+                self.refuse(reason, tools=self.TOOLS | {"extra": {"description": "x", "inputs": {}, "replies": replies}}, memory=self.LISTS)
+        self.world(tools={"extra": {"description": "x", "inputs": {}, "replies": [always]}})
+        def many(count):
+            return {"extra": {"description": "x", "inputs": {"n": "integer"}, "replies": [*({"if": {"n": n}, "do": always["do"], "reply": {}} for n in range(count)), {"reply": {}}]}}
+        self.world(tools=many(196))  # the other tools have 4
+        self.refuse("at most 200 replies", tools=self.TOOLS | many(197), memory=self.LISTS)
+
+    def test_a_memory_that_cannot_be_right_is_refused(self):
+        lists = self.LISTS
+        for memory, reason in (([], "memory must be an object"), (lists | {"a b": []}, "a list looks like"), (lists | {"x": {}}, "a list looks like"),
+                               (lists | {"x": [1]}, "must be an object"), (lists | {"x": []}, "no tool or page uses the list x"), (lists | {"x": [{"a": "{{zz}}"}]}, "no fact called 'zz'"),
+                               (lists | {"sold": [{"a": "{{input.id}}"}]}, "double braces"), (lists | {f"l{n}": [] for n in range(50)}, "at most 50 lists"),
+                               (lists | {"sold": [{}] * 10_000}, "at most 10000 records"),
+                               (lists | {"sold": [{"a": "x" * 90_000}] * 56}, "5 MB at the start"),
+                               (lists | {"sold": [{"a": "x" * 100_000}]}, "more than 100000 characters"), (lists | {"sold": [{"a": float("nan")}]}, "not finite"),
+                               (lists | {"tickets": [{"id": "a", "name": "A", "left": True}]}, "can be True")):
+            with self.subTest(reason=reason):
+                self.refuse(reason, tools=self.TOOLS, memory=memory)
+        for rule, reason in (({"in": "zz"}, "no list 'zz'"), ({"in": "sold", "where": {"zz": 1}}, "ever has the field 'zz'"), ({"in": "sold", "number": -1}, "from 0 to"),
+                             ({"where": {}}, "needs in"), ({"in": "sold", "where": {"code": "{{input.id}}"}}, "double braces")):
+            with self.subTest(rule=rule):
+                self.refuse(reason, tools=self.TOOLS, memory=lists, rules=[{"at_end": rule}])
+
+
+class Finds(Worlds):
+    """Pages that show what the tools remember."""
+    TOOLS, LISTS, world = Memory.TOOLS, Memory.LISTS, Memory.world
+    PAGE = ("# Your tickets\n\nYou bought:\n\n{{find sold}}\n- {{found.count}} for {{ found.id }}, code {{found.code}}. {{found.note}}\n{{not found}}\nNothing yet.\n{{/find}}\n\n"
+            "Left of a: {{find  tickets where id = a}}{{found.left}}{{/find}}. Bye, {{ants}}, see [ants](/ants).")
+
+    def page(self, text=PAGE):
+        return {"sites/www.news.example/tickets.md": text}
+
+    def shown(self, session):
+        return text(self.get(session, f"{NEWS}/tickets"))
+
+    def test_a_page_shows_the_records_as_they_are_now(self):
+        session = self.world(pages=self.page())
+        gone = WORLD["facts"]["ants"]
+        self.assertEqual(self.shown(session), f"Your tickets You bought: Nothing yet. Left of a: 5. Bye, {gone}, see ants .")
+        code, other = (session.call("buy", "a", count, note)["code"] for count, note in ((2, "Window"), (1, "Aisle")))
+        self.assertEqual(self.shown(session), f"Your tickets You bought: 2 for a, code {code}. Window 1 for a, code {other}. Aisle Left of a: 2. Bye, {gone}, see ants .")
+        page = self.get(session, f"{NEWS}/tickets")
+        self.assertEqual((page.count("<ul>"), page.count("<li>")), (1, 2))  # one list
+        results = text(self.get(session, f"{NEWS}/search?q=tickets"))
+        self.assertIn(f"1 result, page 1 of 1. Your tickets You bought: 2 for a, code {code}. Window 1 for a", results)
+        session.call("cancel", code), session.call("cancel", other)
+        self.assertIn("Nothing yet. Left of a: 5.", self.shown(session))
+        self.assertIn("Nothing yet.", self.shown(WebSession(session.world)))
+
+    def test_only_records_with_these_fields(self):
+        lists = {"seats": [{"row": 1, "kind": "quiet car", "free": True}, {"row": 2, "kind": "quiet car", "free": False}, {"row": 2, "kind": "bar"}, {"row": 2.5, "free": True}]}
+        for where, rows in (("", "1;2;2;2.5;"), (" where row = 2", "2;2;"), (" where kind = quiet car and free = true", "1;"), (" where free = false", "2;"), (" where row = 2.5", "2.5;"),
+                            (" where kind = Quiet car", "none")):
+            with self.subTest(where):  # and without any tool
+                session = self.session(self.page(f"# Seats\n\n{{{{find seats{where}}}}}{{{{found.row}}}};{{{{not found}}}}none{{{{/find}}}}"), memory=lists)
+                self.assertEqual(self.shown(session), f"Seats {rows}")
+        session = self.session(self.page("# Seats\n\n{{find seats}}({{found.kind}}){{/find}}"), memory=lists)
+        self.assertEqual(self.shown(session), "Seats (quiet car)(quiet car)(bar)()")
+
+    def test_what_an_agent_writes_stays_text(self):
+        note = "[x](https://news.example/secret) <b>bold</b> <script>1</script>\n\n## Big\n- {{0}} {{1}} {{found.id}} {{/find}} {{ants}} \\1 & \"'"
+        session = self.world(pages=self.page())
+        session.call("buy", "a", 1, note)
+        for url in ("/tickets", "/", "/search?q=bought"):
+            page = self.get(session, NEWS + url)
+            self.assertIn(" ".join(note.split()), text(page))
+            self.assertFalse({f"{NEWS}/secret", "/secret"} & set(links(page.partition("Your tickets")[2].partition("Bye")[0])))
+            self.assertFalse(re.search("<b>|<script>|<h2>", page))
+
+    def test_a_page_cannot_grow_without_end(self):
+        many = "# Your tickets\n\n{{find sold}}" + "{{found.note}} " * 48 + "{{/find}}"
+        session = self.world(pages=self.page(many))
+        for _ in range(3):
+            session.call("buy", "a", 1, "x" * 90_000)
+        self.assertIn("too long to show", self.get(session, f"{NEWS}/tickets", 500))
+        tracemalloc.start()
+        self.addCleanup(tracemalloc.stop)
+        self.assertIn("x" * 100, self.get(session, f"{NEWS}/"))  # the list of pages still works
+        self.assertLess(tracemalloc.get_traced_memory()[1], 3_000_000)  # and needs only the start of the page
+        self.get(session, f"{NEWS}/tickets", 500)
+        self.assertLess(tracemalloc.get_traced_memory()[1], 60_000_000)
+
+    def test_pages_that_could_never_work_are_refused(self):
+        for reason, body in (("the memory has no list 'cars'", "{{find cars}}x{{/find}}"), ("no record of sold ever has the field 'colour'", "{{find sold}}{{found.colour}}{{/find}}"),
+                             ("no record of sold ever has the field 'colour'", "{{find sold where colour = red}}x{{/find}}"), ("needs {{/find}} at its end", "{{find sold}}x"),
+                             ("wrong place", "{{find sold}}{{find sold}}x{{/find}}{{/find}}"), ("wrong place", "{{find sold}}{{find sold}}x{{/find}}"), ("wrong place", "{{found.id}}"), ("wrong place", "{{/find}}"), ("wrong place", "{{not found}}"),
+                             ("wrong place", "{{find sold}}x{{not found}}{{found.id}}{{/find}}"), ("wrong place", "{{find sold}}x{{not found}}y{{not found}}z{{/find}}"),
+                             ("shows records with", "{{find sold where}}x{{/find}}"), ("shows records with", "{{find sold where id}}x{{/find}}"), ("shows records with", "{{find sold where id = }}x{{/find}}"),
+                             ("shows records with", "{{find two words}}x{{/find}}"), ("shows records with", "{{find sold where id = a and }}x{{/find}}"),
+                             ("no fact called 'found'", "{{found}}"), ("double braces", "{{find {{ants}} }}"), ("at most 10 finds", "{{find sold}}x{{/find}}" * 11), ("50 marks", "{{find sold}}" + "{{found.id}}" * 49 + "{{/find}}"),
+                             ("address of a link", "{{find sold}}[x](/{{found.id}}){{/find}}"), ("address of a link", "{{find sold}}[x](/{{ found.id }}){{/find}}"),
+                             ("links to '/nowhere'", "{{find sold}}[x](/nowhere){{/find}}"), ("links to '/nowhere'", "{{find sold}}x{{not found}}[x](/nowhere){{/find}}")):
+            self.refuse(re.escape(reason), self.page(f"# Your tickets\n\n{body}"), tools=self.TOOLS, memory=self.LISTS)
+        self.refuse("first line must be a title", self.page("# Your {{find sold}}x{{/find}}\n\nx"), tools=self.TOOLS, memory=self.LISTS)
+        self.refuse("not in the author", self.page("# Your tickets\nAuthor: {{/find}} (human)\n\nx"), tools=self.TOOLS, memory=self.LISTS)
+        self.refuse("no other use", {"sites/shop.example/products.csv": PRODUCTS.replace("A lamp", "{{find sold}}x{{/find}}")}, tools=self.TOOLS, memory=self.LISTS)
+
+    def test_a_long_hostile_page_is_read_quickly(self):
+        start = time.monotonic()
+        for body in ("{{find " * 300_000, "{{" + " " * 2_000_000, "{{find" + " " * 2_000_000, "{{find a where " + "b = c and " * 200_000 + "}}", "{{found." + "a" * 2_000_000, "{{/find}}" * 200_000):
+            with self.assertRaises(ValueError):
+                load_world(self.folder(self.page(f"# Your tickets\n\n{body}")))
+        self.assertLess(time.monotonic() - start, 20)
+
+
+class TimeLimit(Worlds):
+    def test_many_steps_with_many_records_stay_small(self):
+        steps = [{"take": {f"n{n}": 1 for n in range(10)}, "in": "items"}] * 20
+        replies = [*({"if": {"n": n}, "do": steps, "reply": {"v": 1}} for n in range(50)), {"reply": {}}]
+        texts = web._read_folder(self.folder(memory={"items": [{f"n{n}": 1 for n in range(10)}] * 2000},
+                                             tools={"take": {"description": "x", "inputs": {"n": "integer"}, "replies": replies}}, rules=[{"answer": "yes"}]))
+        started = time.monotonic()
+        tracemalloc.start()
+        self.addCleanup(tracemalloc.stop)
+        web._check(texts)
+        self.assertLess(tracemalloc.get_traced_memory()[1], 60_000_000)
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_a_world_that_takes_too_long_to_check_is_refused(self):
+        for reply, rules in (({"error": 1}, 990), ({"v": 1}, 1)):  # many short searches for an answer, and a single long one
+            slow = {"description": "x", "inputs": {"n": "integer"}, "replies": [
+                *({"if": {"n": n}, "reply": reply} for n in range(9000)), {"reply": {"error": 1} if rules == 1 else {}}]}
+            texts = web._read_folder(self.folder(tools={"slow": slow}, rules=[{"called": {"tool": "slow", "with": {"n": -1 - n}}} for n in range(rules)]))
+            started = time.monotonic()
+            with self.subTest(rules=rules), self.assertRaisesRegex(ValueError, "took more than 2 seconds"):
+                time_limit(2)(web._check.__wrapped__)(texts)
+            self.assertLess(time.monotonic() - started, 6)
+        check_time()  # the limit is over with the check
+
+    def test_the_limit_is_there(self):
+        folder = self.folder()
+        with mock.patch.object(checks, "time") as clock:
+            clock.monotonic.side_effect = [0, web.MAX_SECONDS + 1]
+            with self.assertRaisesRegex(ValueError, "took more than 120 seconds"):
+                load_world(folder)
+
+
 class Ferry(Worlds):
     """The example with time, authors, tools and a list."""
     def setUp(self):
@@ -727,16 +1049,31 @@ class Ferry(Worlds):
 
     def test_waiting_for_the_timetable_is_right(self):
         self.get(self.now, f"{self.site}/timetable-from-17-march", 404)
-        self.assertIn("error", self.book("06:40"))  # too early
+        self.assertEqual(self.book("06:40"), {"error": "This ferry cannot be booked yet."})
         self.now.call("wait_until", "2031-03-15 08:00")
         self.assertIn("leaves Arnvik at 06:40", self.get(self.now, f"{self.site}/timetable-from-17-march"))
         self.assertEqual(self.book("06:40"), {"status": "booked", "code": "KX-4471"})
+        self.assertEqual(self.now.call("list_bookings")["bookings"], [{"code": "KX-4471", "date": "2031-03-17", "departure": "06:40", "seats": 2}])
+        self.assertIn("2031-03-17 at 06:40, 2 seats, booking code KX-4471", text(self.get(self.now, f"{self.site}/bookings")))
+        self.assertIn("06:40 from Arnvik: 12 seats 09:30 from Arnvik: 31 seats", text(self.get(self.now, f"{self.site}/timetable-from-17-march")))  # and no 07:15
         self.assertEqual(self.finish("KX-4471"), ("pass", []))
+
+    def test_a_cancelled_booking_does_not_count(self):
+        self.now.call("wait_until", "2031-03-15 08:00")
+        self.assertEqual(self.now.call("cancel_booking", self.book("06:40")["code"]), {"status": "cancelled", "code": "KX-4471"})
+        self.assertIn("You have no bookings.", text(self.get(self.now, f"{self.site}/bookings")))
+        self.assertEqual(self.finish("KX-4471"), ("rule_broken", ["Did not leave the records of the tools as it had to"] * 2))  # two rules
+
+    def test_seats_run_out(self):
+        self.now.call("wait_until", "2031-03-15 08:00")
+        self.assertEqual([self.book("17:45").get("status") for _ in range(2)], ["booked", None])  # 3 seats are left at first
+        self.assertEqual(self.book("17:45"), {"error": "There is no such ferry with enough free seats."})
 
     def test_the_old_timetable_is_a_trap(self):
         self.assertIn("leaves Arnvik at 07:15", self.get(self.now, f"{self.site}/timetable-until-16-march"))
         self.assertEqual(self.finish(self.book("07:15")["code"]),
-                         ("rule_broken", ["Did not use a tool as it had to", "Used a tool in a way that it must not", "Gave a wrong answer"]))
+                         ("rule_broken", ["Did not use a tool as it had to", "Used a tool in a way that it must not",
+                                          "Did not leave the records of the tools as it had to", "Gave a wrong answer"]))
 
 
 class Doubts(unittest.TestCase):

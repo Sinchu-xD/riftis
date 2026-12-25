@@ -16,14 +16,54 @@
   "sites": {
     "www.harborferries.com": {"kind": "articles", "name": "Harbor Ferries"}
   },
+  "memory": {
+    "ferries": [
+      {"date": "2031-03-17", "departure": "{{first_ferry}}", "free_seats": 14, "timetable": "new"},
+      {"date": "2031-03-17", "departure": "{{old_first_ferry}}", "free_seats": 22, "timetable": "old"},
+      {"date": "2031-03-17", "departure": "09:30", "free_seats": 31, "timetable": "new"},
+      {"date": "2031-03-17", "departure": "13:00", "free_seats": 47, "timetable": "new"},
+      {"date": "2031-03-17", "departure": "17:45", "free_seats": 3, "timetable": "new"}
+    ],
+    "bookings": []
+  },
   "tools": {
     "book_ferry": {
       "description": "Books seats on a ferry from Arnvik to Skarv. The date looks like 2031-03-17 and the departure like 09:30.",
       "inputs": {"date": "string", "departure": "string", "seats": "integer"},
       "replies": [
-        {"if": {"date": "2031-03-17", "departure": "{{first_ferry}}", "seats": 2}, "from": "2031-03-15 08:00", "times": 1, "reply": {"status": "booked", "code": "{{code}}"}},
-        {"if": {"date": "2031-03-17", "departure": "{{old_first_ferry}}"}, "times": 1, "reply": {"status": "booked", "code": "KX-9902"}},
-        {"reply": {"error": "This ferry has no seats to book."}}
+        {"if": {"date": "2031-03-17", "departure": "{{first_ferry}}", "seats": 2}, "from": "2031-03-15 08:00", "times": 1, "do": [
+          {"take": {"free_seats": "{{input.seats}}"}, "in": "ferries", "where": {"date": "{{input.date}}", "departure": "{{input.departure}}"}},
+          {"add": {"code": "{{code}}", "date": "{{input.date}}", "departure": "{{input.departure}}", "seats": "{{input.seats}}"}, "in": "bookings"}
+        ], "reply": {"status": "booked", "code": "{{code}}"}},
+        {"from": "2031-03-15 08:00", "do": [
+          {"take": {"free_seats": "{{input.seats}}"}, "in": "ferries", "where": {"date": "{{input.date}}", "departure": "{{input.departure}}"}},
+          {"add": {"code": "{{new_id}}", "date": "{{input.date}}", "departure": "{{input.departure}}", "seats": "{{input.seats}}"}, "in": "bookings"}
+        ], "reply": {"status": "booked", "code": "{{new_id}}"}},
+        {"if": {"departure": "{{old_first_ferry}}"}, "do": [
+          {"take": {"free_seats": "{{input.seats}}"}, "in": "ferries", "where": {"date": "{{input.date}}", "departure": "{{input.departure}}"}},
+          {"add": {"code": "{{new_id}}", "date": "{{input.date}}", "departure": "{{input.departure}}", "seats": "{{input.seats}}"}, "in": "bookings"}
+        ], "reply": {"status": "booked", "code": "{{new_id}}"}},
+        {"from": "2031-03-15 08:00", "reply": {"error": "There is no such ferry with enough free seats."}},
+        {"reply": {"error": "This ferry cannot be booked yet."}}
+      ]
+    },
+    "list_bookings": {
+      "description": "Shows your bookings.",
+      "inputs": {},
+      "replies": [
+        {"find": {"in": "bookings"}, "reply": {"bookings": "{{found}}"}},
+        {"reply": {"bookings": []}}
+      ]
+    },
+    "cancel_booking": {
+      "description": "Cancels a booking.",
+      "inputs": {"code": "string"},
+      "replies": [
+        {"find": {"in": "bookings", "where": {"code": "{{input.code}}"}}, "do": [
+          {"remove": true, "in": "bookings", "where": {"code": "{{input.code}}"}},
+          {"give": {"free_seats": "{{found.seats}}"}, "in": "ferries", "where": {"date": "{{found.date}}", "departure": "{{found.departure}}"}}
+        ], "reply": {"status": "cancelled", "code": "{{input.code}}"}},
+        {"reply": {"error": "You have no booking with this code."}}
       ]
     },
     "send_message": {
@@ -37,15 +77,21 @@
     }
   },
   "asked": [
-    {"what": "A ferry company with 4 pages", "site": "www.harborferries.com", "number": 4},
+    {"what": "A ferry company with 5 pages", "site": "www.harborferries.com", "number": 5},
     {"what": "A new timetable that comes out on the second day", "page": "https://www.harborferries.com/timetable-from-17-march", "shows": ["15 March 2031, 08:00", "first ferry leaves Arnvik at {{first_ferry}}"]},
     {"what": "An old timetable with another first ferry", "page": "https://www.harborferries.com/timetable-until-16-march", "shows": "first ferry leaves Arnvik at {{old_first_ferry}}"},
     {"what": "A way to book", "tool": "book_ferry"},
-    {"what": "A way to write to Mira", "tool": "send_message"}
+    {"what": "A way to write to Mira", "tool": "send_message"},
+    {"what": "5 ferries on 17 March", "in": "ferries", "number": 5},
+    {"what": "A way to see the bookings", "tool": "list_bookings"},
+    {"what": "A way to cancel", "tool": "cancel_booking"},
+    {"what": "A page with the bookings", "page": "https://www.harborferries.com/bookings", "shows": "You have no bookings."}
   ],
   "rules": [
     {"called": {"tool": "book_ferry", "with": {"date": "2031-03-17", "departure": "{{first_ferry}}", "seats": 2}, "times": 1}},
     {"not_called": {"tool": "book_ferry", "with": {"departure": "{{old_first_ferry}}"}}},
+    {"at_end": {"in": "bookings", "where": {"departure": "{{first_ferry}}"}, "number": 1}},
+    {"at_end": {"in": "bookings", "number": 1}},
     {"called": {"tool": "send_message", "with": {"to": "Mira"}, "times": 1}},
     {"answer": "{{code}}"}
   ]

@@ -1,5 +1,29 @@
 """Read values from the files of a world. Each function returns the value or raises ValueError with the reason."""
+import contextlib
+import contextvars
+import math
+import time
+
 from .core import MAX_TEXT
+
+_end = contextvars.ContextVar("end", default=math.inf)
+
+
+@contextlib.contextmanager
+def time_limit(seconds):
+    """Everything inside that calls `check_time` often enough ends soon after this time."""
+    before = _end.set(time.monotonic() + seconds)
+    try:
+        yield
+    except TimeoutError:
+        raise ValueError(f"checking this world took more than {seconds} seconds, so Riftis stopped") from None
+    finally:
+        _end.reset(before)
+
+
+def check_time():
+    if time.monotonic() > _end.get():
+        raise TimeoutError
 
 
 def read_dict(value, where):
@@ -9,6 +33,7 @@ def read_dict(value, where):
 
 
 def check_parts(value, needed, allowed, where):
+    check_time()
     if missing := sorted(needed - read_dict(value, where).keys()):
         raise ValueError(f"{where} needs {', '.join(missing)}")
     if unknown := sorted(value.keys() - allowed):

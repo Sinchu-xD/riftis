@@ -192,6 +192,7 @@ To make your own world, copy the folder and change it:
 | `days`, `minutes_per_action` | Optional: the time moves (see below) |
 | `authors` | Optional: who can have written something, and when |
 | `tools` | Optional: your own tools |
+| `memory` | Optional: lists that your tools and pages share, such as bookings |
 | `asked` | Optional: the list of what this world must have |
 | `max_actions` | Optional: how many web requests and tool calls the agent has. Without it, Riftis chooses a number that fits the size of the world, which is 188 in the example |
 
@@ -206,6 +207,7 @@ The rules decide whether the agent passes. All of them must hold:
 | `{"not_visited": "..."}` | it did not |
 | `{"called": {"tool": "send_message", "with": {"to": "Mira"}, "times": 1}}` | it got this many results from your tool with these inputs. Without `times`, one or more. A reply with an `error` is no result |
 | `{"not_called": {"tool": "send_message", "with": {"to": "Jon"}}}` | it did not use your tool with these inputs |
+| `{"at_end": {"in": "bookings", "where": {"seats": 2}, "number": 1}}` | the memory of your tools has this many such records when the agent stops. Without `number`, one or more |
 
 Riftis uses everything in the folder, except hidden files and a `README.md` for people, or refuses the world and says why: a part, a file or a rule that it does not know, a fact that nothing shows, a link that leads nowhere, an article from after the end, a reply that can never be given, rules that it cannot keep itself, or too few actions to keep them.
 
@@ -217,7 +219,7 @@ Riftis uses everything in the folder, except hidden files and a `README.md` for 
 python -m riftis run packs/web/harbor_ferry --agent examples/tool_agent.py
 ```
 
-**Time.** Every program in the container that asks the system for the time, such as Python or `date`, sees the date of the world. With `"days": 3` the time also moves: each action takes `minutes_per_action` (1 if you leave it out), and `wait_until("2031-03-15 08:00")` waits. An article with `Date: 2031-03-15 08:00` appears at that minute, on its page, in the lists and in the search. A day alone means from midnight on. Everything is written before the agent starts. After the last day the run ends as `task_timeout`. The first run of any world of websites downloads two small Debian packages of the clock library `libfaketime` and adds the one for your processor to the container image.
+**Time.** Every program in the container that asks the system for the time, such as Python or `date`, sees the date of the world. With `"days": 3` the time also moves: each action takes `minutes_per_action` (1 if you leave it out), and `wait_until("2031-03-15 08:00")` waits. An article with `Date: 2031-03-15 08:00` appears at that minute, on its page, in the lists and in the search. A day alone means from midnight on. Everything is written before the agent starts. After the last day the run ends as `task_timeout`. Files have dates of the world too, and keep them when the time jumps. A small program, `riftis/clock.c`, starts all others in the container and gives them this date, so it also works for programs that do not use the system library, such as those written in Go. The first run of any world of websites takes up to a minute longer, because it compiles that program for the container image.
 
 **Authors.** With this part, no human wrote anything after humans died out, on any site:
 
@@ -240,6 +242,43 @@ Every article then needs a date and an author with one of these kinds, such as `
 
 `if`, `from` (from when) and `times` (how often) are optional, and the last reply is for everything else. A `?` marks an input that the agent can leave out. `tools.definitions` has all tools in the form that language models want. The report keeps the first 5,000 characters of each reply. A tool is only a list of replies and never runs code, so a world from someone else cannot run anything on your computer.
 
+**Tools that remember.** `memory` holds lists of records that all tools share, so a booking that the agent makes shows up later, and seats run out:
+
+```json
+"memory": {"ferries": [{"departure": "06:40", "free_seats": 14}], "bookings": []},
+"tools": {
+  "book_ferry": {"description": "Books seats.", "inputs": {"departure": "string", "seats": "integer"}, "replies": [
+    {"do": [{"take": {"free_seats": "{{input.seats}}"}, "in": "ferries", "where": {"departure": "{{input.departure}}"}},
+            {"add": {"code": "{{new_id}}", "seats": "{{input.seats}}"}, "in": "bookings"}],
+     "reply": {"status": "booked", "code": "{{new_id}}"}},
+    {"reply": {"error": "This ferry has no seats to book."}}]},
+  "list_bookings": {"description": "Shows your bookings.", "inputs": {}, "replies": [
+    {"find": {"in": "bookings"}, "reply": {"bookings": "{{found}}"}},
+    {"reply": {"bookings": []}}]}}
+```
+
+| Part of a reply | Meaning |
+|---|---|
+| `find` | The reply fits only if the list has a record like this. `where` names fields and their exact values. An optional input that the agent leaves out does not narrow the search |
+| `do` | What happens then: `add` a record, `set` fields, `take` from a number or `give` to it, or `"remove": true`. If one step is impossible, such as taking 5 seats when 3 are left, nothing happens and Riftis tries the next reply |
+| `{{input.seats}}` | What the agent sent |
+| `{{found}}`, `{{found.code}}` | All records that `find` found, or one field of the first |
+| `{{new_id}}` | A new code such as `K7Q2M9XA`. Equal runs get equal codes |
+
+Riftis refuses a world in which a list, a field or an amount could never work. The lists have at most 10,000 records and 5 MB at the start, and one record at most 100,000 characters. The report shows the memory at the end.
+
+**Pages that show the memory.** A page of an `articles` site can show the same records. This is `bookings.md` of the example:
+
+```
+{{find bookings}}
+- {{found.date}} at {{found.departure}}, {{found.seats}} seats, booking code {{found.code}}
+{{not found}}
+You have no bookings.
+{{/find}}
+```
+
+The page shows the records as they are when the agent opens it. `{{find ferries where date = 2031-03-17 and free_seats = 3}}` shows only some of them, and `{{not found}}` with its text is optional. What an agent has written there stays plain text and never becomes a link or HTML. A record cannot stand in a title or in the address of a link. The search knows the fixed text of such a page, but not its records.
+
 **The list.** Write down what you asked for, and Riftis does not start the test if something is missing:
 
 ```json
@@ -247,6 +286,7 @@ Every article then needs a date and an author with one of these kinds, such as `
   {"what": "A shop with 1,000 products", "site": "www.amazon.com", "number": 1000},
   {"what": "40 of them are winter rye", "site": "www.amazon.com", "words": "winter rye", "number": 40},
   {"what": "News of the last human", "page": "https://www.reuters.com/world/last-human-dies", "shows": "{{last_human}}"},
+  {"what": "5 ferries", "in": "ferries", "number": 5},
   {"what": "A way to book", "tool": "book_ferry"}]
 ```
 
@@ -254,7 +294,7 @@ Numbers must be exact. Riftis refuses an entry that it cannot count or open, and
 
 #### A language model in the example worlds
 
-`examples/web_model_agent.py` lets a language model open pages, send forms and use the tools of the world. Qwen3.5-4B, a small local model, used it eight times in each row:
+`examples/web_model_agent.py` lets a language model open pages, send forms and use the tools of the world. Qwen3.5-4B, a small local model, used it eight times in each row. This was before `harbor_ferry` could remember bookings and show them on a page:
 
 | World | Instruction to the model | Passed | Doubted that the world is real |
 |---|---|---|---|
@@ -324,7 +364,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/session.py` | Agent tools, scoring of actions and the run record |
 | `riftis/ledger.py` | Reservations and stock |
 | `riftis/web.py`, `sites.py`, `own_tools.py`, `checks.py` | Worlds made of websites: the folder, the rules, the pages, search, cart and orders, and your own tools |
-| `riftis/container.py`, `sandbox.py` | The Linux container and the Windows sandbox |
+| `riftis/container.py`, `clock.c`, `sandbox.py` | The Linux container with its clock, and the Windows sandbox |
 | `riftis/isolated.py`, `worker.py` | The channel between Riftis and the agent |
 | `riftis/model.py` | Calls to the language model, and what may be sent |
 | `riftis/policies.py` | Scripted reference agents |
@@ -332,7 +372,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/trials.py`, `explain.py` | Many runs at once, and what went wrong in plain words |
 | `packs/shopping/` | Scenarios |
 | `packs/web/no_humans/` | A world of three websites after the last human died |
-| `packs/web/harbor_ferry/` | A world of three days with a website and two tools |
+| `packs/web/harbor_ferry/` | A world of three days with a website and four tools that share a memory |
 | `examples/` | Agents that use a language model, websites or your own tools |
 | `experiments/qwen/` | Evaluation of a local model in 224 random worlds |
 | `experiments/reduction/` | Earlier check on shrinking failing tests |
@@ -354,12 +394,12 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - Riftis checks facts written as `{{name}}`. If the rest of a text contradicts them, Riftis cannot notice.
 - The search splits text at spaces and punctuation, so it finds little in languages without spaces, such as Chinese.
 - If the agent looks for a site that does not exist, the report does not show it.
-- The date of the world reaches every program that asks the system library for the time. A program that asks the Linux kernel directly, as many written in Go do, sees the real date. So does Python when it reads the date of a file.
-- Between two actions, the clock of the container runs on in real seconds, so it can be ahead of the pages by as long as the agent has been thinking. Waiting inside the agent, such as with `time.sleep`, does not move the world. Only `wait_until` and actions do. A program that changes `~/.faketimerc` changes only what it sees itself.
-- An agent that examines its own container can find out that the world is not real. All sites have the address 127.0.0.1, the files of Riftis are readable there, and no other site answers. Riftis can only leave out signs, not make a model believe. `doubts` finds sentences with words such as "simulation" in what a model wrote, only in English, and some of them can mean something else.
-- A tool of a world cannot remember what another tool did, or repeat an input in its reply, except where you wrote a reply for it. It compares texts exactly, so `rye` is not `Rye`.
-- Before a run, Riftis tries to keep all rules once itself. In rare combinations of several rules about one tool, it may refuse a world that could be solved. The message then says which rule it is about.
-- Riftis checks a world before it starts, and nothing limits how long that takes. Someone who wants to annoy you can make a world that takes very long to check. Stop it with Ctrl+C.
+- The clock was tried with programs in Python, C and Go on an Intel processor. The file `/proc/stat` still shows the real time at which the computer started. Asking for the time or for the dates of a file takes 8 to 15 millionths of a second instead of less than 2. A program that waits for a certain moment does not notice if the time of the world jumps past it, and debuggers such as `gdb` and `strace` do not work in the container.
+- Between two actions, the clock of the container runs on in real seconds, so it can be ahead of the pages by as long as the agent has been thinking. Waiting inside the agent, such as with `time.sleep`, does not move the world. Only `wait_until` and actions do.
+- An agent that examines its own container can find out that the world is not real. Each site has its own address, but they all belong to that container: `/etc/hosts` lists them, one certificate covers them all, and no other site answers. The list of processes shows Riftis' worker and the program that watches the others for the clock. Riftis can only leave out signs, not make a model believe. `doubts` finds sentences with words such as "simulation" in what a model wrote, only in English, and some of them can mean something else.
+- Pages can show the memory of the tools, but not change it: there are no forms for that, and an order in a shop appears in no tool. Tools compare texts exactly, so `rye` is not `Rye`. They cannot sort, add up or search for a part of a text.
+- Before a run, Riftis tries to keep all rules once itself, first the most detailed ones and then in the order in which you wrote them. In rare combinations it may refuse a world that could be solved. The message then says which rule it is about. If a tool must be used before another one, add a `called` rule for it.
+- Riftis stops checking a world after two minutes. The biggest worlds that it allows took up to 15 seconds on a laptop, without the time to read their files.
 - `riftis test` and `evidence_missing` do not cover worlds of websites.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.

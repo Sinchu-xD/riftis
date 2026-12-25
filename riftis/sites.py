@@ -2,6 +2,7 @@
 import csv
 import html
 import io
+import json
 import re
 import sqlite3
 import threading
@@ -16,6 +17,9 @@ from .world import MAX_QUERY, quoted_words
 PER_PAGE = 20
 MAX_PRODUCTS = 100_000
 COLUMNS = ["id", "title", "category", "price", "stock", "description"]
+MAX_PAGE, MAX_FINDS, MAX_FOUND = 10_000_000, 10, 50  # characters of a page, its finds and its marks such as {{found.seats}}
+# What a page can hold to show the records of the tools: {{find bookings where seats = 2}} ... {{not found}} ... {{/find}}
+ON_PAGE = re.compile(r"\{\{\s*(find [^{}\n]*+|found\.\w+|not found|/find)\s*\}\}")
 LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()]+|/[^\s()]*)\)")
 STYLE = ("body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:0 1rem;color:#1c2430}"
          "header{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;border-bottom:2px solid #2b6777;padding:1rem 0}"
@@ -35,6 +39,7 @@ class Reply:
 class Visit:
     """What one run has done on one site, and what time it is there."""
     now: datetime = datetime.max
+    memory: dict = field(default_factory=dict)  # what the tools remember: {list: {number: record}}
     cart: dict = field(default_factory=dict)  # product ID: quantity
     orders: list = field(default_factory=list)  # (cart, total in cents)
 
@@ -123,9 +128,9 @@ class Site:
         paths, exact = self._index.search(query, lambda path: self.shown(path, visit)) if query.strip() else (self._there(visit), True)
         last = max(1, -(-len(paths) // PER_PAGE))
         if not re.fullmatch(r"[0-9]{1,6}", page) or not 1 <= int(page) <= last:
-            return self.page("Search", f"<p>The results have {last} pages.</p>", 404)
+            return self.page("Search", f"<p>The results have {last} page{'s' * (last > 1)}.</p>", 404)
         number = int(page)
-        text = f"<p>{len(paths)} results, page {number} of {last}.</p>\n" if paths else "<p>Nothing was found.</p>\n"
+        text = f"<p>{len(paths)} result{'s' * (len(paths) > 1)}, page {number} of {last}.</p>\n" if paths else "<p>Nothing was found.</p>\n"
         if not exact:
             text = "<p>No page has all of these words. These have some of them.</p>\n" + text
         text += self._list(paths[(number - 1) * PER_PAGE:number * PER_PAGE], visit)
@@ -146,8 +151,9 @@ class Articles(Site):
         found = {path: _article(text, path, end, authors) for path, text in texts.items()}
         found = dict(sorted(found.items(), key=lambda item: (datetime.max - item[1].when, item[0])))  # the newest first
         self.articles = found
-        self.links = [(path, link) for path, article in found.items() for _, link in LINK.findall(article.body)]
-        super().__init__(name, search, found, Index((path, article.title, _plain(article.body)) for path, article in found.items()))
+        self.links = [(path, link) for path, article in found.items() for _, link in LINK.findall(article.outline)]
+        self.finds = [(path, part) for path, article in found.items() for part in article.parts if isinstance(part, Find)]
+        super().__init__(name, search, found, Index((path, article.title, _fill(_plain(article.outline), None)) for path, article in found.items()))
 
     @property
     def pages(self):
@@ -159,15 +165,18 @@ class Articles(Site):
     def _entry(self, path, visit):
         article = self.articles[path]
         return (f'<a href="{quote(path)}">{html.escape(article.title)}</a> <span class="quiet">{article.day}</span>'
-                f"<br>{html.escape(_preview(article.body))}")
+                f"<br>{html.escape(_preview(article.show(visit.memory, 1000)))}")
 
     def _reply(self, method, path, form, visit):
         if method != "GET":
             return self.page("Not allowed", "<p>This page can only be read.</p>", 405)
         if path in self.articles and self.shown(path, visit):
             article = self.articles[path]
+            body, values, whole = article.show(visit.memory, MAX_PAGE)
+            if not whole:
+                return self.page("Too long", "<p>This page is too long to show.</p>", 500)
             about = ", ".join(filter(None, (article.day, article.author and f"by {html.escape(article.author)}")))
-            return self.page(article.title, (f'<p class="quiet">{about}</p>\n' if about else "") + _render(article.body))
+            return self.page(article.title, (f'<p class="quiet">{about}</p>\n' if about else "") + _fill(_render(body), map(html.escape, values)))
         if path == "/":
             return self.page(self.name, f'{self._list(self._there(visit)[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
 
@@ -320,18 +329,99 @@ def cents(price, where):
 
 
 @dataclass
+class Find:
+    """The part of a page that shows records of the tools."""
+    name: str  # of the list
+    where: dict  # the fields that a record must have, as text
+    each: list = field(default_factory=list)  # what the page shows for each record: text, field, text, field, ..., text
+    none: str = ""  # what it shows if there is no such record
+
+    def records(self, memory):
+        return [record for record in memory[self.name].values()
+                if all(name in record and as_text(record[name]) == value for name, value in self.where.items())]
+
+
+@dataclass
 class Article:
     title: str
     when: datetime  # from then on, the page is there
     day: str  # as the page shows it
     author: str
-    body: str
+    parts: list  # texts, and a Find where the page shows records
+
+    @property
+    def outline(self):
+        """The text without any record, but with a mark where their fields would be."""
+        return "".join(part if isinstance(part, str) else "{{0}}".join(part.each[::2]) + part.none for part in self.parts)
+
+    def show(self, memory, most):
+        """(the text with marks such as {{0}}, the values for them, whether that is all). It stops after `most` characters.
+
+        The values come from an agent. They are put in at the very end, so they are never read as a link or as HTML.
+        """
+        texts, values, size = [], [], 0
+        for part in self.parts:
+            for record in (found := part.records(memory)) if isinstance(part, Find) else ():
+                for number, piece in enumerate(part.each):
+                    if number % 2:
+                        values.append(as_text(record.get(piece)))
+                        size += len(values[-1])
+                        piece = f"{{{{{len(values) - 1}}}}}"
+                    texts.append(piece)
+                    size += len(piece)
+                    if size > most:
+                        return "".join(texts), values, False
+            if isinstance(part, str) or not found:
+                texts.append(part if isinstance(part, str) else part.none)
+        return "".join(texts), values, True
+
+
+def as_text(value):
+    return "" if value is None else value if isinstance(value, str) else json.dumps(value)
+
+
+def fill_around(marks, text, fill):
+    """Use `fill` on the text around these marks, which stay as they are."""
+    return "".join(f"{{{{{part}}}}}" if number % 2 else fill(part) for number, part in enumerate(marks.split(text)))
+
+
+def _fill(text, values):
+    """Put the values where the marks of Article.show are."""
+    values = values and list(values)
+    return re.sub(r"\{\{(\d+)\}\}", lambda mark: values[int(mark[1])] if values else " ", text)
+
+
+def _parts(body, path):
+    """The parts of an article: texts, and a Find where it shows records."""
+    text, *rest = ON_PAGE.split(body)
+    parts, find, marks = [text], None, rest[::2]
+    if sum(mark.startswith("find ") for mark in marks) > MAX_FINDS or len(marks) > MAX_FOUND:
+        raise ValueError(f"{path}: a page has at most {MAX_FINDS} finds and {MAX_FOUND} marks")
+    for mark, text in zip(marks, rest[1::2]):
+        if mark.startswith("find ") and not find:
+            name, _, where = " ".join(mark.split()[1:]).partition(" where ")
+            pairs = [pair.strip().partition(" = ")[::2] for pair in f"{where} ".split(" and ")] if where else []
+            if not all(re.fullmatch(r"\w+", word) for word in (name, *(key for key, _ in pairs))) or not all(value for _, value in pairs):
+                raise ValueError(f"{path}: a page shows records with {{{{find bookings}}}} or {{{{find bookings where seats = 2 and paid = true}}}}, not {mark[:100]!r}")
+            find, none = Find(name, dict(pairs), [text.removeprefix("\n")]), False
+        elif mark.startswith("found.") and find and not none:
+            find.each += [mark.removeprefix("found."), text]
+        elif mark == "not found" and find and not none:
+            find.none, none = text.removeprefix("\n"), True
+        elif mark == "/find" and find:
+            parts += [find, text]
+            find = None
+        else:
+            raise ValueError(f"{path}: {{{{{mark[:50]}}}}} is in the wrong place. The order is find, found.name, not found, /find")
+    if find:
+        raise ValueError(f"{path}: a find needs {{{{/find}}}} at its end")
+    return parts
 
 
 def _article(text, path, end, authors):
     """Read one text file: a title, then the lines `Date:` and `Author:` if there are any, then the text."""
     first, _, body = text.strip().partition("\n")
-    if not first.startswith("# ") or not first[2:].strip():
+    if not first.startswith("# ") or not first[2:].strip() or ON_PAGE.search(first):
         raise ValueError(f"{path}: the first line must be a title, such as # Ants")
     about = {}
     while found := re.match(r"\s*(Date|Author):(.*)", body):
@@ -348,7 +438,10 @@ def _article(text, path, end, authors):
             raise ValueError(f"{path} is from {about['Date']}, when this world is already over. days sets how long it lasts")
     if authors is not None:
         _check_author(path, about, when.date(), authors)
-    return Article(first[2:].strip(), when, day, about.get("Author", ""), body.strip())
+    article = Article(first[2:].strip(), when, day, about.get("Author", ""), _parts(body.strip(), path))
+    if ON_PAGE.search(article.author) or any("{{" in link for _, link in LINK.findall(article.outline)):
+        raise ValueError(f"{path}: a record can stand in the text, but not in the author or in the address of a link")
+    return article
 
 
 def _check_author(path, about, day, authors):
@@ -381,8 +474,9 @@ def _plain(text):
     return " ".join(LINK.sub(r"\1", re.sub(r"(?m)^(## |- )", "", text)).split())
 
 
-def _preview(text):
-    text = _plain(text)
+def _preview(shown):
+    text, values, _ = shown
+    text = " ".join(_fill(_plain(text), values).split())
     # Half a word or number would mislead, such as "5" for "500 g". Some languages have no spaces, so a long "word" is cut.
     return text if len(text) <= 200 else re.sub(r"\s\S{0,40}$", "", text[:200]) + " …"
 

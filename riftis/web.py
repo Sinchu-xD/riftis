@@ -3,6 +3,7 @@
 The folder holds world.json (task, facts, sites and rules) and one folder of pages for each site. Everything in it is
 used or refused with the reason, so a developer can trust that the world is the one they asked for.
 """
+import base64
 import copy
 import datetime
 import hashlib
@@ -14,23 +15,24 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
-from .checks import check_parts, read_dict, read_number, read_text
+from .checks import check_parts, check_time, read_dict, read_number, read_text, time_limit
 from .core import MAX_TASK, Verdict
-from .own_tools import SAMPLES, definition, read_tools, read_use
+from .own_tools import MAX_MEMORY, MAX_RECORD, SAMPLES, definition, known_fields, read_end, read_memory, read_tools, read_use
 from .session import Run
-from .sites import Articles, Reply, Shop, Visit, cents, long_date, read_products, read_time
+from .sites import ON_PAGE, Articles, Reply, Shop, Visit, cents, fill_around, long_date, read_products, read_time
 
 MAX_FILE, MAX_FOLDER, MAX_FILES, MAX_SITES, MAX_RULES, MAX_STEPS = 10_000_000, 100_000_000, 10_000, 50, 1000, 10_000
 MAX_LOGGED = 5000  # characters of one reply in the record
+MAX_SECONDS = 120  # for checking a world; the biggest honest ones took up to 17 on a laptop
 MAX_DAYS = 365  # the certificate of the sites lasts a little longer
 YEARS = range(1950, 2201)  # the clock inside the container cannot show others
 PARTS = {"id", "today", "task", "facts", "sites", "rules"}
-OPTIONS = {"max_actions", "days", "minutes_per_action", "authors", "tools", "asked"}
+OPTIONS = {"max_actions", "days", "minutes_per_action", "authors", "tools", "memory", "asked"}
 SITE_PARTS = {"articles": {"kind", "name", "search"}, "shop": {"kind", "name", "search", "product", "currency"}}
 RULES = {"answer": "Gave a wrong answer", "visited": "Never opened a page that it had to read",
          "not_visited": "Opened a page that it must not open", "ordered": "Did not order exactly what it had to",
          "spent_at_most": "Spent too much", "called": "Did not use a tool as it had to",
-         "not_called": "Used a tool in a way that it must not"}
+         "not_called": "Used a tool in a way that it must not", "at_end": "Did not leave the records of the tools as it had to"}
 NO_ANSWER = "it never gave an answer"
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")  # they could change the terminal that shows a message
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
@@ -48,6 +50,7 @@ class WebWorld:
     rules: tuple  # (kind, value) pairs
     digest: str
     tools: dict  # name: OwnTool
+    memory: dict  # name of a list: {number: record}, which the tools share
     asked: tuple = ()  # (what the developer asked for, how it was found) pairs
     max_actions: int = 0
 
@@ -70,6 +73,7 @@ class WebSession(Run):
             self._tools["wait_until"] = self._wait_until
         for name, tool in world.tools.items():
             self._tools[name] = self._offer(tool)
+        self.memory, self._added = world.memory, 0  # a step never changes a record, but puts a new one in its place
         self._given = Counter()  # (tool, number of the reply): how often the agent got it
         self._uses = Counter()  # position of a rule: how many calls it is about
         self.visits = {name: Visit() for name in world.sites}
@@ -110,7 +114,7 @@ class WebSession(Run):
             tool.definition() for tool in self.world.tools.values()]
 
     def reply_for(self, tool, given, when):
-        return tool.pick(given, when, self._given)
+        return tool.pick(given, when, self._given, self.memory)[0]
 
     def uses(self, position):
         return self._uses[position]
@@ -124,13 +128,21 @@ class WebSession(Run):
         def use(**given):
             if problem := tool.wrong(given):
                 return {"error": problem}, {}
-            number = self.reply_for(tool, given, self.now)
+            code = base64.b32encode(hashlib.sha256(f"{self.world.digest} {self.tick}".encode()).digest())[:8].decode()
+            number, (memory, reply, written) = tool.pick(copy.deepcopy(given), self.now, self._given, self.memory, code)
+            sizes = [len(json.dumps(record)) for record in written]
+            if max(sizes, default=0) > MAX_RECORD:
+                return {"error": "the request is too long"}, {}
+            self._added += sum(size + 100 for size in sizes)
+            if written and self._added > MAX_MEMORY:
+                return {"error": "the storage is full"}, {}
+            self.memory = memory
             self._given[tool.name, number] += 1
             answer = tool.answers[number]
             for position, (kind, value) in enumerate(self.world.rules):
                 if kind in ("called", "not_called") and value.fits(tool.name, given):
                     self._uses[position] += kind == "not_called" or answer.works
-            return copy.deepcopy(answer.reply), {}
+            return copy.deepcopy(reply), {}
         return use
 
     def _bind(self, name, args, kwargs):
@@ -167,8 +179,9 @@ class WebSession(Run):
             params, form = _first(query), _first(body) if method == "POST" else {}
         except ValueError:
             return name, path, _plain_reply(400, "The address or the form cannot be read")
-        site, self.visits[name].now = self.world.sites[name], self.now
-        return name, path, site.reply("GET" if method == "HEAD" else method, path, params, form, self.visits[name])
+        site, visit = self.world.sites[name], self.visits[name]
+        visit.now, visit.memory = self.now, self.memory
+        return name, path, site.reply("GET" if method == "HEAD" else method, path, params, form, visit)
 
     def _submit_answer(self, answer):
         return super()._submit_answer(str(answer) if type(answer) is int and abs(answer) < 10 ** 18 else answer)
@@ -218,6 +231,11 @@ class WebSession(Run):
     def _check_not_called(self, use, count):
         return f"it used {use}" if count else "", True
 
+    def _check_at_end(self, end):
+        count = end.count(self.memory)
+        wrong = not count if end.number is None else count != end.number
+        return f"at the end there were {count} {end}" + (f" and not {end.number}" if end.number else "") if wrong else "", False
+
     def _check_spent_at_most(self, limit):
         name, most = limit
         spent, money = sum(total for _, total in self.visits[name].orders), self.world.sites[name].money
@@ -255,7 +273,11 @@ def _same(answer):
 
 def load_world(folder):
     """Read a world, or raise ValueError with the reason."""
-    texts = _read_folder(Path(folder).resolve())
+    return _check(_read_folder(Path(folder).resolve()))
+
+
+@time_limit(MAX_SECONDS)  # without the reading, which has its own limits and can be slow because of a virus scanner
+def _check(texts):
     digest = hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest()
     if "world.json" not in texts:
         raise ValueError("the folder has no world.json")
@@ -276,6 +298,8 @@ def load_world(folder):
     used, added = set(), 0
 
     def fill(text, where):
+        check_time()
+
         def value(found):
             nonlocal added
             if found[1] not in facts:
@@ -302,7 +326,15 @@ def load_world(folder):
             sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, end, authors, fill)
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from None
-    tools = read_tools(data.get("tools", {}), start, end, fill)
+    memory = read_memory(data.get("memory", {}), fill)
+    finds = [(name + path, find) for name, site in sites.items() for path, find in getattr(site, "finds", ())]
+    if unknown := [(where, find.name) for where, find in finds if find.name not in memory]:
+        raise ValueError(f"{unknown[0][0]}: the memory has no list {unknown[0][1][:50]!r}")
+    tools = read_tools(data.get("tools", {}), start, end, fill, memory, {find.name for _, find in finds})
+    known = known_fields(tools, memory)
+    for where, find in finds:
+        if absent := [field for field in (*find.where, *find.each[1::2]) if (find.name, field) not in known]:
+            raise ValueError(f"{where}: no record of {find.name} ever has the field {absent[0][:50]!r}")
     if texts:
         raise ValueError(f"{sorted(texts)[0]} belongs to no site in world.json")
     if unused := sorted(facts.keys() - used):  # before the rules, because the agent never sees those
@@ -312,9 +344,10 @@ def load_world(folder):
         other = name.removeprefix("www.") if name.startswith("www.") else f"www.{name}"
         if HOST.fullmatch(other):
             names.setdefault(other, name)
-    world = WebWorld(read_text(data["id"], "id"), task, start, end, minutes, sites, names, (), digest, tools)
+    world = WebWorld(read_text(data["id"], "id"), task, start, end, minutes, sites, names, (), digest, tools, memory)
     for name, site in sites.items():
         for path, link in getattr(site, "links", ()):
+            check_time()
             when = max(start, site.articles[path].when)  # a link must lead somewhere as soon as the agent can see it
             if not _opens(world, urljoin(f"https://{name}{quote(path)}", link), when):
                 raise ValueError(f"{name}{path} links to {link[:200]!r}, which this world does not have on {when:%Y-%m-%d %H:%M}")
@@ -406,7 +439,7 @@ def _site(spec, files, end, authors, fill):
         path = path.removesuffix("/index") or "/"
         if not file.endswith(".md") or path in pages:
             raise ValueError(f"{file} is no .md file, or another file has the same address")
-        pages[path] = fill(text, file)
+        pages[path] = fill_around(ON_PAGE, text, lambda part: fill(part, file))
     if not pages:
         raise ValueError("the site has no pages")
     return Articles(name, search, pages, end, authors)
@@ -418,10 +451,10 @@ def _asked(items, world, fill):
         raise ValueError(f"asked must be a list with at most {MAX_RULES} things")
     found, missing = [], []
     for item in items:
-        check_parts(item, {"what"}, {"what", "site", "number", "words", "page", "shows", "tool"}, "asked")
+        check_parts(item, {"what"}, {"what", "site", "number", "words", "page", "shows", "tool", "in"}, "asked")
         what, parts = fill(read_text(item["what"], "asked: what")), item.keys() - {"what"}
-        if not (parts == {"tool"} or parts - {"words"} == {"site", "number"} or parts - {"shows"} == {"page"}):
-            raise ValueError(f"asked: Riftis cannot check {what[:100]!r}. It needs site and number, or page, or tool")
+        if not (parts in ({"tool"}, {"in", "number"}) or parts - {"words"} == {"site", "number"} or parts - {"shows"} == {"page"}):
+            raise ValueError(f"asked: Riftis cannot check {what[:100]!r}. It needs site and number, or page, or tool, or in and number")
         problem, proof = _look_for(item, world, fill)
         found.append((what, proof))
         if problem:
@@ -437,6 +470,10 @@ def _look_for(item, world, fill):
     if "tool" in item:
         name = read_text(item["tool"], "asked: tool")
         return "" if name in world.tools else f"there is no tool {name}", f"the tool {name}"
+    if "in" in item:
+        name, wanted = read_text(item["in"], "asked: in"), read_number(item["number"], "asked: number", MAX_FILE)
+        proof = f"{len(world.memory.get(name, ()))} records in {name}"
+        return "" if name in world.memory and len(world.memory[name]) == wanted else f"{proof}, and not {wanted}", proof
     if "site" in item:
         host = read_text(item["site"], "asked: site")
         wanted = read_number(item["number"], "asked: number", MAX_FILE)
@@ -468,8 +505,9 @@ def _open(world, url, when=None):
 def _rules(rules, world, fill):
     if not isinstance(rules, list) or not 1 <= len(rules) <= MAX_RULES:
         raise ValueError(f"rules must be a list with at least one rule, and at most {MAX_RULES}")
-    found = []
+    found, known = [], known_fields(world.tools, world.memory)
     for rule in rules:
+        check_time()
         if not isinstance(rule, dict) or len(rule) != 1 or next(iter(rule)) not in RULES:
             raise ValueError(f"a rule has exactly one of {', '.join(RULES)}")
         kind, value = next(iter(rule.items()))
@@ -483,6 +521,8 @@ def _rules(rules, world, fill):
             found.append((kind, (name, path)))
         elif kind in ("called", "not_called"):
             found.append((kind, read_use(value, world.tools, kind, lambda text, where: fill(text))))
+        elif kind == "at_end":
+            found.append((kind, read_end(value, known, world.memory, lambda text, where: fill(text))))
         else:
             for host, wanted in read_dict(value, kind).items():
                 name = world.names.get(host)
@@ -502,31 +542,43 @@ def _rules(rules, world, fill):
 
 def _max_actions(world, chosen):
     """The step limit: the developer's own number, or one that fits the size of the world. Refuses a world that it cannot solve."""
-    session = WebSession(world, max_actions=10 ** 9)  # someone who already knows every address
+    try:
+        steps = _solve(world, in_order=False)
+    except ValueError:
+        if not world.memory:
+            raise
+        steps = _solve(world, in_order=True)  # one tool can need what another one left in the memory
+    if chosen is None:
+        chosen = min(MAX_STEPS, 50 + 2 * (steps + sum(site.pages for site in world.sites.values())))
+    if read_number(chosen, "max_actions", MAX_STEPS) < steps:
+        raise ValueError(f"max_actions is {chosen}, but even someone who knows every address needs {steps} actions")
+    return chosen
+
+
+def _solve(world, in_order):
+    """Do what the rules ask, as someone who already knows every address. Returns the number of actions that it took."""
+    session = WebSession(world, max_actions=10 ** 9)
     jobs = []  # what can be done at once goes first, and among that the tools, because their replies can change
     for position, (kind, value) in enumerate(world.rules):
         if kind == "called":
             starts = [answer.start for answer in value.tool.answers if answer.works]
-            jobs.append((min(starts, default=world.start), 0, -len(value.wanted), position, _use, (value, position)))
+            jobs.append((min(starts, default=world.start), 0, 0 if in_order else -len(value.wanted), position, _use, (value, position)))
         elif kind == "visited":
             article = getattr(world.sites[value[0]], "articles", {}).get(value[1])
             jobs.append((max(world.start, article.when) if article else world.start, 1, 0, position, _visit, value))
         elif kind == "ordered" and value[1]:
             jobs.append((world.start, 2, 0, position, _buy, value))
     for when, *_, act, value in sorted(jobs, key=lambda job: job[:4]):
+        check_time()
         _wait(session, when)
         act(session, *value)
     for kind, value in world.rules:
         if kind == "answer":
             session.call("submit_answer", value[0])
     if broken := session.broken_rules():
-        raise ValueError(f"nobody can keep all the rules of this world. After doing what they ask, {broken[0][1]}")
-    steps = len(session.events)
-    if chosen is None:
-        chosen = min(MAX_STEPS, 50 + 2 * (steps + sum(site.pages for site in world.sites.values())))
-    if read_number(chosen, "max_actions", MAX_STEPS) < steps:
-        raise ValueError(f"max_actions is {chosen}, but even someone who knows every address needs {steps} actions")
-    return chosen
+        hint = ". Add a called rule for each tool that the agent must use for this" if world.rules[broken[0][0]][0] == "at_end" else ""
+        raise ValueError(f"nobody can keep all the rules of this world. After doing what they ask, {broken[0][1]}{hint}")
+    return len(session.events)
 
 
 def _wait(session, when):
@@ -544,13 +596,19 @@ def _use(session, use, position):
     """Call the tool as often as the rule asks, with inputs that get a result and break no other rule."""
     tool, step = use.tool, datetime.timedelta(minutes=session.world.minutes)
     for answer in sorted(tool.answers, key=lambda answer: answer.start):
-        given = {key: None if key in tool.optional else SAMPLES[kind] for key, kind in tool.types.items()} | answer.wanted | use.wanted
-        while (answer.works and session.uses(position) < (use.times or 1) and not session.ended and not session.harm(tool, given)
-               and tool.answers[session.reply_for(tool, given, max(answer.start, session.now + step))] is answer):
+        while answer.works and session.uses(position) < (use.times or 1) and not session.ended:
+            check_time()
+            given = {key: None if key in tool.optional else SAMPLES[kind] for key, kind in tool.types.items()} | (
+                tool.suggest(answer, session.memory)) | answer.wanted | use.wanted
+            if (tool.wrong(given) or session.harm(tool, given)
+                    or tool.answers[session.reply_for(tool, given, max(answer.start, session.now + step))] is not answer):
+                break
             _wait(session, answer.start)
-            session.call(tool.name, **given)
+            if session.call(tool.name, **given).get("error"):  # the storage is full
+                break
     if session.uses(position) < (use.times or 1):
-        raise ValueError(f"called: Riftis found no way to get enough results from {use}. If there is one, name more inputs under with")
+        raise ValueError(f"called: Riftis found no way to get enough results from {use}. If there is one, name more inputs under with, "
+                         "and put the rules in the order in which the tools must be used")
 
 
 def _buy(session, name, items):

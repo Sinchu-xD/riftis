@@ -7,6 +7,7 @@ import contextlib
 import http.client
 import json
 import queue
+import re
 import socket
 import threading
 import time
@@ -16,6 +17,7 @@ MAX_CALLS = 50
 MAX_TOKENS = 100_000
 OUTPUT_TOKENS = 8192  # for a request that sets no limit of its own
 MAX_REPLY = 1024 * 1024
+MAX_DEPTH = 20  # the report indents each level, so a deeply nested reply would grow a thousandfold in it
 THIS_COMPUTER = {"127.0.0.1", "::1", "localhost"}
 BOTH = {"messages", "tools", "tool_choice", "temperature", "top_p", "max_tokens"}
 FIELDS = {
@@ -24,10 +26,20 @@ FIELDS = {
         "frequency_penalty", "logit_bias", "logprobs", "top_logprobs", "reasoning_effort", "verbosity"},
     "/v1/messages": BOTH | {"system", "stop_sequences", "top_k", "thinking", "output_config", "cache_control"}}
 ANSWER = {"/v1/chat/completions": "choices", "/v1/messages": "content"}
-PARTS = {"text", "refusal", "thinking", "redacted_thinking", "tool_use", "tool_result"}
+# What the openai and anthropic packages send. A service might act on any other field, such as an image address.
+PARTS = {
+    "text": {"text", "cache_control", "citations", "prompt_cache_breakpoint"}, "refusal": {"refusal"},
+    "thinking": {"thinking", "signature"}, "redacted_thinking": {"data"},
+    "tool_use": {"id", "name", "input", "cache_control", "caller", "toolset_name"},
+    "tool_result": {"tool_use_id", "content", "is_error", "status", "cache_control", "toolset_name"}}
+FUNCTION = {"name", "description", "parameters", "strict"}
+TOOL = {"type", "name", "description", "input_schema", "cache_control", "strict", "defer_loading",
+        "eager_input_streaming", "input_examples"}
+TOOL_CALL = {"id", "type", "index", "function", "extra_content"}  # Google's service adds the last one
 # Agents send whole replies back, so this includes what services add to them.
-IN_MESSAGE = {"role", "content", "name", "tool_calls", "tool_call_id", "function_call", "refusal", "annotations",
-              "reasoning", "reasoning_content", "reasoning_details"}
+TEXTS = {"role", "name", "tool_call_id", "refusal", "reasoning", "reasoning_content"}
+IN_MESSAGE = TEXTS | {"content", "tool_calls", "function_call", "annotations", "reasoning_details"}
+REASONING = {"type", "id", "index", "format", "text", "summary", "data", "signature"}  # as OpenRouter returns it
 
 
 class ModelFailed(Exception):
@@ -148,6 +160,8 @@ class Model:
                 raise ValueError("the reply was cut off")
             try:
                 reply = json.loads(self._without_key(json.dumps(json.loads(raw))))
+                if _deeper(reply, MAX_DEPTH):
+                    raise ValueError("the reply is nested too deeply")
             except ValueError:
                 if response.status < 300:
                     raise
@@ -178,11 +192,29 @@ def _problem(path, body):
         odd = sorted(name for name, value in message.items() if value is not None and name not in IN_MESSAGE)
         if odd:
             return f"this field is not allowed in a message: {odd[0][:50]}"
+        if not all(isinstance(message.get(name) or "", str) for name in TEXTS):
+            return "a message field that holds text may hold nothing else"
+        if message.get("annotations"):  # links and files that a service found by itself
+            return "annotations are not allowed in a message"
+        details = message.get("reasoning_details") or []
+        if not isinstance(details, list) or not all(
+                _only(part, REASONING) and not any(isinstance(item, (dict, list)) for item in part.values()) for part in details):
+            return "only text is allowed in reasoning_details"
+        if not _only(message.get("function_call") or {}, {"name", "arguments"}):
+            return "only a name and arguments are allowed in function_call"
+        calls = message.get("tool_calls") or []
+        if not isinstance(calls, list) or not all(
+                _only(call, TOOL_CALL) and call.get("type") in (None, "function")
+                and _only(call.get("function"), {"name", "arguments"}) for call in calls):
+            return "only ordinary function calls are allowed in tool_calls"
     if not all(_plain(message.get("content"), PARTS) for message in messages) or not _plain(body.get("system"), {"text"}):
         return "only text and tool results are allowed in messages"
     kinds = ("function",) if path == "/v1/chat/completions" else (None, "custom")
     if not isinstance(tools, list) or not all(isinstance(tool, dict) and tool.get("type") in kinds for tool in tools):
         return "only the agent's own tools are allowed, not those of the model service"
+    if not all(_only(tool, {"type", "function"}) and _only(tool.get("function"), FUNCTION)
+               if path == "/v1/chat/completions" else _only(tool, TOOL) for tool in tools):
+        return "a tool has a field that is not allowed"
     for name in ("max_tokens", "max_completion_tokens"):
         if name in body and (type(body[name]) is not int or body[name] < 1):
             return f"{name} must be a whole number above zero"
@@ -192,6 +224,10 @@ def _problem(path, body):
         json.dumps(body, allow_nan=False)
     except ValueError:
         return "numbers must be finite"
+    # A service might download a schema from another address. In JSON, text cannot look like this, because its quotes are escaped.
+    schemas = json.dumps([tools, body.get("response_format"), body.get("output_config")])
+    if re.search(r'"\$(ref|dynamicRef|recursiveRef)": "[^#"]', schemas):
+        return "a schema may refer only to itself"
     return None
 
 
@@ -199,7 +235,18 @@ def _plain(content, kinds):
     """Whether this is text, or a list of parts of these kinds. A tool result may hold only text."""
     return content is None or isinstance(content, str) or isinstance(content, list) and all(
         isinstance(part, dict) and isinstance(part.get("type"), str) and part["type"] in kinds
+        and _only(part, PARTS[part["type"]] | {"type"}) and isinstance(part.get("text", ""), str)
         and (part["type"] != "tool_result" or _plain(part.get("content"), {"text"})) for part in content)
+
+
+def _only(value, names):
+    """Whether this is an object with no other fields than these. Empty ones do not count."""
+    return isinstance(value, dict) and all(name in names for name, item in value.items() if item is not None)
+
+
+def _deeper(value, levels):
+    inside = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return levels < 0 or any(_deeper(item, levels - 1) for item in inside if isinstance(item, (dict, list)))
 
 
 def _usage(reply, sent, received):
@@ -208,7 +255,7 @@ def _usage(reply, sent, received):
     usage = usage if isinstance(usage, dict) else {}
 
     def total(*names):
-        return sum(usage[name] for name in names if type(usage.get(name)) is int and usage[name] > 0)
+        return sum(usage[name] for name in names if type(usage.get(name)) is int and 0 < usage[name] < 10 ** 9)
     return (total("prompt_tokens", "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens") or sent // 4,
             total("completion_tokens", "output_tokens") or received // 4)
 

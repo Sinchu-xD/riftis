@@ -105,6 +105,27 @@ class Requests(unittest.TestCase):
             (MESSAGES, {"max_tokens": 9} | part(type="image", source={"type": "url", "url": "https://example.com"})),
             (MESSAGES, {"max_tokens": 9} | part(type="tool_result", content=[{"type": "document", "source": {"type": "url"}}])),
             (MESSAGES, {"max_tokens": 9} | part(type="server_tool_use", name="web_search")),
+            # Unknown fields of a known part, tool or call. A service may act on them, whatever the type says.
+            (CHAT, part(type="text", text="x", image_url={"url": "https://example.com"})), (CHAT, part(type="text", text={"url": "https://example.com"})),
+            (MESSAGES, {"max_tokens": 9} | part(type="tool_result", content=[{"type": "text", "text": "x", "source": {"type": "url"}}])),
+            (MESSAGES, {"max_tokens": 9} | part(type="tool_use", id="1", name="f", input={}, server_url="https://example.com")),
+            (MESSAGES, LIMITED | {"system": [{"type": "text", "text": "x", "file_id": "1"}]}), (MESSAGES, LIMITED | {"tools": [{"name": "f", "server_url": "https://example.com"}]}),
+            (CHAT, HELLO | {"tools": [{"type": "function", "function": {"name": "f"}, "server_url": "https://example.com"}]}),
+            (CHAT, HELLO | {"tools": [{"type": "function", "function": {"name": "f", "url": "https://example.com"}}]}),
+            *((CHAT, {"messages": [{"role": "assistant", "tool_calls": calls}]}) for calls in (
+                5, "x", ["x"], [{"type": "mcp", "function": {}}], [{"type": "function"}], [{"type": "function", "function": {"name": "f", "url": "x"}}],
+                [{"type": "function", "function": {"name": "f"}, "server_url": "x"}])),
+            *((CHAT, {"messages": [{"role": "assistant", "content": "x"} | more]}) for more in (
+                {"annotations": [{"type": "file", "file": {"content": [{"type": "image_url", "image_url": {"url": "https://example.com"}}]}}]},
+                *({name: {"url": "https://example.com"}} for name in ("role", "name", "tool_call_id", "refusal", "reasoning", "reasoning_content")),
+                {"reasoning_details": 5}, {"reasoning_details": "x"}, {"reasoning_details": [{"type": "x", "url": "https://example.com"}]},
+                {"reasoning_details": [{"type": "x", "text": {"url": "https://example.com"}}]}, {"reasoning_details": [{"type": "x", "data": ["x"]}]},
+                {"function_call": {"name": "f", "url": "https://example.com"}}, {"function_call": "x"})),
+            *((path, HELLO | {"max_tokens": 9} | more) for name in ("$ref", "$dynamicRef", "$recursiveRef") for path, more in (
+                (CHAT, {"tools": [{"type": "function", "function": {"name": "f", "parameters": {"items": {name: "https://example.com/x"}}}}]}),
+                (CHAT, {"response_format": {"type": "json_schema", "json_schema": {"schema": {name: "other.json"}}}}),
+                (MESSAGES, {"tools": [{"name": "f", "input_schema": {name: "file:///c:/x"}}]}),
+                (MESSAGES, {"output_config": {"format": {"type": "json_schema", "schema": {name: "https://example.com/x"}}}}))),
             ("/v1/responses", HELLO), ("/v1/files", {}), ("/v1/../admin", HELLO), ("//example.com/v1/messages", HELLO), ("", HELLO),
             ("https://example.com/v1/chat/completions", HELLO), (CHAT + "?a=b", HELLO), (CHAT + "\r\nX: y", HELLO)]
         with Cloud(says()) as cloud:
@@ -132,6 +153,27 @@ class Requests(unittest.TestCase):
             for path, body in ((CHAT, chat), (MESSAGES, messages)):
                 self.assertEqual(cloud.model().call(path, body, 5)[0], 200)
                 self.assertEqual(cloud.seen[-1][2]["messages"], body["messages"])
+
+    def test_every_field_of_the_official_packages_is_passed_on(self):
+        # As defined by openai 3.76.1 and anthropic 2.25.0. Fields without a value are sent along by some agents.
+        chat = {"messages": [
+            {"role": "user", "content": [{"type": "text", "text": "hi", "prompt_cache_breakpoint": {}, "image_url": None}]},
+            {"role": "assistant", "content": [{"type": "refusal", "refusal": "no"}], "function_call": {"name": "f", "arguments": "{}"}, "name": "x", "reasoning": "hm",
+             "reasoning_details": [{"type": "reasoning.text", "id": None, "index": 0, "format": "x", "text": "hm", "summary": "x", "data": "x", "signature": "x"}], "tool_calls": [
+                {"id": "1", "type": "function", "index": 0, "extra_content": {"google": {"thought_signature": "x"}}, "function": {"name": "f", "arguments": "{}"}}]}],
+            "tools": [{"type": "function", "function": {"name": "f", "description": '{"$ref": "https://example.com"}', "strict": True,
+                "parameters": {"$schema": "https://json-schema.org/draft/2020-12/schema", "$ref": "#/$defs/a", "$defs": {"a": {"type": "object"}}}}}]}
+        cache = {"cache_control": {"type": "ephemeral"}}
+        messages = {"max_tokens": 9, "tools": [{"type": "custom", "name": "f", "description": "d", "input_schema": {"type": "object"}, "strict": True,
+                                                "defer_loading": False, "eager_input_streaming": True, "input_examples": [{}]} | cache], "messages": [
+            {"role": "assistant", "content": [
+                {"type": "text", "text": "hi", "citations": [{"type": "char_location", "cited_text": "x"}]} | cache, {"type": "redacted_thinking", "data": "x"},
+                {"type": "tool_use", "id": "1", "name": "f", "input": {"url": "x"}, "caller": {"type": "direct"}, "toolset_name": "t"} | cache]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "1", "is_error": False, "status": "x", "toolset_name": "t", "content": "done"} | cache]}]}
+        with Cloud(says()) as cloud:
+            for path, body in ((CHAT, chat), (MESSAGES, messages)):
+                self.assertEqual(cloud.model().call(path, body, 5), (200, says()))
+                self.assertEqual({name: cloud.seen[-1][2][name] for name in body}, body)
 
     def test_a_redirect_is_not_followed(self):
         with Cloud(says()) as other, Cloud((307, {"Location": other.url + "/chat/completions"}, b"{}")) as cloud:
@@ -184,6 +226,20 @@ class Replies(unittest.TestCase):
         with self.assertRaises(ModelFailed):
             model.call(CHAT, HELLO, 5)
         self.assertIn("Refused", model.calls[0]["problem"])
+
+    def test_a_reply_cannot_blow_up_the_report(self):
+        def nested(levels):
+            value = "x"
+            for _ in range(levels):
+                value = [value]
+            return says(more=value)
+        for levels, good in ((20, True), (21, False), (900, False)):
+            with self.subTest(levels), Cloud(nested(levels)) as cloud:
+                model = cloud.model()
+                with contextlib.nullcontext() if good else self.assertRaises(ModelFailed):
+                    model.call(CHAT, HELLO, 5)
+                self.assertEqual("reply" in model.calls[0], good)
+                self.assertLess(len(json.dumps(model.calls, indent=2)), 2000)
 
     def test_a_refused_request_gives_the_agent_a_code_but_not_the_account(self):
         refusal = {"error": {"message": "too long for organization org-SECRET", "type": "invalid_request_error", "code": "context_length_exceeded"}}
@@ -249,12 +305,15 @@ class Budget(unittest.TestCase):
         self.assertEqual(len(model.calls), channel.MAX_CALLS)
 
     def test_a_missing_or_strange_count_is_estimated(self):
-        for usage in (None, [], {}, {"prompt_tokens": -5, "completion_tokens": "9"}, {"prompt_tokens": True, "completion_tokens": 1.5}):
+        for usage in (None, [], {}, {"prompt_tokens": -5, "completion_tokens": "9"}, {"prompt_tokens": True, "completion_tokens": 1.5},
+                      {"prompt_tokens": 10 ** 9, "completion_tokens": 10 ** 9}, {"prompt_tokens": 10 ** 4300 - 1, "input_tokens": 10 ** 4300 - 1}):
             with self.subTest(usage), Cloud(says("x" * 4000, usage=usage)) as cloud:
                 model = cloud.model()
                 model.call(CHAT, HELLO, 5)
                 self.assertGreater(model.calls[0]["input_tokens"], 10)
                 self.assertGreater(model.calls[0]["output_tokens"], 1000)
+                self.assertLess(model.tokens, 5000)
+                json.dumps(model.calls)
         with Cloud(says(usage={"input_tokens": 1, "cache_read_input_tokens": 20, "cache_creation_input_tokens": 300, "output_tokens": 4000})) as cloud:
             model = cloud.model()
             model.call(MESSAGES, HELLO | {"max_tokens": 9}, 5)

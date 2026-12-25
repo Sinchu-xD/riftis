@@ -210,6 +210,23 @@ def agent(task, tools):
         self.assertEqual(json.loads(log), [["HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION"],
                                            ["agent.py", "worker.py"], ["worker.py", "agent"], "riftis", 65534])
 
+    def test_the_dns_settings_of_this_network_stay_hidden(self):
+        servers = "import os\ndef agent(task, tools): print([line.split() for line in open('/etc/resolv.conf') if line[0] not in '#\\n'])"
+        self.assertNotIn("127.0.0.1", ordinary("print(open('/etc/resolv.conf').read())"))  # the control
+        self.assertEqual(self.run_source(servers)[1].strip(), "[['nameserver', '127.0.0.1']]")
+
+    def test_the_proxy_settings_of_docker_stay_hidden(self):
+        # Docker gives them to every container, and a proxy address can hold a password.
+        address = subprocess.run(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], capture_output=True, text=True).stdout.strip()
+        with tempfile.TemporaryDirectory() as folder:
+            proxies = dict.fromkeys(("httpProxy", "httpsProxy", "ftpProxy", "noProxy", "allProxy"), "http://user:MARKER-51c2@proxy.example")
+            Path(folder, "config.json").write_text(json.dumps({"proxies": {"default": proxies}}), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"DOCKER_CONFIG": folder, "DOCKER_HOST": address}):
+                self.assertIn("MARKER", ordinary("import os; print(os.environ)"))  # the control
+                _, log = self.run_source("import os\ndef agent(task, tools):\n print(os.environ, open('/proc/1/environ').read(), open('/proc/self/environ').read())")
+        self.assertIn("PATH", log)
+        self.assertNotIn("MARKER", log)
+
 
     def test_limits_that_no_probe_can_show(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -401,9 +418,15 @@ class Packages(Contained):
             with mock.patch.object(container, "DOCKERFILE", container.DOCKERFILE.replace("--only-binary :all:", "")):
                 self.install("source")  # the control: without the rule, it installs
 
+    def test_a_long_line_is_checked_at_once(self):
+        start = time.monotonic()
+        for line in ("a " + "==1 " * 5000 + "/", "a" + " " * 50_000 + "/", "a==" + "1!" * 20_000 + "/", "a ;" + " " * 50_000 + "/", "a==1" + " ," * 20_000 + "/"):
+            self.assertIsNone(container.REQUIREMENT.fullmatch(line))
+        self.assertLess(time.monotonic() - start, 5)
+
     def test_only_names_and_versions_are_accepted(self):
         digest = "--hash=sha256:" + "0" * 64
-        for good in ("requests", "a[b,c]>=1.2,<3", "a==1.*", "a~=1.0 ; sys_platform == 'linux'", f"a==1 {digest} {digest}"):
+        for good in ("requests", "a[b,c]>=1.2,<3", "a==1.*", "a~=1.0 ; sys_platform == 'linux'", "a >= 1 , < 2 ;python_version>'3'", "a >=1 <2,", f"a==1 {digest} {digest}"):
             self.assertTrue(container.REQUIREMENT.fullmatch(good), good)
         for bad in ("--no-binary :all:", "a --no-binary a", "-r other.txt", "-e .", ".", "./a", "/etc", "a @ https://example.com/a.whl",
                     "https://example.com/a.whl", "git+https://example.com/a", "--index-url https://example.com", "a\\\n --no-binary a",

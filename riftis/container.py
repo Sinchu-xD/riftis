@@ -16,7 +16,8 @@ from pathlib import Path
 
 # Pinned, so that every run gets exactly the same environment.
 IMAGE = "python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
-LIMITS = ["--network", "none", "--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
+# Without the DNS options, Docker would show the agent the name servers and domains of this network.
+LIMITS = ["--network", "none", "--dns", "127.0.0.1", "--dns-search", ".", "--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
           "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--security-opt", "seccomp=builtin", "--memory", "512m", "--memory-swap", "512m", "--cpus", "2",
           "--pids-limit", "64", "--env", "HOME=/work", "--hostname", "riftis", "--log-driver", "none"]  # a log could fill the disk
@@ -31,19 +32,20 @@ RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action ig
     && python -c "import site; open(site.getsitepackages()[0] + '/riftis.pth', 'w').write('/packages')"
 """
 # A name, versions, a condition and checksums. Options, links and paths could switch the rules above off.
-REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+\s*,?)*(\s*;[\w\s.'\"<>=!~()]*)?"
+REQUIREMENT = re.compile(r"[A-Z0-9][\w.-]*(\[[\w., -]*\])?(\s*(===|[=<>!~]=|[<>])\s*[\w.*+!-]+(\s*,)?)*(\s*;[\w\s.'\"<>=!~()]*)?"
                          r"(\s+--hash=sha256:[0-9a-f]{64})*", re.ASCII | re.IGNORECASE)
 
 # Docker's own filter misses one 32-bit call that opens a channel (VSOCK) to the machine that runs the containers.
-# So before the agent exists, this adds a filter that refuses every 32-bit call. Nothing can remove it later.
+# So before the agent exists, this adds a filter that allows only ordinary 64-bit calls. Nothing can remove it later.
 BOOT = r"""
 import ctypes, io, os, struct, sys, tarfile
-rules = struct.pack("<" + "HBBI" * 4, 0x20, 0, 0, 4,       # load the architecture of the call
-                    0x15, 0, 1, 0x40000003,           # is it 32-bit x86?
-                    6, 0, 0, 0x50001,                 # yes: "operation not permitted"
-                    6, 0, 0, 0x7FFF0000)              # no: allow, if Docker's filter does too
+rules = struct.pack("<" + "HBBI" * 5, 0x20, 0, 0, 4,       # load the architecture of the call
+                    0x15, 2, 0, 0xC000003E,           # is it 64-bit x86? Then go to the last rule
+                    0x15, 1, 0, 0xC00000B7,           # or 64-bit ARM?
+                    6, 0, 0, 0x50001,                 # no: "operation not permitted"
+                    6, 0, 0, 0x7FFF0000)              # yes: allow, if Docker's filter does too
 buffer = ctypes.create_string_buffer(rules, len(rules))
-program = ctypes.create_string_buffer(struct.pack("@HP", 4, ctypes.addressof(buffer)))
+program = ctypes.create_string_buffer(struct.pack("@HP", 5, ctypes.addressof(buffer)))
 if ctypes.CDLL(None).prctl(22, ctypes.c_ulong(2), program, ctypes.c_ulong(0), ctypes.c_ulong(0)):
     sys.exit("the system call filter was refused")
 seconds, size, *arguments = sys.argv[1:]
@@ -51,7 +53,9 @@ files = b""
 while len(files) < int(size):
     files += os.read(0, int(size) - len(files)) or sys.exit("the files did not arrive")
 tarfile.open(fileobj=io.BytesIO(files)).extractall(filter="data")
-os.execvp("timeout", ["timeout", "-s", "KILL", seconds, sys.executable, "-I", "-B", "-X", "utf8", *arguments])
+# Docker passes on the proxy settings of this computer, which can hold a password.
+known = {name: os.environ[name] for name in ("HOME", "HOSTNAME", "LANG", "PATH", "PYTHON_SHA256", "PYTHON_VERSION") if name in os.environ}
+os.execvpe("timeout", ["timeout", "-s", "KILL", seconds, sys.executable, "-I", "-B", "-X", "utf8", *arguments], known)
 """
 
 

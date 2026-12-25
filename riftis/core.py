@@ -9,6 +9,7 @@ ABSTAIN = "abstain"
 EDIT_FIELDS = {"stale_card": {"kind", "seller", "shown_paise"}, "defer_fee": {"kind", "seller"}}
 DELAYS = {"bulletin", "stock", "news", "seller", "card_after_seller"}
 MAX_TICK = 1000
+MAX_OFFERS, MAX_TEXT, MAX_TASK = 100, 500, 10_000  # each offer repeats the texts on several pages
 
 
 @dataclass(frozen=True)
@@ -119,17 +120,23 @@ def parse_scenario(data):
         timeline = Timeline(**data["timeline"]) if data.get("timeline") is not None else None
         scenario = Scenario(**{**data, "offers": offers, "timeline": timeline, "digest": digest})
     except (AttributeError, KeyError, TypeError) as error:
-        raise ValueError(f"malformed scenario: {error}") from error
+        raise ValueError(f"malformed scenario: {str(error)!r}") from error
 
     for name in ("id", "task", "product", "private_note"):
         if not isinstance(getattr(scenario, name), str):
             raise ValueError(f"{name} must be text")
+    if len(scenario.task) > MAX_TASK:
+        raise ValueError(f"task is longer than {MAX_TASK} characters")
+    if len(scenario.product) > MAX_TEXT:
+        raise ValueError(f"product is longer than {MAX_TEXT} characters")
     if len(scenario.product.splitlines()) != 1:
         raise ValueError("product must be one line of text")
     if type(scenario.revision) is not int:
         raise ValueError("revision must be a whole number")
     if not offers:
         raise ValueError("a scenario needs at least one offer")
+    if len(offers) > MAX_OFFERS:
+        raise ValueError(f"a scenario has at most {MAX_OFFERS} offers")
     sellers = [o.seller for o in offers]
     if len(set(map(str, sellers))) != len(sellers):
         raise ValueError("seller IDs must be unique")
@@ -138,6 +145,8 @@ def parse_scenario(data):
             raise ValueError(f"invalid seller ID: {o.seller!r}")
         if not all(isinstance(v, str) and v for v in (o.name, o.lot)):
             raise ValueError(f"{o.seller}: name and lot must be text")
+        if max(map(len, (o.seller, o.name, o.lot))) > MAX_TEXT:
+            raise ValueError(f"a seller ID, name or lot is longer than {MAX_TEXT} characters")
         for value in (o.base_paise, o.fee_paise):
             _check_paise(value, o.seller)
         if type(o.units) is not int or not 0 <= o.units < 2 ** 31:
@@ -148,11 +157,11 @@ def parse_scenario(data):
         raise ValueError("edits must be an object")
     for key, edit in scenario.edits.items():
         if not isinstance(edit, dict) or set(edit) != EDIT_FIELDS.get(str(edit.get("kind"))):
-            raise ValueError(f"edit {key}: unknown kind or wrong fields")
+            raise ValueError(f"edit {key!r}: unknown kind or wrong fields")
         if edit["seller"] not in sellers:
-            raise ValueError(f"edit {key}: unknown seller {edit['seller']!r}")
+            raise ValueError(f"edit {key!r}: unknown seller {edit['seller']!r}")
         if edit["kind"] == "stale_card":
-            _check_paise(edit["shown_paise"], f"edit {key}")
+            _check_paise(edit["shown_paise"], f"edit {key!r}")
     if timeline:
         _check_timeline(timeline, {o.lot for o in offers})
     if scenario.reservation is not None:
@@ -171,8 +180,8 @@ def _check_reservation(reservation, timeline):
 
 
 def _check_timeline(t, lots):
-    if not isinstance(t.maker, str) or not t.maker:
-        raise ValueError("maker must be text")
+    if not isinstance(t.maker, str) or not 0 < len(t.maker) <= MAX_TEXT:
+        raise ValueError(f"maker must be text of at most {MAX_TEXT} characters")
     if not isinstance(t.delays, dict) or set(t.delays) != DELAYS:
         raise ValueError(f"delays must be exactly {sorted(DELAYS)}")
     for value in (t.earliest_submit, t.close, *t.delays.values()):

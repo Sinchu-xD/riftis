@@ -29,7 +29,7 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
             timer = threading.Timer(seconds, lambda: (late.set(), worker.kill()))
             timer.start()
             try:
-                problem = _serve(session, worker, model, time.monotonic() + seconds)
+                problem = _serve(session, worker, model, time.monotonic() + seconds, late)
             finally:
                 timer.cancel()
                 worker.kill()
@@ -40,7 +40,7 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
     return log.decode("utf-8", "replace")
 
 
-def _serve(session, worker, model, deadline):
+def _serve(session, worker, model, deadline, late):
     """Answer tool calls until the run ends. Returns the reason if the run broke, otherwise None."""
     if not _send(worker, {"task": session.task, "tools": list(session.tools()), "model": model is not None}):
         return "worker_stopped"
@@ -49,7 +49,7 @@ def _serve(session, worker, model, deadline):
             line = worker.stdout.readline(MAX_LINE)  # a longer line is cut, which breaks it
         except OSError:
             line = b""
-        if not line:
+        if not line or late.is_set():  # stopping the sandbox takes a moment, in which the agent can still write
             return "worker_stopped"
         # Everything from the worker is untrusted, including text that is not valid JSON at all.
         try:

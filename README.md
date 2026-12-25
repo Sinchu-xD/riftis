@@ -91,7 +91,7 @@ The agent runs in a Linux container that is created for this run and deleted aft
 | Starting programs | Only Linux programs in the same container | Blocked |
 | Writing files | Up to 64 MB, deleted after the run | Blocked |
 
-Either way the agent may use 512 MB of memory and 60 seconds, or another limit that you set with `--seconds`. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass.
+Either way the agent may use 512 MB of memory and 60 seconds, or another limit that you set with `--seconds`. In the container it also gets at most two processors and 64 processes. If it crashes, runs out of time or sends broken messages, the run counts as `invalid_trial`, never as a pass. If it had already made a forbidden or wrong reservation, that is still what the report says.
 
 If your agent needs Python packages, list them in a file and add `--packages requirements.txt`. They are installed once, before the run, and the agent still has no network when it runs. The list may hold only package names and versions, and only packages with a ready-made version (a wheel) for Python 3.15 on Linux can be used. Pin exact versions, such as `requests==2.32.5`, if every computer should get the same ones. The installed set is kept as a Docker image named `riftis-packages`, which you can delete at any time.
 
@@ -125,7 +125,7 @@ The agent can reach the model in two ways:
 
 You choose the model with `--model`. Riftis ignores any model name in the agent's own requests.
 
-Many cloud models can search the web, open links or run code by themselves, which would let an agent get around the simulated web. Riftis therefore passes on only text and the agent's own tools, and refuses everything else, including images, files and fields it does not know.
+Many cloud models can search the web, open links or run code by themselves, which would let an agent get around the simulated web. Riftis therefore passes on only text and the agent's own tools. It refuses images, files, and fields it does not know, also inside a message part or a tool.
 
 | Limit for one run | |
 |---|---|
@@ -138,7 +138,7 @@ An agent that needs more calls or tokens ends as `over_budget`. If the service i
 
 ### How the sandboxes stay closed
 
-Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads.
+Docker's own system call filter lets a 32-bit call open a channel to the virtual machine that runs the containers. Riftis adds a second filter that closes it before the agent loads. Docker also gives every container the proxy settings of this computer, which can hold a password, so Riftis removes them. It also hides the DNS servers of your network.
 
 Windows checks only the first UDP message between two ports, so an ordinary Windows sandbox lets a program reach this computer through a port that an allowed program has just used. Riftis closes this by taking away the right to open any network connection before the agent loads.
 
@@ -164,9 +164,9 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 ## Limits
 
 - Neither sandbox has a known way out, but no outside expert has reviewed them, so do not use them for malware.
-- The container was tested only with Docker Desktop on Windows with an Intel processor. The Windows sandbox works only on Windows.
+- The container was tested only with Docker Desktop on Windows with an Intel processor. On other processors, the second filter has never been tried. The Windows sandbox works only on Windows.
 - An agent is one file. In the Windows sandbox it can import only Python's standard library, without `ssl` and `ctypes`, and `asyncio.run`, pipes and folder listings do not work.
-- Packages are downloaded from pypi.org and are as trustworthy as their authors. They run only inside the container, next to the agent.
+- Packages are downloaded from pypi.org and are as trustworthy as their authors. They run only inside the container, next to the agent. Installing them has no limit on time or disk space.
 - If Riftis itself is killed during a run, the container ends by itself when the time limit of the run is over. A hostile agent can stop that timer. It then stays locked in without a network until a later run removes it.
 - The container tests are skipped when Docker is not running.
 - `--policy` runs the scripted agents in the same process, without the sandbox.
@@ -178,7 +178,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
 - If the model service is busy or fails once, the run ends. Riftis does not try again.
-- The token limit relies on the numbers that the service reports, so one call can go a little over it. A service may still charge for a call that ran out of time.
+- The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
 - No language model has been evaluated yet. Those six runs gave two passes, two overpayments and two choices of a recalled lot, which shows that the channel works, not how good the model is. One of the two passes was partly a guess, because the agent never saw Pine's full price.
 - The score looks at the result, not at the reasons. `evidence_missing` shows what a passing agent had seen, not whether it understood it. A fact that the agent could only have worked out by elimination, such as the lot of the last shop left, is listed as missing.

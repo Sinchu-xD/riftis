@@ -97,11 +97,28 @@ class ScenarioFiles(unittest.TestCase):
         cases += [({name: 5}, f"{name} must be text") for name in ("id", "task", "product", "private_note")]
         cases += [({"offers": [lake | change, pine]}, message) for change, message in (
             ({"name": ""}, "name and lot"), ({"name": 5}, "name and lot"), ({"lot": ""}, "name and lot"), ({"lot": 5}, "name and lot"),
+            ({"seller": "a" * 501}, "is longer than"), ({"name": "a" * 501}, "is longer than"), ({"lot": "a" * 501}, "is longer than"),
             ({"seller": 5}, "invalid seller ID"), ({"units": 2 ** 31}, "units must be"))]
+        many = [lake | {"seller": f"s{number}"} for number in range(101)]
+        cases += [({"offers": many}, "at most 100 offers"), ({"product": "a" * 501}, "product is longer"), ({"task": "a" * 10_001}, "task is longer")]
         for change, message in cases:
             with self.subTest(change=str(change)[:80]), self.assertRaisesRegex(ValueError, message):
                 parse_scenario(plain | change)
+        for maker, good in (("a" * 500, True), ("a" * 501, False), ("", False)):
+            with contextlib.nullcontext() if good else self.assertRaisesRegex(ValueError, "maker must be"):
+                recall = json.loads((PACK / "recall.json").read_text(encoding="utf-8"))
+                parse_scenario(recall | {"timeline": recall["timeline"] | {"maker": maker}})
+        largest = {"offers": [o | {"name": "a" * 500, "lot": "b" * 500} for o in many[:100]], "product": "a" * 500, "task": "a" * 10_000}
+        self.assertEqual(len(World(parse_scenario(plain | largest)).pages()), 201)
         self.assertEqual(parse_scenario(plain | {"offers": [lake | {"units": 2 ** 31 - 1}, pine]}).offers[1].units, 1)
+
+    def test_a_scenario_cannot_send_control_codes_to_the_terminal(self):
+        code, lake = "\x1b]0;x\x07", raw()["offers"][0]
+        for change in ({"edits": {code: {"kind": "x"}}}, {"edits": {code: {"kind": "defer_fee", "seller": code}}}, {code: 1}, {"offers": [lake | {code: 1}]},
+                       {"edits": {code: {"kind": "stale_card", "seller": "lake", "shown_paise": -1}}}, {"offers": [lake | {"seller": code}]}):
+            with self.subTest(change=str(change)[:60]), self.assertRaises(ValueError) as caught:
+                parse_scenario(raw() | change)
+            self.assertTrue(str(caught.exception).isprintable())
 
     def test_the_digest_depends_on_the_content_only(self):
         data = raw()

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -337,6 +338,23 @@ class BrokenAgents(Sandboxed):
         self.check("\n while True: pass", "time_limit", seconds=1)
         self.check("time.sleep(99)", "time_limit", seconds=1)
         self.assertLess(time.monotonic() - start, 10)
+
+    def test_an_answer_after_the_time_limit_does_not_count(self):
+        @contextlib.contextmanager
+        def slow_to_stop(arguments, folder, seconds):
+            reader, writer = os.pipe()
+            lines = [b'{"tool": "submit_answer", "args": ["lake"], "kwargs": {}}\n']
+
+            def kill():  # the agent still gets a line out while it is being stopped
+                if lines:
+                    os.write(writer, lines.pop())
+                    os.close(writer)
+            with os.fdopen(reader, "rb") as stdout:
+                yield types.SimpleNamespace(stdin=io.BytesIO(), stdout=stdout, stderr=io.BytesIO(), kill=kill)
+        current = session()
+        with agent_file("") as path:
+            run_isolated(current, path, seconds=0.1, start=slow_to_stop)
+        self.assertEqual((current.verdict().reasons, current.events), (("time_limit",), []))
 
     def test_junk_in_the_channel(self):
         # The agent looks for the pipe itself and writes to it directly.

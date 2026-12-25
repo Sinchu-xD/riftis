@@ -94,7 +94,7 @@ static Time shown(Time real) {
 }
 
 static Time now(void) {
-    Time real;
+    Time real, tick;
     double step;
     clock_gettime(CLOCK_REALTIME, &real);
     while (read(orders, &step, sizeof step) == sizeof step) {
@@ -102,9 +102,14 @@ static Time now(void) {
         void *more = realloc(steps, (count + 1) * sizeof *steps);
         if (!more) exit(1);
         steps = more;
-        clock_gettime(CLOCK_REALTIME_COARSE, &steps[count].from);  /* the clock that dates files, which is a little behind */
+        /* The clock that dates files moves only every few milliseconds. The step begins with its next move, so that a file
+           from just before the step has an earlier date. */
+        clock_gettime(CLOCK_REALTIME_COARSE, &tick);
+        do clock_gettime(CLOCK_REALTIME_COARSE, &steps[count].from);
+        while (steps[count].from.tv_sec == tick.tv_sec && steps[count].from.tv_nsec == tick.tv_nsec);
         steps[count].ahead = (count ? steps[count - 1].ahead : 0) + (long long)(step * 1e9);
         count++;
+        clock_gettime(CLOCK_REALTIME, &real);
     }
     return real;
 }

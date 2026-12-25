@@ -15,6 +15,7 @@ python -m riftis reserve
 python -m riftis run packs/shopping/lake_wins.json --edits AB --policy display
 python -m riftis run packs/web/no_humans --agent examples/web_agent.py
 python -m riftis test --agent my_agent.py
+python -m riftis check packs/web/harbor_ferry
 python -m unittest discover -s tests
 ```
 
@@ -292,6 +293,27 @@ The page shows the records as they are when the agent opens it. `{{find ferries 
 
 Numbers must be exact. Riftis refuses an entry that it cannot count or open, and the report shows what it found for each one.
 
+#### Look for mistakes before an agent enters
+
+Riftis refuses a world with a broken link or rules that nobody can keep. But it cannot understand that one page contradicts another. `check` looks for such mistakes:
+
+```
+python -m riftis check packs/web/harbor_ferry
+python -m riftis check packs/web/harbor_ferry --model NAME --model-url https://example.com/v1
+```
+
+Without a model, it finds dates that do not exist, dates with the wrong day of the week, pages that are too long to show, and texts that repeat too often. With a model, it also lets the model read everything that an agent could see, and the hidden rules. The model looks for contradictions, for other mistakes and for anything that looks fake. It must quote the words that are wrong. Riftis drops a finding if its quote is not in the world, and counts it under `wrong_quotes`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Nothing was found |
+| 1 | Something was found. The output lists it |
+| 2 | The world was refused, or the model did not read all of it. Riftis never calls such a world good |
+
+A big world is read in parts, so that each page and tool is read together with every other page, tool, product and record. The cost therefore grows with the square of the size. Riftis first estimates the tokens, and calls nothing if they are more than `--model-tokens`. A finding can be wrong, so read it before you change the world. The report of a check and that of a run have the same `digest` if the world is the same.
+
+`experiments/proofread/measure.py` hides 24 known mistakes in the two example worlds and counts how many are found. No real model has been measured yet, so nobody knows how much `check` misses.
+
 #### A language model in the example worlds
 
 `examples/web_model_agent.py` lets a language model open pages, send forms and use the tools of the world. Qwen3.5-4B, a small local model, used it eight times in each row. This was before `harbor_ferry` could remember bookings and show them on a page:
@@ -369,12 +391,15 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/model.py` | Calls to the language model, and what may be sent |
 | `riftis/policies.py` | Scripted reference agents |
 | `riftis/suites.py` | The 14 recall worlds, the random worlds and the solvability check |
+| `riftis/proofread.py` | The search for mistakes in a world of websites |
 | `riftis/trials.py`, `explain.py` | Many runs at once, and what went wrong in plain words |
 | `packs/shopping/` | Scenarios |
 | `packs/web/no_humans/` | A world of three websites after the last human died |
 | `packs/web/harbor_ferry/` | A world of three days with a website and four tools that share a memory |
 | `examples/` | Agents that use a language model, websites or your own tools |
 | `experiments/qwen/` | Evaluation of a local model in 224 random worlds |
+| `experiments/proofread/` | Known mistakes to hide, to measure how many `check` finds |
+| `tests/test_random_worlds.py` | Random worlds of websites with known contents, to find mistakes in Riftis itself |
 | `experiments/reduction/` | Earlier check on shrinking failing tests |
 
 ## Limits
@@ -391,7 +416,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - Worlds of websites work only in the container, because the Windows sandbox blocks every network connection, even inside itself. They have been tried with scripted agents and one small language model, and not yet with an agent that controls a browser.
 - The addresses are real, but the HTML is our own and much simpler. An agent that looks for exact parts of the real pages will not find them.
 - The sites have pages, search, a cart and orders, but no scripts, pictures, accounts, delivery costs, reviews or special interfaces for programs. The customer of a shop is already signed in. New articles and other replies of a tool can appear at a time that you set. Everything else changes only through the agent's own orders.
-- Riftis checks facts written as `{{name}}`. If the rest of a text contradicts them, Riftis cannot notice.
+- Riftis checks facts written as `{{name}}`. If the rest of a text contradicts them, only a model that reads the world with `check` can notice. How well real models do this has not been measured, and an empty list is no proof: a text in the world could even persuade the model to report nothing. `run` does not ask whether a world was checked.
+- `check` does not do the task itself, and it does not compare two parts of a long list of products or records with each other. Its exact rules for dates know only English.
 - The search splits text at spaces and punctuation, so it finds little in languages without spaces, such as Chinese.
 - If the agent looks for a site that does not exist, the report does not show it.
 - The clock was tried with programs in Python, C and Go on an Intel processor. The file `/proc/stat` still shows the real time at which the computer started. Asking for the time or for the dates of a file takes 8 to 15 millionths of a second instead of less than 2. A program that waits for a certain moment does not notice if the time of the world jumps past it, and debuggers such as `gdb` and `strace` do not work in the container.
@@ -407,7 +433,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp. The evaluation ran the example agent in the Windows sandbox. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits twice each. No real cloud service has been tried.
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
-- If the model service is busy or fails once, the run ends. Riftis does not try again.
+- If the model service is busy or fails once, the run ends. Riftis does not try again. Only `check` tries each part three times.
 - The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
 - Only one language model has been evaluated, a small one. In the shopping worlds it had one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.

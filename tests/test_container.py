@@ -480,6 +480,20 @@ def agent(task, tools):
 """, load_world(self.folder(days=3)))
         self.assertEqual(log.splitlines(), ["2031-03-14", "True True 2031-03-14 2031-03-16 2031-03-14", "2031-03-16 ['./new.txt', './old.txt']"])
 
+    def test_a_file_from_just_before_a_jump_keeps_its_date(self):
+        _, log = self.run_source("""
+import os, time
+def agent(task, tools):
+    wrong = [0, 0]
+    for _ in range(100):
+        before = time.time(); open("a", "w").close()
+        tools["wait_until"](time.strftime("%Y-%m-%d %H:%M", time.gmtime(before + 3600)))
+        open("b", "w").close(); after = time.time()
+        wrong[0] += os.stat("a").st_mtime > before + 60; wrong[1] += os.stat("b").st_mtime < after - 60
+    print(wrong, after - before > 3000)
+""", load_world(self.folder(days=30, max_actions=200)))
+        self.assertEqual(log.strip(), "[0, 0] True")
+
     def test_a_hostile_agent_cannot_confuse_the_clock_of_others(self):
         session, log = self.run_source("""
 import ctypes, os, random, signal, struct, time

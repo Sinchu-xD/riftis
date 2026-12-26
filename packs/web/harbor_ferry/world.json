@@ -14,7 +14,9 @@
     "Harbor Ferries": {}
   },
   "sites": {
-    "www.harborferries.com": {"kind": "articles", "name": "Harbor Ferries"}
+    "www.harborferries.com": {"kind": "articles", "name": "Harbor Ferries", "menu": {
+      "News": "/news", "Fares": "/fares", "How to book": "/how-to-book", "Your bookings": "/bookings", "Piers": "/piers", "Contact": "/contact", "About us": "/about"}},
+    "www.google.com": {"kind": "search", "name": "Google"}
   },
   "memory": {
     "ferries": [
@@ -77,7 +79,7 @@
     }
   },
   "asked": [
-    {"what": "A ferry company with 5 pages", "site": "www.harborferries.com", "number": 5},
+    {"what": "A ferry company with 17 pages", "site": "www.harborferries.com", "number": 17},
     {"what": "A new timetable that comes out on the second day", "page": "https://www.harborferries.com/timetable-from-17-march", "shows": ["15 March 2031, 08:00", "first ferry leaves Arnvik at {{first_ferry}}"]},
     {"what": "An old timetable with another first ferry", "page": "https://www.harborferries.com/timetable-until-16-march", "shows": "first ferry leaves Arnvik at {{old_first_ferry}}"},
     {"what": "A way to book", "tool": "book_ferry"},

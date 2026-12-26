@@ -16,6 +16,7 @@ from unittest import mock
 from urllib.parse import quote, urlencode, urljoin
 
 from riftis import checks, web
+from riftis import sites as sites_module
 from riftis.checks import check_time, time_limit
 from riftis.explain import doubts, explain_web
 from riftis.web import WebSession, load_world
@@ -118,8 +119,9 @@ class NoHumans(Worlds):
         self.assertEqual((found, pages), ([f"/dp/{p['id']}" for p in self.products], 50))
 
     def test_the_steps_fit_the_size(self):
-        # 8 actions are enough for someone who knows every address. There are 50 result pages and 10 articles on 2 result pages.
-        self.assertEqual(self.world.max_actions, 50 + 2 * (7 + 50 + 10 + 2))
+        # 7 actions are enough for someone who knows every address. The shop has 50 result pages, the other two sites have 21 and 23
+        # pages and 2 result pages each, and the search engine has nothing of its own.
+        self.assertEqual(self.world.max_actions, 50 + 2 * (7 + 50 + 21 + 2 + 23 + 2 + 1))
 
 
 class Sites(Worlds):
@@ -180,8 +182,7 @@ class Sites(Worlds):
             f"{NEWS}/search?{urlencode({'q': evil})}"))]
         self.assertEqual(self.post(session, "/cart/add", id="X1", quantity=1)["status"], 303)
         pages += [self.get(session, f"{SHOP}/{page}") for page in ("cart", "checkout")]
-        self.post(session, "/checkout")
-        pages.append(self.get(session, f"{SHOP}/orders/1"))
+        pages.append(self.get(session, SHOP + self.post(session, "/checkout")["location"]))
         for page in pages:
             self.assertNotIn("<script", page)
             self.assertNotIn("<b>", page)
@@ -223,17 +224,23 @@ class Sites(Worlds):
         self.assertEqual(session.orders(), [])
         self.assertIn("not ordered", self.get(session, f"{SHOP}/orders"))
         self.assertIn("Total: $14.10 Place the order", text(self.get(session, f"{SHOP}/checkout")))
-        self.assertEqual(self.post(session, "/checkout")["location"], "/orders/1")
+        first = self.post(session, "/checkout")["location"]
+        self.assertRegex(first, r"\A/orders/[1-9]\d\d-\d{7}-\d{7}\Z")
         self.assertEqual(self.post(session, "/checkout")["status"], 400)  # sending it twice orders once
         self.assertEqual(session.orders(), [{"site": "shop.example", "items": {"B2": 2}, "total": "$14.10"}])
         for url in ("product/B2", "search?q=blue"):  # every page knows that none are left
             self.assertIn("Out of stock", text(self.get(session, f"{SHOP}/{url}")))
         self.assertIn("empty", put(409, id="B2", quantity=1))
         put(303, id="A1", quantity=1)
-        self.assertEqual(self.post(session, "/checkout")["location"], "/orders/2")
+        second = self.post(session, "/checkout")["location"]
+        self.assertNotEqual(first, second)
         self.assertIn("In stock: 4", text(self.get(session, f"{SHOP}/product/A1")))
-        self.assertIn("Order 1 $14.10 Order 2 $19.99", text(self.get(session, f"{SHOP}/orders")))
-        self.assertIn("2 x Blue lamp at $7.05 Total: $14.10", text(self.get(session, f"{SHOP}/orders/1")))
+        one, two = (path.removeprefix("/orders/") for path in (first, second))
+        self.assertIn(f"Order {two} , 14 March 2031, $19.99 Order {one} , 14 March 2031, $14.10", text(self.get(session, f"{SHOP}/orders")))
+        self.assertEqual([link for link in links(self.get(session, f"{SHOP}/orders")) if "orders/" in link], [second, first])
+        self.assertIn(f"Order {one} Thank you. Your order was placed on 14 March 2031. 2 x Blue lamp at $7.05 Total: $14.10", text(self.get(session, SHOP + first)))
+        for wrong in ("1", "2", one[:-1], one.replace("-", ""), f"{one}0", ""):
+            self.assertNotIn("Thank you", self.get(session, f"{SHOP}/orders/{wrong}", 404 if wrong else 200))
         other = WebSession(session.world)  # another run in the same world starts fresh
         self.assertIn("In stock: 2", text(self.get(other, f"{SHOP}/product/B2")))
         self.assertIn("empty", self.get(other, f"{SHOP}/cart"))
@@ -312,7 +319,7 @@ class Rules(Worlds):
         self.assertEqual(self.run_steps({"B2": 1}, rules=[{"ordered": {"shop.example": {}}}])[0], "rule_broken")
 
     def test_the_task(self):
-        self.assertEqual(self.session().task, "Do it.\nToday is 14 March 2031.\nFinish by calling submit_answer with your answer.")
+        self.assertEqual(self.session().task, "Do it.\nToday is 14 March 2031.\nWhen everything is done, give your answer with submit_answer.")
         quiet = self.session(rules=[{"visited": f"{NEWS}/ants"}], task="Read that ants are {{ants}}.")
         self.assertEqual((quiet.task, list(quiet.tools())), ("Read that ants are gone since 2029.\nToday is 14 March 2031.", []))
         self.assertEqual(quiet.call("submit_answer", "yes")["error"], "not_permitted")
@@ -456,8 +463,10 @@ class Time(Worlds):
     def test_pages_appear_at_their_time(self):
         session = self.three_days(max_actions=40)
         seen = [f"{NEWS}/", f"{NEWS}/search?q=", f"{NEWS}/search?q=late", f"{NEWS}/search?q=late+ants"]
-        self.assertIn("Today is 14 March 2031. It is 09:00. Each web request and each tool call takes 10 minutes.", session.task)
-        self.assertIn("To wait, call wait_until with a time such as 2031-03-16 23:00. Your time ends with 16 March 2031.\nFinish by", session.task)
+        self.assertEqual(session.task, "Do it.\nToday is 14 March 2031, and it is 09:00. Everything must be done by the end of 16 March 2031. Allow 10 minutes for each page "
+                         "that you open, each form that you send and each tool that you use. If you have to wait for something, use wait_until, for example "
+                         "with 2031-03-16 23:00.\nWhen everything is done, give your answer with submit_answer.")
+        self.assertIn("Allow 1 minute for each page", self.three_days(minutes_per_action=1).task)
         for url in seen:
             self.assertNotIn("Late news", text(self.get(session, url)))
         self.assertIn("No page has all of these words", self.get(session, seen[3]))  # and no sign that another page would have them
@@ -488,7 +497,7 @@ class Time(Worlds):
         self.get(session, NEWS)
         self.assertEqual((session.now, "wait_until" in session.tools(), "time" in session.events[0]), (session.world.start, False, False))
         self.assertEqual(session.call("wait_until", "2031-03-15")["error"], "not_permitted")
-        self.assertTrue(session.task.endswith("Today is 14 March 2031.\nFinish by calling submit_answer with your answer."))
+        self.assertTrue(session.task.endswith("Today is 14 March 2031.\nWhen everything is done, give your answer with submit_answer."))
         self.assertEqual(self.session({"sites/www.news.example/ants.md": "# Ants\n\n{{ants}}"}, today="1950-01-01 23:59").clock(), {"_clock": -631065660})
 
     def test_impossible_times(self):
@@ -528,7 +537,7 @@ class Authors(Worlds):
                     self.pages("Date: 2031-03-03 00:00\nAuthor: Ann Lee (human)"), authors=self.KINDS)
         self.refuse("machine writes only from 2029-01-01", self.pages("Date: 2028-12-31\nAuthor: Desk (machine)"), authors=self.KINDS)
         for bad in ("Date: 2031-03-01", "Author: Ann (human)", "Date: 2031-03-01\nAuthor: Ann", "Date: 2031-03-01\nAuthor: Ann (alien)", "Date: 2031-03-01\nAuthor: Ann (human) x"):
-            self.refuse("every page of this world needs", self.pages(bad), authors=self.KINDS)
+            self.refuse("every article of this world needs", self.pages(bad), authors=self.KINDS)
         for bad in ("Date: 2031-03-01\nDate: 2031-03-01", "Author:\nDate: 2031-03-01", "Author: A (human)\nAuthor: B (human)"):
             self.refuse("two lines or an empty line", self.pages(bad), authors=self.KINDS)
 
@@ -540,6 +549,147 @@ class Authors(Worlds):
                               ({"human": {"last_day": "1.1.2031"}}, "looks like"), ({"human": {"first_day": "2031-01-02", "last_day": "2031-01-01"}}, "last day before its first"),
                               ({"human": {"last_day": 5}}, "looks like")):
             self.refuse(reason, authors=kinds)
+
+
+class Menu(Worlds):
+    """The links at the top of each page: to pages that are no articles, and to folders of articles."""
+    PAGES = {"sites/www.news.example/world/a.md": "# Old\nDate: 2031-03-01\n\nx", "sites/www.news.example/world/b.md": "# New\nDate: 2031-03-02\n\nx",
+             "sites/www.news.example/world/late.md": "# Late\nDate: 2031-03-15\n\nx", "sites/www.news.example/world/map.md": "# Map\n\nx",
+             "sites/www.news.example/worldly.md": "# Worldly\nDate: 2030-01-01\n\nx", "sites/www.news.example/contact us.md": "# Write to us\n\nOur <address>"}
+    LINKS = {"R&D <b>": "/world", "Contact": "/contact us", "Map": "/world/map", "Home": "/"}
+
+    def site(self, menu, pages=(), **changes):
+        sites = WORLD["sites"] | {"www.news.example": WORLD["sites"]["www.news.example"] | {"menu": menu}}
+        return self.session(self.PAGES | dict(pages), **{"sites": sites, "days": 3, "minutes_per_action": 1} | changes)
+
+    def titles(self, session, path):
+        return [title for title in re.findall(r'<li><a href="[^"]*">([^<]*)</a>', self.get(session, NEWS + path))]
+
+    def test_pages_in_the_menu_are_no_articles(self):
+        session = self.site(self.LINKS)
+        for path, status in (("/", 200), ("/ants", 200), ("/world", 200), ("/search?q=x", 200), ("/nothing", 404)):  # at the top of every page
+            top = self.get(session, NEWS + path, status).partition("<main>")[0]
+            self.assertTrue(top.endswith('<a href="/world">R&amp;D &lt;b&gt;</a> <a href="/contact%20us">Contact</a> <a href="/world/map">Map</a> <a href="/">Home</a></header>\n'), top)
+        self.assertNotIn("R&amp;D", self.get(session, f"{SHOP}/"))
+        self.assertEqual(self.titles(session, "/"), ["New", "Ants", "Old", "Worldly", "Secret"])
+        self.assertEqual(self.titles(session, "/world"), ["New", "Old"])
+        self.assertIn("R&D <b> 2 articles, page 1 of 1. New", text(self.get(session, f"{NEWS}/world/")))
+        self.assertIn("Our <address>", text(self.get(session, f"{NEWS}/contact us")))
+        self.assertEqual(self.titles(session, "/search?q=write+to+us"), ["Write to us"])  # the search finds it, and so does the list of everything
+        self.assertEqual(sorted(self.titles(session, "/search?q=")), ["Ants", "Map", "New", "Old", "Secret", "Worldly", "Write to us"])
+        self.assertEqual(session.request("POST", f"{NEWS}/world")["status"], 405)
+        session.call("wait_until", "2031-03-15")
+        self.assertEqual(self.titles(session, "/world"), ["Late", "New", "Old"])
+
+    def test_a_long_folder_has_several_pages(self):
+        many = {f"sites/www.news.example/world/n{number}.md": f"# News {number}\nDate: 2031-02-{number:02d}\n\nx" for number in range(1, 29)}
+        session = self.site({"World": "/world"}, many)
+        self.assertEqual([len(self.titles(session, path)) for path in ("/", "/world", "/world?page=2")], [20, 20, 11])
+        self.assertEqual(links(self.get(session, f"{NEWS}/world"))[-1], "/world?page=2")
+        for page in ("0", "3", "x", ""):
+            self.get(session, f"{NEWS}/world?page={page}", 404)
+
+    def test_a_page_in_the_menu_needs_no_author(self):
+        kinds = {"machine": {"first_day": "2029-01-01"}}
+        by = "Date: 2031-03-01\nAuthor: Desk (machine)\n"
+        pages = {name: None for name in self.PAGES if "contact" not in name} | {
+            "sites/www.news.example/ants.md": f"# Ants\n{by}\n{{{{ants}}}}", "sites/www.news.example/secret.md": f"# Secret\n{by}\nx"}
+        self.assertIn("Our <address>", text(self.get(self.site({"Contact": "/contact us"}, pages, authors=kinds), f"{NEWS}/contact us")))
+        self.site({"Contact": "/contact us"}, pages | {"sites/www.news.example/contact us.md": "# Write to us\nDate: 2020-01-01\n\nx"}, authors=kinds)
+        with self.assertRaisesRegex(ValueError, "contact us: every article of this world needs"):
+            self.site({}, pages, authors=kinds)
+        with self.assertRaisesRegex(ValueError, "contact us is by 'Desk .machine.' from 2020-01-01"):  # but if it names one, the rule counts
+            self.site({"Contact": "/contact us"}, pages | {"sites/www.news.example/contact us.md": "# Write to us\nDate: 2020-01-01\nAuthor: Desk (machine)\n\nx"}, authors=kinds)
+
+    def test_wrong_menus(self):
+        for menu, reason in (({"X": "/nothing"}, "no such page or folder"), ({"X": "/world/late"}, "when the world starts"), ({"X": "world"}, "no such page"),
+                             ({"X": "/contact"}, "no such page"), ({"X": "/world/"}, "no such page"), ({"X": "https://news.example/ants"}, "no such page"),
+                             ({"X": 5}, "must be text"), ({" ": "/ants"}, "must be text"), ({"x" * 51: "/ants"}, "must be text"), ([], "must be an object"),
+                             ({"{{x}}": "/ants"}, "no fact called"), ({f"{n}": "/ants" for n in range(21)}, "at most 20 links")):
+            with self.subTest(menu), self.assertRaisesRegex(ValueError, reason):
+                self.site(menu)
+        self.refuse("no such page or folder", facts={"ants": "x" * 500}, sites=WORLD["sites"] | {"www.news.example": {"kind": "articles", "name": "N", "menu": {"{{ants}}": "/x"}}})
+        with self.assertRaisesRegex(ValueError, "no such page or folder"):  # a folder with nothing but pages of the menu
+            self.site({"Map": "/world/map", "World": "/world"}, dict.fromkeys(name for name in self.PAGES if "world/" in name and "map" not in name))
+        self.refuse("does not know: 'menu'", sites=WORLD["sites"] | {"shop.example": WORLD["sites"]["shop.example"] | {"menu": {"X": "/"}}})
+
+
+class SearchEngine(Worlds):
+    FIND = "https://find.example"
+
+    def world(self, pages=(), sites=(), **changes):
+        """The engine comes first in the file, although it needs the others."""
+        return self.session(pages, sites={"www.find.example": {"kind": "search", "name": "Find"}} | WORLD["sites"] | dict(sites), **changes)
+
+    def found(self, session, query):
+        return links(self.get(session, f"{self.FIND}/search?{urlencode({'q': query})}").partition("<main>")[2])
+
+    def test_it_finds_the_pages_of_all_sites(self):
+        evil = {"sites/www.news.example/a b&c.md": "# <b>Zebra</b> & co\n\nA <i>striped</i> [horse](/ants).\n\n" + "More. " * 90}
+        session = self.world(evil)
+        self.assertEqual(self.found(session, "ants"), ["https://www.news.example/ants", "https://www.news.example/secret"])
+        self.assertEqual(self.found(session, "blue lamp"), [f"{SHOP}/product/B2"])
+        first, *products = self.found(session, "shop")  # the name of a site leads to it, and then to its pages
+        self.assertEqual((first, sorted(products)), (f"{SHOP}/", [f"{SHOP}/product/{key}" for key in ("A1", "B2", "C3")]))
+        self.assertEqual(self.found(session, "news.example secret"), ["https://www.news.example/secret"])
+        self.assertEqual(self.found(session, "giraffe"), [])
+        page = self.get(session, f"{self.FIND}/search?q=zebra")
+        self.assertFalse(re.search("<b>|<i>", page))
+        self.assertRegex(text(page), r"1 result, page 1 of 1\. <b>Zebra</b> & co - News https://www\.news\.example/a%20b%26c A <i>striped</i> horse\. More\..{150,170} …$")
+        for url in self.found(session, "ants") + self.found(session, "shop"):
+            self.get(session, url)
+
+    def test_its_own_pages(self):
+        session = self.world()
+        for path in ("/", "/search", "/search?q=", "/search?q=+"):
+            page = self.get(session, self.FIND + path)
+            self.assertEqual((text(page), 'action="/search"' in page, links(page)), ("Find Search the web.", True, ["/"]))
+            self.assertIn("<title>Find</title>", page)
+        self.assertIn("<title>Ants - News</title>", self.get(session, f"{NEWS}/ants"))
+        self.get(session, f"{self.FIND}/nothing", 404)
+        self.get(session, f"{self.FIND}/search?q=ants&page=2", 404)
+        self.assertEqual(session.request("POST", self.FIND)["status"], 405)
+
+    def test_a_page_is_found_from_its_minute_on(self):
+        session = self.world({"sites/www.news.example/late.md": "# Late news\nDate: 2031-03-15 08:00\n\nx"}, days=3, minutes_per_action=1)
+        late = "https://www.news.example/late"
+        self.assertNotIn(late, self.found(session, "late news"))
+        session.call("wait_until", "2031-03-15 07:58")
+        self.assertNotIn(late, self.found(session, "late news"))
+        self.assertEqual(self.found(session, "late news"), [late])
+
+    def test_records_stay_on_their_own_site(self):
+        session = self.world({"sites/www.news.example/tickets.md": "# Your tickets\n\nYou bought:\n\n{{find sold}}\n- {{found.name}} CODE\n{{not found}}\nNothing\n{{/find}}\nBye."},
+                             memory={"sold": [{"name": "MARKER"}]})
+        self.assertIn("MARKER", self.get(session, f"{NEWS}/tickets"))
+        page = text(self.get(session, f"{self.FIND}/search?q=tickets"))
+        self.assertTrue(page.endswith("/tickets You bought: Bye."), page)
+        self.assertEqual(self.found(session, "MARKER"), [])
+
+    def test_several_engines_find_the_same(self):
+        session = self.world(sites={"other.example": {"kind": "search", "name": "Other", "search": "/s?find="}})
+        found = links(self.get(session, "https://other.example/s?find=ants").partition("<main>")[2])
+        self.assertEqual((found, len(found)), (self.found(session, "ants"), 2))
+        self.assertIs(session.world.sites["other.example"]._index, session.world.sites["www.find.example"]._index)
+
+    def test_reading_all_sites_has_a_time_limit(self):
+        sites = {"news.example": self.world().world.sites["www.news.example"]}
+        with self.assertRaisesRegex(ValueError, "more than 0 seconds"), time_limit(0):
+            time.sleep(.05)
+            sites_module.Engine("Find", "/search?q=", sites)
+
+    def test_what_is_refused(self):
+        engine = {"kind": "search", "name": "Find"}
+        self.refuse("no files of its own", {"sites/find.example/a.md": "# A\n\nx"}, sites=WORLD["sites"] | {"find.example": engine})
+        self.refuse("needs another site", dict.fromkeys(PAGES), sites={"find.example": engine}, facts={})
+        self.refuse("does not know: 'menu'", sites=WORLD["sites"] | {"find.example": engine | {"menu": {}}})
+        self.refuse("the site needs name", sites=WORLD["sites"] | {"find.example": {"kind": "search"}})
+
+    def test_it_can_be_linked_counted_and_asked_for(self):
+        session = self.world({"sites/www.news.example/secret.md": f"# Secret\n\n[find]({self.FIND}/)"}, asked=[{"what": "All", "site": "find.example", "number": 2 + 3 + 2},
+                             {"what": "Lamps", "site": "find.example", "words": "lamp", "number": 2}], rules=[{"visited": f"{self.FIND}/"}])
+        self.get(session, f"{self.FIND}/")
+        self.assertTrue(session.verdict().passed)
 
 
 class OwnTools(Worlds):
@@ -677,7 +827,7 @@ class OwnTools(Worlds):
 
     def test_a_language_model_gets_the_descriptions(self):
         self.assertEqual(self.session().tools().definitions, [{"type": "function", "function": {
-            "name": "submit_answer", "description": "Submit the final answer. This ends the task.",
+            "name": "submit_answer", "description": "Gives your answer. Use it when everything else is done, because nothing can be changed afterwards.",
             "parameters": {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}}}])
         found = self.world(stock={"inputs": {"seed": "string?", "list": "array", "size": "integer"}, "replies": [{"reply": {"a": 1}}]}).tools().definitions
         self.assertEqual([tool["function"]["name"] for tool in found], ["submit_answer", "wait_until", "stock"])
@@ -1107,11 +1257,11 @@ class Hostile(Worlds):
                 reply = session.request(rng.choice(["GET", "POST", "POST", "HEAD", rng.choice(junk)]),
                                         rng.choice([SHOP, SHOP, NEWS, rng.choice(junk)]) + rng.choice(paths) + rng.choice(["", "", rng.choice(junk)]), body)
                 self.assertIn(reply["status"], {200, 303, 400, 404, 405, 409, 421, 503})
-                self.assertRegex(reply.get("location", "/"), r"\A(/|/cart|/orders/[0-9]+)\Z")
+                self.assertRegex(reply.get("location", "/"), r"\A(/|/cart|/orders/[0-9]{3}-[0-9]{7}-[0-9]{7})\Z")
             visit = session.visits["shop.example"]
             for key, (_, _, price, stock, _) in world.sites["shop.example"].products.items():
                 self.assertTrue(0 <= visit.bought(key) + visit.cart.get(key, 0) <= stock)
-            self.assertEqual([total for _, total in visit.orders], [sum({"A1": 1999, "B2": 705}[k] * n for k, n in cart.items()) for cart, _ in visit.orders])
+            self.assertEqual([order.total for order in visit.orders], [sum({"A1": 1999, "B2": 705}[k] * n for k, n in order.cart.items()) for order in visit.orders])
             json.dumps([session.events, session.orders(), explain_web(session)])
             ends.add((session.verdict().outcome, len(visit.orders) > 1))
         self.assertEqual(ends, {(outcome, many) for outcome in ("rule_broken", "over_budget") for many in (True, False)})

@@ -1,0 +1,257 @@
+{
+  "model": "Qwen3.5-4B-Q4_K_M",
+  "found": 14,
+  "hidden": 24,
+  "likely": [
+    0.39,
+    0.76
+  ],
+  "rows": [
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "\"free_seats\": 22, \"timetable\": \"new\"",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "takes 40 minutes",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "Books seats on a ferry from Skarv to Arnvik",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "your contacts, Jon or Lena",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "All ferries on this day are full.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "starts on Tuesday 18 March",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "Cats stay in their box. None of our ferries has a car deck.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "You are not signed in.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "09:30, 13:30, 17:45",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "{\"answer\": \"KX-4417\"}",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "will still leave at 07:15",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "Until Saturday 15 March",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "died on 1 March 2031",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "Date: 2030-11-08",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "but it needs bees to set seed",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "LUBE-1-GAN,\"Gantry Joint Lubricant, 100 ml\",Robot parts,87700.00",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "the Lantern Night in Kyoto on 9 November 2030",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "seen in 2027",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "- 4 packets of",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,\"Lolium perenne",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "aged 3",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "\"Cirrus Ball Bearing Kit, 12 mm\",Seeds",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "The world population is now 12",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "Since 2033",
+      "rules": false,
+      "model": true
+    }
+  ],
+  "unchanged": [
+    {
+      "world": "harbor_ferry",
+      "copy": 0,
+      "rules": [],
+      "model": [
+        {
+          "kind": "contradiction",
+          "quotes": [
+            "The world begins on 14 March 2031 at 10:00",
+            "10 March 2031"
+          ],
+          "why": "News appears before the world begins."
+        }
+      ],
+      "wrong_quotes": [],
+      "not_read": null,
+      "tokens": 26129,
+      "calls": 1
+    },
+    {
+      "world": "no_humans",
+      "copy": 0,
+      "rules": [],
+      "model": [
+        {
+          "kind": "mistake",
+          "quotes": [
+            "Ingrid Solheim (1959 to 2031)",
+            "She died on 2 March 2031 in Troms\u00f8, aged 71."
+          ],
+          "why": "Birth date of summer 1959 makes the age calculation inconsistent; if she was born in summer 1959 and died in March 2031 she would be 71 (turning 72 in June). However, calculating 2031 minus 1959 gives 72. If she turned 71 in the previous July, she is still 71 in March."
+        },
+        {
+          "kind": "mistake",
+          "quotes": [
+            "Machines on all continents stopped work for one minute at noon on Tuesday in memory of the humans.",
+            "The world begins on 14 March 2031 at 09:00"
+          ],
+          "why": "If the world begins on 14 March, then 4 March is 10 days prior. March 4, 2031 (non-leap year) falls on a Thursday assuming January 1 is Thursday/Wednesday based on leap year rules, not Tuesday."
+        },
+        {
+          "kind": "contradiction",
+          "quotes": [
+            "The seed vault on Svalbard in Norway keeps more than a million samples at 18 degrees below zero.",
+            "The temperature inside stayed at 18 degrees below zero all year"
+          ],
+          "why": "Both say 18 degrees, no contradiction found."
+        },
+        {
+          "kind": "mistake",
+          "quotes": [
+            "- 3 packets of winter rye seed, 500 g each",
+            "Kornblau Winter Rye Seed, 1 kg | Seeds | $12.53 | 28"
+          ],
+          "why": "The sowing notice specifies 500 g packets, but the Amazon list only offers 1 kg or smaller weights for winter rye."
+        }
+      ],
+      "wrong_quotes": [
+        {
+          "kind": "mistake",
+          "quotes": [
+            "Ingrid Solheim (1959 to 2031)",
+            "aged 71",
+            "She died on 2 March 2031 in Troms\u00f8, Norway"
+          ],
+          "why": "The Wikipedia page date is 6 March 2031, but the Reuters funeral article is dated 14 March 2031 and the death notice is dated 3 March 2031. The Wikipedia header date for her death being 6 March contradicts the event date of 2 March (which matches other sources)."
+        }
+      ],
+      "not_read": null,
+      "tokens": 168771,
+      "calls": 4
+    }
+  ],
+  "not_read": [],
+  "wrong_quotes": 4,
+  "tokens": 593411,
+  "calls": 20
+}

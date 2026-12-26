@@ -6,8 +6,12 @@ Humans (Homo sapiens) were a species of primate. They became extinct on {{last_h
 
 ## Extinction
 
-Births fell from 2024 and stopped in 2027. The last human was {{last_human}}, who died in {{last_human_place}}, aged 71.
+Births fell from 2024 and stopped in 2027. From 2028, the [winter fever](/wiki/Winter_fever) killed most of the people who were left. The last human was {{last_human}}, who died in {{last_human_place}}, aged 71.
 
 ## Culture
 
 Humans held festivals, in which many of them met in one place. See [Festival](/wiki/Festival).
+
+## Legacy
+
+Humans built the [robots](/wiki/Robot) that now run farms, ports and power stations, and the [seed banks](/wiki/Seed_bank) that keep the seeds of most crops.

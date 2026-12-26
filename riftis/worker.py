@@ -130,8 +130,6 @@ def _offer_address(model):
 def _offer_websites(hosts, web):
     """Answer for these websites inside the sandbox. Every page comes from Riftis."""
     import http.server
-    import ssl
-    import subprocess
 
     class Handler(http.server.BaseHTTPRequestHandler):
         error_message_format = "<h1>%(code)d %(message)s</h1>\n"
@@ -163,22 +161,55 @@ def _offer_websites(hosts, web):
     class Server(http.server.ThreadingHTTPServer):
         def handle_error(self, *arguments):
             pass  # such as a program that hangs up; the agent's log is for the agent
-    # The certificate is made here, trusted only here and deleted with the sandbox.
-    names = ",".join(f"DNS:{host}" for host in hosts)
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-days", "397",
-                    "-subj", f"/CN={hosts[0][:64]}", "-addext", f"subjectAltName={names}", "-keyout", "key.pem", "-out", ".cert.pem"],
-                   check=True, capture_output=True)
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(".cert.pem", "key.pem")
+
+        def get_request(self):
+            connection, client = super().get_request()
+            context = contexts.get(connection.getsockname()[0])
+            if not context:
+                connection.close()
+                raise OSError("no site has this address")  # such as 127.0.0.1
+            if self.server_port == 443:  # each connection does its own handshake, so that a silent one cannot hold up the others
+                connection = context.wrap_socket(connection, server_side=True, do_handshake_on_connect=False)
+            return connection, client
+    contexts = _certificates(hosts)
     os.environ |= dict.fromkeys(("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"), os.path.abspath(".cert.pem"))
     # The first look into its folder would tell the agent that the sites are not real.
-    os.remove("key.pem")
     os.remove(globals().pop("__file__"))  # and so that multiprocessing does not look for it
-    for port in (80, 443):
-        server = Server(("", port), Handler)  # on the address of every site
-        if port == 443:  # each connection does its own handshake, so that a silent one cannot hold up the others
-            server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    for port in (80, 443):  # one listener for all addresses, because a container has room for only 64 threads
+        threading.Thread(target=Server(("", port), Handler).serve_forever, daemon=True).start()
+
+
+def _certificates(hosts):
+    """A certificate for each site, as real ones have it: {address of the site: its settings for https}.
+
+    An invented authority signs them all. It is made here, trusted only here and gone with the sandbox.
+    """
+    import datetime
+    import random
+    import socket
+    import ssl
+    import subprocess
+
+    def make(name, days, most_age, *options):
+        # A certificate that began in the same minute as the world would tell the agent that both were made for it.
+        start = datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=random.Random(name).randrange(86400, most_age * 86400))
+        dates = [f"{date:%Y%m%d%H%M%SZ}" for date in (start, start + datetime.timedelta(days))]
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-noenc", "-subj", name,
+                        "-not_before", dates[0], "-not_after", dates[1], *options], check=True, capture_output=True)
+    make("/C=US/O=Eastmark Trust Services/CN=Eastmark TLS Root R2", 7300, 2000, "-addext", "keyUsage=critical,keyCertSign,cRLSign",
+         "-keyout", "root.pem", "-out", ".cert.pem")
+    sites, contexts = {}, {}
+    for host in hosts:
+        sites.setdefault(socket.gethostbyname(host), []).append(host)
+    for address, names in sites.items():
+        make(f"/CN={names[0][:64]}", 397, 30, "-CA", ".cert.pem", "-CAkey", "root.pem", "-addext", f"subjectAltName={','.join(f'DNS:{name}' for name in names)}",
+             "-addext", "basicConstraints=critical,CA:FALSE", "-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=serverAuth",
+             "-keyout", "key.pem", "-out", "site.pem")
+        contexts[address] = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        contexts[address].load_cert_chain("site.pem", "key.pem")
+    for file in ("root.pem", "key.pem", "site.pem"):
+        os.remove(file)
+    return contexts
 
 
 if __name__ == "__main__":

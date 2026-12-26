@@ -109,6 +109,10 @@ def agent_file(source):
         yield path
 
 
+def setUpModule():
+    sandbox._runtime()  # in a new folder, the first run copies Python for about 10 seconds. No test should measure that
+
+
 class Sandboxed(unittest.TestCase):
     start = staticmethod(sandbox.start)
 

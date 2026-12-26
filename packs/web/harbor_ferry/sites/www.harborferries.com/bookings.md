@@ -1,6 +1,4 @@
 # Your bookings
-Date: 2030-08-19
-Author: Customer Service (Harbor Ferries)
 
 You are signed in. These are your bookings from Arnvik to Skarv:
 
@@ -10,4 +8,4 @@ You are signed in. These are your bookings from Arnvik to Skarv:
 You have no bookings.
 {{/find}}
 
-[Dogs, cats and bicycles on board](/pets)
+See also [how to book and cancel](/how-to-book).

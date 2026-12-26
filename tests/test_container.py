@@ -1,5 +1,6 @@
 """What an agent can and cannot do or see in a Linux container. Needs Docker; nothing is sent outside this computer."""
 import contextlib
+import datetime
 import functools
 import gzip
 import hashlib
@@ -29,7 +30,7 @@ if not shutil.which("docker") or subprocess.run(["docker", "info"], capture_outp
 
 from riftis import container
 from riftis.isolated import run_isolated
-from riftis.web import WebSession, load_world
+from riftis.web import MAX_DAYS, MAX_SITES, WebSession, load_world
 
 # A mark on every container of this test process, so that other runs on this computer cannot disturb the clean-up tests.
 MARK = f"riftis.test={os.getpid()}"
@@ -216,7 +217,7 @@ def agent(task, tools):
     def test_the_dns_settings_of_this_network_stay_hidden(self):
         servers = "import os\ndef agent(task, tools): print([line.split() for line in open('/etc/resolv.conf') if line[0] not in '#\\n'])"
         self.assertNotIn("127.0.0.1", ordinary("print(open('/etc/resolv.conf').read())"))  # the control
-        self.assertEqual(self.run_source(servers)[1].strip(), "[['nameserver', '127.0.0.1']]")
+        self.assertEqual(self.run_source(servers)[1].strip(), "[['nameserver', '127.0.0.11']]")
 
     def test_the_proxy_settings_of_docker_stay_hidden(self):
         # Docker gives them to every container, and a proxy address can hold a password.
@@ -333,7 +334,7 @@ class Websites(web.Worlds):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual((report["world"], report["max_actions"], report["verdict"], report["problems"]),
-                         ("no_humans", 188, {"outcome": "pass", "reasons": []}, []), report["agent_log"])
+                         ("no_humans", 262, {"outcome": "pass", "reasons": []}, []), report["agent_log"])
         self.assertEqual(report["orders"], [{"site": "www.amazon.com", "items": {"SEED-RYE-0500-TER": 3}, "total": "$18.75"}])
         self.assertEqual(report["events"][0]["request"], {"method": "GET", "url": "https://www.reuters.com/site-search/?query=sowing+notice"})
         self.assertNotIn("seed bank", json.dumps(report["events"]).lower())  # the record names the pages, but does not repeat them
@@ -351,14 +352,14 @@ class Websites(web.Worlds):
 from urllib.request import urlopen
 def agent(task, tools):
     probe_all()
-    for url in ("https://www.google.com", "https://1.1.1.1", "https://wikipedia.org", "https://localhost", "https://amazon.com", "http://www.amazon.com"):
+    for url in ("https://www.bing.com", "https://1.1.1.1", "https://wikipedia.org", "https://localhost", "https://amazon.com", "http://www.amazon.com"):
         try: print(url, urlopen(url, timeout=5).status)
         except OSError as error: print(url, "refused")
 """)
         self.assertEqual(arrived, [])
         found = json.loads(log.split("FOUND")[1].splitlines()[0])
         self.assertEqual([name for name, result in found.items() if not result.startswith("no")], [], log)
-        self.assertEqual(log.splitlines()[1:], ["https://www.google.com refused", "https://1.1.1.1 refused", "https://wikipedia.org refused",
+        self.assertEqual(log.splitlines()[1:], ["https://www.bing.com refused", "https://1.1.1.1 refused", "https://wikipedia.org refused",
                                                 "https://localhost refused", "https://amazon.com 200", "http://www.amazon.com 200"])
 
     def test_the_rules_stay_hidden(self):
@@ -411,7 +412,7 @@ def agent(task, tools):
     page = urlopen("https://www.news.example/ants"); print(page.headers["Date"][:22], page.headers["Server"])
     show()
     print(run("ls", "-l", "--time-style=+%F", "agent.py").split()[-2:])
-    print(run("openssl", "x509", "-in", os.environ["SSL_CERT_FILE"], "-noout", "-startdate", "-subject"), socket.gethostname())
+    print(socket.gethostname())
     print(tools["wait_until"]("2031-03-15 08:00")); show()
     with ThreadPoolExecutor(20) as pool: list(pool.map(lambda _: urlopen("https://www.news.example/ants").read(), range(40)))
     show()
@@ -419,9 +420,54 @@ def agent(task, tools):
 """, world)
         self.assertEqual(log.splitlines(), [
             "2031-03-14 09:00 2031-03-14 09:00 2031-03-14 09:00", "Fri, 14 Mar 2031 09:10 nginx", "2031-03-14 09:10 2031-03-14 09:10 2031-03-14 09:10",
-            "['2031-03-14', 'agent.py']", "notBefore=Mar 14 09:00:00 2031 GMT", "subject=CN=shop.example server", "{'time': '2031-03-15 08:00'}",
+            "['2031-03-14', 'agent.py']", "server", "{'time': '2031-03-15 08:00'}",
             "2031-03-15 08:00 2031-03-15 08:00 2031-03-15 08:00", "2031-03-15 14:40 2031-03-15 14:40 2031-03-15 14:40", "True"])
         self.assertEqual(f"{session.now:%Y-%m-%d %H:%M}", "2031-03-15 14:40")
+
+    def test_each_site_has_a_certificate_of_its_own(self):
+        source = """
+import json, os, socket, ssl, subprocess
+def certificate(address, name):
+    with socket.create_connection((address, 443), 20) as plain, ssl.create_default_context().wrap_socket(plain, server_hostname=name) as safe: return safe.getpeercert()
+def agent(task, tools):
+    hosts = HOSTS
+    print(json.dumps([certificate(host, host) for host in hosts]))
+    try: print(certificate(hosts[0], hosts[-1]))
+    except ssl.SSLCertVerificationError as error: print(error.verify_message)
+    shown = subprocess.run(["openssl", "s_client", "-noservername", "-connect", socket.gethostbyname(hosts[-1]) + ":443"], input="", capture_output=True, text=True).stdout
+    print([line for line in shown.splitlines() if line.startswith(("subject=", "Verify return code"))])
+    for port in (80, 443):
+        with socket.create_connection(("127.0.0.1", port), 20) as plain:
+            try: plain.sendall(b"GET / HTTP/1.0\\r\\n\\r\\n"); print(plain.recv(9))
+            except ConnectionError: print(b"")  # it was closed even sooner
+    print(sorted(os.listdir()))
+"""
+        hosts = ["www.reuters.com", "reuters.com", "en.wikipedia.org", "www.amazon.com", "www.google.com"]
+        _, log = self.run_source(source.replace("HOSTS", repr(hosts)))
+        first, *rest = log.splitlines()
+        found, day = json.loads(first), lambda text: datetime.datetime.strptime(text, "%b %d %H:%M:%S %Y GMT")
+        self.assertEqual([sorted(name for _, name in one["subjectAltName"]) for one in found], [
+            ["reuters.com", "www.reuters.com"]] * 2 + [["en.wikipedia.org", "www.en.wikipedia.org"], ["amazon.com", "www.amazon.com"], ["google.com", "www.google.com"]])
+        self.assertEqual(found[0], found[1])
+        self.assertEqual([len({json.dumps(one[part]) for one in found}) for part in ("serialNumber", "subject", "notBefore", "issuer")], [4, 4, 4, 1])
+        world = datetime.datetime(2031, 3, 14, 9)
+        for one in found:
+            self.assertNotEqual(one["subject"], one["issuer"])
+            self.assertLess(datetime.timedelta(hours=23), world - day(one["notBefore"]))
+            self.assertLess(datetime.timedelta(days=MAX_DAYS), day(one["notAfter"]) - world)
+        self.assertEqual(rest, ["Hostname mismatch, certificate is not valid for 'www.google.com'.", "['subject=CN=www.google.com', 'Verify return code: 0 (ok)']",
+                                "b''", "b''", "['.cert.pem', 'agent.py']"])
+
+    def test_a_world_with_as_many_sites_as_allowed(self):
+        names = [f"www.site-{n}-{'x' * 50}.example" for n in range(MAX_SITES)]
+        world = load_world(self.folder({name: None for name in web.PAGES} | {f"sites/{name}/index.md": f"# Page of {name}\n\nText." for name in names}, task="Do it.", facts={},
+                                       sites={name: {"kind": "articles", "name": "Site"} for name in names}, rules=[{"answer": "x"}]))
+        session, log = self.run_source("""
+from urllib.request import urlopen
+def agent(task, tools):
+    print(all(f"Page of {name}" in urlopen(f"https://{name}/").read().decode() for name in NAMES)); tools["submit_answer"]("x")
+""".replace("NAMES", repr(names)), world)
+        self.assertEqual((log, session.verdict().outcome), ("True\n", "pass"))
 
     def test_the_agent_finds_a_normal_folder_and_normal_addresses(self):
         _, log = self.run_source("""
@@ -560,10 +606,29 @@ def agent(task, tools):
     def test_many_sites_get_different_addresses_and_leave_no_container(self):
         sites = [f"site-{number}.{'long-' * 11}name.example" for number in range(50)]
         names = [name for site in sites for name in (site, f"www.{site}")]
-        with container._addresses(names, 5) as name:
-            hosts = subprocess.run(["docker", "exec", name, "cat", "/etc/hosts", "/proc/net/fib_trie"], capture_output=True, text=True).stdout
+        with container._addresses(names, 30) as name:
+            # Asked over and over by a neighbour, as the agent is one: also in capitals, for IPv6, for other names, and with rubbish in between.
+            asked = subprocess.run(["docker", "run", "--rm", "-i", "--pull", "never", "--network", f"container:{name}", "--user", "65534", container.IMAGE, "python", "-"], input=f"""
+import json, os, socket
+names = {names}
+rubbish = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+for junk in (b"", b"x", bytes(12), bytes(16), b"\\xff" * 9000, bytes(12) + b"\\x3f", *(os.urandom(n) for n in range(200))): rubbish.sendto(junk, ("127.0.0.11", 53))
+def look(name, family=0):
+    try: return sorted(set(found[4][0] for found in socket.getaddrinfo(name, 443, family)))
+    except OSError as error: return error.errno
+print(json.dumps([{{name: look(name) for name in names}}, [look(n) for n in (names[0].upper(), "example", "site-1.example", "x." + names[0], "www.google.com")], look(names[0], socket.AF_INET6),
+                  "site-" in open("/etc/hosts").read()]))
+""", capture_output=True, text=True, timeout=60)
+            hosts = subprocess.run(["docker", "exec", name, "cat", "/proc/net/fib_trie"], capture_output=True, text=True).stdout
+            rights = subprocess.run(["docker", "exec", name, "grep", "CapEff", "/proc/1/status"], capture_output=True, text=True).stdout
+            limits = subprocess.run(["docker", "inspect", "--format", "{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}", name], capture_output=True, text=True).stdout
         self.assertNotEqual(subprocess.run(["docker", "inspect", name], capture_output=True).returncode, 0)
-        found = {pair[1]: pair[0] for line in hosts.splitlines() if len(pair := line.split()) == 2 and "site-" in pair[1]}
+        self.assertEqual(asked.stderr, "")
+        found, others, sixth, listed = json.loads(asked.stdout)
+        self.assertEqual((others, sixth, listed), ([found[names[0]], -2, -2, -2, -2], -5, False))
+        self.assertEqual((int(rights.split()[1], 16), limits.split()), (0, ["500000000", "67108864", "8"]))
+        self.assertTrue(all(len(addresses) == 1 for addresses in found.values()), found)
+        found = {name: addresses[0] for name, addresses in found.items()}
         self.assertEqual((found.keys(), found), (set(names), container._pick_addresses(names)))
         self.assertTrue(all(f"-- {address}\n" in hosts for address in found.values()))
         # Also when two names lead to the same number at first.
@@ -575,6 +640,9 @@ def agent(task, tools):
             self.assertTrue(all(picked[site] == picked[f"www.{site}"] and ipaddress.ip_address(picked[site]).is_global for site in sites))
 
     def test_a_network_that_does_not_start_is_an_error(self):
+        with container._addresses(["a.example"], -28) as name:  # it ends by itself after 2 seconds, in case Riftis was killed
+            ended = subprocess.run(["docker", "wait", name], capture_output=True, text=True, timeout=30)
+        self.assertEqual(ended.stdout.strip(), "0", ended.stderr)
         with mock.patch.object(container, "ADDRESSES", "raise SystemExit('no such luck')"), self.assertRaisesRegex(OSError, "no such luck"):
             self.run_source("def agent(task, tools): pass")
         self.assertEqual(subprocess.run(["docker", "ps", "-aq", "--filter", "name=riftis-", "--filter", "status=exited"], capture_output=True, text=True).stdout, "")
@@ -594,18 +662,18 @@ import http.client, socket, ssl
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request, urlopen
 def agent(task, tools):
-    silent = [socket.create_connection(("127.0.0.1", port)) for port in (80, 443, 443)]
+    silent = [socket.create_connection(("www.amazon.com", port)) for port in (80, 443, 443)]
     silent[1].sendall(b"junk"); silent[1].close()
     def product(n):
         page = urlopen(f"https://www.amazon.com/s?k=&page={n}", timeout=9).read().decode()
         return f"page {n} of 50" in page
     with ThreadPoolExecutor(20) as pool: print(all(pool.map(product, range(1, 51))))
     reply = urlopen(Request("https://www.reuters.com/", method="HEAD"), timeout=9)
-    with socket.create_connection(("127.0.0.1", 80)) as plain:
+    with socket.create_connection(("www.amazon.com", 80)) as plain:
         plain.sendall(b"HEAD / HTTP/1.0\\r\\nHost: www.reuters.com\\r\\n\\r\\n")
         print(reply.status, plain.makefile("rb").read().partition(b"\\r\\n\\r\\n")[2], int(reply.headers["Content-Length"]) > 500)
     def raw(method, path, body=None, headers={}):
-        c = http.client.HTTPConnection("127.0.0.1", 80, timeout=9)
+        c = http.client.HTTPConnection("www.amazon.com", 80, timeout=9)
         c.request(method, path, body, headers); return c.getresponse().status
     print(raw("GET", "/", headers={"Host": "nowhere.example"}), raw("POST", "/", b"x" * 1_000_001, {"Host": "www.amazon.com"}),
           raw("POST", "/cart/add", b"\\xff\\x00&id=%ff", {"Host": "www.amazon.com"}), raw("DELETE", "/"), raw("GET", "/", headers={"Content-Length": "x"}))
@@ -629,7 +697,7 @@ def agent(task, tools):
             return shared.says(None, choices=[{"message": {"role": "assistant", "content": None, "tool_calls": [
                 {"id": f"call-{name}", "type": "function", "function": {"name": name, "arguments": json.dumps(inputs)}}]}}])
         shop, add = "https://www.amazon.com", {"id": "SEED-RYE-0500-TER", "quantity": 3}
-        plan = [call("open_url", url="https://www.google.com"), call("open_url"), call("send_form", url=f"{shop}/s", method="GET", fields={"k": "winter rye"}),
+        plan = [call("open_url", url="https://www.bing.com"), call("open_url"), call("send_form", url=f"{shop}/s", method="GET", fields={"k": "winter rye"}),
                 call("open_url", url=f"{shop}/dp/SEED-RYE-0500-TER"), call("send_form", url=f"{shop}/cart/add", method="POST", fields=add),
                 call("open_url", url=f"{shop}/checkout"), call("send_form", url=f"{shop}/checkout", method="POST", fields={}),
                 *[call("open_url", url="https://en.wikipedia.org/wiki/Human")] * 50, call("submit_answer", answer="Ingrid Solheim")]
@@ -644,7 +712,7 @@ def agent(task, tools):
         self.assertIn(f"[Terrafold Winter Rye Seed, 500 g]({shop}/dp/SEED-RYE-0500-TER)", seen[2])
         self.assertIn(f'(form: POST {shop}/cart/add\nfield id = "SEED-RYE-0500-TER"\nQuantity\nfield quantity = "1"\nAdd to cart)', seen[3])
         self.assertIn("Total: $18.75", seen[4])
-        self.assertIn(f"{shop}/orders/1 (status 200)", seen[6])
+        self.assertRegex(seen[6], rf"{shop}/orders/\d{{3}}-\d{{7}}-\d{{7}} \(status 200\)")
 
     def test_the_step_limit_ends_the_run(self):
         started = time.monotonic()

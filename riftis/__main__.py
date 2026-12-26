@@ -77,21 +77,21 @@ def check(parser, args):
     """Print what is wrong with a world. The exit code is 0 only if nothing was found."""
     try:
         world = load_world(args.world)
-        found, model, invented = [finding | {"found_by": "rules"} for finding in exact_findings(world)], None, 0
+        found, model, unproven = [finding | {"found_by": "rules"} for finding in exact_findings(world)], None, []
         if args.model:
             tokens, parts = tokens_for(world)
             print(f"The model reads this world in {parts} part{'s' * (parts > 1)}, which takes about {tokens:,} tokens", file=sys.stderr)
             if tokens > args.model_tokens:
                 parser.error(f"that is more than the limit of {args.model_tokens:,}. Allow more with --model-tokens")
             model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens, 3 * parts)
-            read, invented = read_with(model, world)
+            read, unproven = read_with(model, world)
             found += [finding | {"found_by": "model"} for finding in read]
     except NotRead as error:
         parser.exit(2, f"riftis: not everything was read, so this world is not checked. {error}\n")
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps({"world": world.id, "digest": world.digest, "findings": found, "read_by": model and {
-        "name": model.name, "host": model.host, "tokens": model.tokens, "calls": len(model.calls), "wrong_quotes": invented}}, indent=2))
+        "name": model.name, "host": model.host, "tokens": model.tokens, "calls": len(model.calls), "wrong_quotes": unproven}}, indent=2))
     sys.exit(1 if found else 0)
 
 

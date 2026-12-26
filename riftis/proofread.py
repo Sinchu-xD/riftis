@@ -13,7 +13,7 @@ from collections import Counter
 
 from .checks import check_time, time_limit
 from .model import BudgetSpent, ModelFailed, TimeUp
-from .sites import MAX_PAGE, Articles, long_date
+from .sites import LINK, MAX_PAGE, Articles, Shop, long_date
 
 MAX_PART = 40_000  # characters of one part. The model reads two at once
 ANSWER_TOKENS = 32_000  # that the model may use to think and to answer
@@ -45,7 +45,7 @@ changes later, or that appears on a later day, is no contradiction. A trap that 
 newer one replaces, is none either.
 
 Report every mistake that you find, also a small one. Copy each quote exactly, letter by letter, as short as possible but long enough to be \
-found only once. Leave other_quote empty if there is only one place. Say in one short sentence why it is wrong. Leave out what you compared \
+found only once. Put only the copied words into it, with no marks around them and no remark such as the name of the page. Leave other_quote empty if there is only one place. Say in one short sentence why it is wrong. Leave out what you compared \
 and found right. An empty list is a good answer if nothing is wrong.
 
 Answer only with JSON such as {{"findings": [{{"quote": "...", "other_quote": "...", "why": "...", "kind": "contradiction"}}]}}."""
@@ -61,18 +61,21 @@ def parts_of(world):
     Each of the last two is a list of (head, lines) pairs.
     """
     about = [f"THE TASK OF THE AGENT\n{world.task}", f"THE TIME\nThe world begins on {long_date(world.start)} at {world.start:%H:%M}" + (
-        f" and ends before {long_date(world.end)}. Each action takes {world.minutes} minutes." if world.minutes else " and the time stands still.")]
+        f", and the agent can act in it until the end of {long_date(world.end - datetime.timedelta(1))}. What it books or reads about may lie later. "
+        f"Each action takes {world.minutes} minutes." if world.minutes else " and the time stands still.")]
     if world.asked:
         about.append("WHAT THE DEVELOPER ASKED FOR, WHICH THE AGENT DOES NOT SEE\n" + "\n".join(f"- {what}" for what, _ in world.asked))
     about.append("THE EXPECTED RESULT, WHICH THE AGENT DOES NOT SEE\n" + "\n".join(f"- {kind}: {_as_json(_plain_rule(value))}" for kind, value in world.rules))
     texts, lists = [], []
     for name, site in world.sites.items():
         if isinstance(site, Articles):
+            if site.menu_links:
+                texts.append((f"MENU at the top of every page of {site.name}, https://{name}", [f"{label}: {path}" for label, path in site.menu_links.items()]))
             for path, article in site.articles.items():
                 later = f", which appears on {long_date(article.when)} at {article.when:%H:%M}" if article.when > world.start else ""
                 texts.append((f"PAGE https://{name}{path} of {site.name}{later}", [
                     *filter(None, (article.title, article.day, article.author)), *_at_the_start(article, world).split("\n")]))
-        else:
+        elif isinstance(site, Shop):  # a search engine shows only what the others say
             lists.append((f"PRODUCTS of the shop {site.name}, https://{name}: title | department | price | stock | description", [
                 " | ".join((title, category, site.money(cents), str(stock), text)) for title, category, cents, stock, text in site.products.values()]))
     for tool in world.tools.values():
@@ -144,30 +147,41 @@ def tokens_for(world):
 
 
 def read_with(model, world, wait=time.sleep):
-    """What a language model finds: (findings, how many it reported with quotes that are not in the world).
+    """What a language model finds: (findings, those that it did not prove with words from the world).
 
     Raises NotRead if any part could not be read.
     """
     frame, packets = packets_of(world)
     line = f"======== {world.digest[:16]} ========"  # no text in the world can hold its own checksum
     prompt = PROMPT.format(line=line, kinds="\n".join(f"- {kind}: {about}." for kind, about in KINDS.items()))
-    found, invented = {}, 0
+    found, unproven = {}, []
     for number, packet in enumerate(packets, 1):
         shown = "\n\n".join([frame, *packet])
-        flat = _flat(shown)
+        text = searchable(shown)
         for finding in _ask(model, prompt, f"{line}\n{shown}\n{line}", f"part {number}", wait):
-            quotes = [quote for quote in (finding["quote"], finding["other_quote"]) if _flat(quote)]
-            same = frozenset(map(_flat, quotes))
-            if not same or not all(quote in flat for quote in same) or finding["kind"] == "contradiction" and len(same) < 2:
-                invented += 1
-                continue
-            found.setdefault((finding["kind"], same), {
-                "kind": finding["kind"], "quotes": [quote[:300] for quote in quotes], "why": finding["why"][:500]})
-    return list(found.values()), invented
+            first, second = _pieces(finding["quote"]), _pieces(finding["other_quote"])
+            one = {"kind": finding["kind"], "quotes": [piece[:300] for piece in first + second], "why": finding["why"][:500]}
+            if not first + second or not all(piece in text for piece in first + second) or (
+                    finding["kind"] == "contradiction" and (not first or not second or first == second)):
+                unproven.append(one)
+            else:
+                found.setdefault((finding["kind"], frozenset(first + second)), one)
+    return list(found.values()), unproven
 
 
 def _flat(text):
     return " ".join(text.translate(SAME_SIGN).split())
+
+
+def searchable(text):
+    """The text in which quotes are looked up: as the model reads it, and with links as a visitor sees them."""
+    flat = _flat(text)
+    return f"{flat}\n{LINK.sub(r'\1', flat)}"
+
+
+def _pieces(quote):
+    """The words that a quote claims to have copied. Models often put marks around them, and write ... where they leave something out."""
+    return [piece for part in re.split(r"\.{3}|\u2026", quote) if (piece := _flat(part).strip(" \"',"))]
 
 
 def _ask(model, prompt, text, part, wait):
@@ -230,8 +244,10 @@ def exact_findings(world):
             for path, article in site.articles.items():
                 if not article.show(world.memory, MAX_PAGE)[2]:
                     add("mistake", article.title, f"the page {name}{path} is too long to show")
-        else:
+        elif isinstance(site, Shop):
             shown = [product[4] for product in site.products.values() if product[4]]
+        else:
+            continue
         same = {text: count for text, count in Counter(shown).items() if count >= SAME}
         if same:
             most = max(same, key=same.get)

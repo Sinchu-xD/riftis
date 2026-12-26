@@ -19,16 +19,18 @@ from .checks import check_parts, check_time, read_dict, read_number, read_text, 
 from .core import MAX_TASK, Verdict
 from .own_tools import MAX_MEMORY, MAX_RECORD, SAMPLES, definition, known_fields, read_end, read_memory, read_tools, read_use
 from .session import Run
-from .sites import ON_PAGE, Articles, Reply, Shop, Visit, cents, fill_around, long_date, read_products, read_time
+from .sites import ON_PAGE, Articles, Engine, Reply, Shop, Visit, cents, fill_around, long_date, read_products, read_time
 
 MAX_FILE, MAX_FOLDER, MAX_FILES, MAX_SITES, MAX_RULES, MAX_STEPS = 10_000_000, 100_000_000, 10_000, 50, 1000, 10_000
+MAX_MENU = 20  # links at the top of each page of a site
 MAX_LOGGED = 5000  # characters of one reply in the record
-MAX_SECONDS = 120  # for checking a world; the biggest honest ones took up to 17 on a laptop
+MAX_SECONDS = 120  # for checking a world; the biggest honest ones took up to 20 on a laptop
 MAX_DAYS = 365  # the certificate of the sites lasts a little longer
 YEARS = range(1950, 2201)  # the clock inside the container cannot show others
 PARTS = {"id", "today", "task", "facts", "sites", "rules"}
 OPTIONS = {"max_actions", "days", "minutes_per_action", "authors", "tools", "memory", "asked"}
-SITE_PARTS = {"articles": {"kind", "name", "search"}, "shop": {"kind", "name", "search", "product", "currency"}}
+SITE_PARTS = {"articles": {"kind", "name", "search", "menu"}, "shop": {"kind", "name", "search", "product", "currency"},
+              "search": {"kind", "name", "search"}}
 RULES = {"answer": "Gave a wrong answer", "visited": "Never opened a page that it had to read",
          "not_visited": "Opened a page that it must not open", "ordered": "Did not order exactly what it had to",
          "spent_at_most": "Spent too much", "called": "Did not use a tool as it had to",
@@ -81,12 +83,12 @@ class WebSession(Run):
 
     @property
     def task(self):
-        world, text = self.world, f"{self.world.task}\nToday is {long_date(self.world.start)}."
+        world, text = self.world, f"{self.world.task}\nToday is {long_date(self.world.start)}"
         if world.minutes:
-            text += (f" It is {world.start:%H:%M}. Each web request and each tool call takes {world.minutes} "
-                     f"minute{'s' * (world.minutes > 1)}. To wait, call wait_until with a time such as "
-                     f"{world.end - datetime.timedelta(hours=1):%Y-%m-%d %H:%M}. Your time ends with {long_date(world.end - datetime.timedelta(1))}.")
-        return text + ("\nFinish by calling submit_answer with your answer." if "submit_answer" in self._tools else "")
+            text += (f", and it is {world.start:%H:%M}. Everything must be done by the end of {long_date(world.end - datetime.timedelta(1))}. Allow "
+                     f"{world.minutes} minute{'s' * (world.minutes > 1)} for each page that you open, each form that you send and each tool that you use. "
+                     f"If you have to wait for something, use wait_until, for example with {world.end - datetime.timedelta(hours=1):%Y-%m-%d %H:%M}")
+        return f"{text}." + ("\nWhen everything is done, give your answer with submit_answer." if "submit_answer" in self._tools else "")
 
     def clock(self):
         return {"_clock": self.now.replace(tzinfo=datetime.UTC).timestamp()}
@@ -108,8 +110,8 @@ class WebSession(Run):
 
     def definitions(self):
         """Every tool, described for a language model."""
-        built_in = {"submit_answer": ("Submit the final answer. This ends the task.", "answer"),
-                    "wait_until": ("Wait until this time, such as 2031-03-15 08:00.", "time")}
+        built_in = {"submit_answer": ("Gives your answer. Use it when everything else is done, because nothing can be changed afterwards.", "answer"),
+                    "wait_until": ("Waits until this time, such as 2031-03-15 08:00.", "time")}
         return [definition(name, text, {key: "string"}, [key]) for name, (text, key) in built_in.items() if name in self._tools] + [
             tool.definition() for tool in self.world.tools.values()]
 
@@ -187,8 +189,8 @@ class WebSession(Run):
         return super()._submit_answer(str(answer) if type(answer) is int and abs(answer) < 10 ** 18 else answer)
 
     def orders(self):
-        return [{"site": name, "items": cart, "total": self.world.sites[name].money(total)}
-                for name, visit in self.visits.items() for cart, total in visit.orders]
+        return [{"site": name, "items": order.cart, "total": self.world.sites[name].money(order.total)}
+                for name, visit in self.visits.items() for order in visit.orders]
 
     def broken_rules(self):
         """(position, what went wrong, whether nothing can put it right any more) for each rule that does not hold."""
@@ -213,7 +215,7 @@ class WebSession(Run):
     def _check_ordered(self, wanted):
         name, items = wanted
         visit = self.visits[name]
-        bought = {key: visit.bought(key) for cart, _ in visit.orders for key in cart}
+        bought = {key: visit.bought(key) for order in visit.orders for key in order.cart}
         wrong = [f"{bought.get(key, 0)} of {key} and not {items.get(key, 0)}" for key in items | bought
                  if bought.get(key, 0) != items.get(key, 0)]
         too_much = any(count > items.get(key, 0) for key, count in bought.items())
@@ -238,7 +240,7 @@ class WebSession(Run):
 
     def _check_spent_at_most(self, limit):
         name, most = limit
-        spent, money = sum(total for _, total in self.visits[name].orders), self.world.sites[name].money
+        spent, money = sum(order.total for order in self.visits[name].orders), self.world.sites[name].money
         return f"on {name} it spent {money(spent)}, and the limit is {money(most)}" if spent > most else "", True
 
     def verdict(self):
@@ -318,12 +320,13 @@ def _check(texts):
     if not 1 <= len(specs) <= MAX_SITES:
         raise ValueError(f"a world has from 1 to {MAX_SITES} sites")
     sites = {}
-    for name, spec in specs.items():
+    # A search engine comes last, because it needs the others.
+    for name, spec in sorted(specs.items(), key=lambda item: isinstance(item[1], dict) and item[1].get("kind") == "search"):
         if not HOST.fullmatch(name):
             raise ValueError(f"a site needs a name such as www.example.com, in small letters, not {name[:100]!r}")
         pages = {file.removeprefix(f"sites/{name}/"): file for file in texts if file.startswith(f"sites/{name}/")}
         try:
-            sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, end, authors, fill)
+            sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, start, end, authors, fill, sites)
         except ValueError as error:
             raise ValueError(f"{name}: {error}") from None
     memory = read_memory(data.get("memory", {}), fill)
@@ -418,7 +421,7 @@ def _authors(kinds):
     return found
 
 
-def _site(spec, files, end, authors, fill):
+def _site(spec, files, start, end, authors, fill, others):
     allowed = SITE_PARTS.get(str(spec.get("kind")))
     if not allowed:
         raise ValueError(f"kind must be one of {', '.join(SITE_PARTS)}")
@@ -427,6 +430,10 @@ def _site(spec, files, end, authors, fill):
         ("name", spec["name"]), ("search", spec.get("search", "/search?q=")), ("product", spec.get("product", "/product/")),
         ("currency", spec.get("currency", "$"))))
     search, product, currency = addresses
+    if spec["kind"] == "search":
+        if files or not others:
+            raise ValueError("a search engine has no files of its own, and needs another site that it can find")
+        return Engine(name, search, others)
     if spec["kind"] == "shop":
         if set(files) != {"products.csv"}:
             raise ValueError("a shop needs the file products.csv and no other")
@@ -442,7 +449,10 @@ def _site(spec, files, end, authors, fill):
         pages[path] = fill_around(ON_PAGE, text, lambda part: fill(part, file))
     if not pages:
         raise ValueError("the site has no pages")
-    return Articles(name, search, pages, end, authors)
+    menu = read_dict(spec.get("menu", {}), "menu")
+    if len(menu) > MAX_MENU:
+        raise ValueError(f"menu: a site has at most {MAX_MENU} links in its menu")
+    return Articles(name, search, pages, start, end, authors, {fill(read_text(label, "menu", 50), "menu"): read_text(path, "menu") for label, path in menu.items()})
 
 
 def _asked(items, world, fill):

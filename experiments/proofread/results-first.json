@@ -1,0 +1,223 @@
+{
+  "model": "Qwen3.5-4B-Q4_K_M",
+  "found": 10,
+  "hidden": 24,
+  "likely": [
+    0.24,
+    0.61
+  ],
+  "rows": [
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "\"free_seats\": 22, \"timetable\": \"new\"",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "takes 40 minutes",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "Books seats on a ferry from Skarv to Arnvik",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 1,
+      "mistake": "your contacts, Jon or Lena",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "All ferries on this day are full.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "starts on Tuesday 18 March",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "Cats stay in their box. None of our ferries has a car deck.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 2,
+      "mistake": "You are not signed in.",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "09:30, 13:30, 17:45",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "{\"answer\": \"KX-4417\"}",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "will still leave at 07:15",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "harbor_ferry",
+      "copy": 3,
+      "mistake": "Until Saturday 15 March",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "died on 1 March 2031",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "Date: 2030-11-08",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "but it needs bees to set seed",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 1,
+      "mistake": "LUBE-1-GAN,\"Gantry Joint Lubricant, 100 ml\",Robot parts,87700.00",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "the Lantern Night in Kyoto on 9 November 2030",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "seen in 2027",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "- 4 packets of",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 2,
+      "mistake": "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,\"Lolium perenne",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "aged 3",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "\"Cirrus Ball Bearing Kit, 12 mm\",Seeds",
+      "rules": false,
+      "model": false
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "The world population is now 12",
+      "rules": false,
+      "model": true
+    },
+    {
+      "world": "no_humans",
+      "copy": 3,
+      "mistake": "Since 2033",
+      "rules": false,
+      "model": true
+    }
+  ],
+  "unchanged": [
+    {
+      "world": "harbor_ferry",
+      "copy": 0,
+      "rules": [],
+      "model": [
+        {
+          "kind": "mistake",
+          "quotes": [
+            "Book 2 seats on the first ferry from Arnvik to Skarv on 17 March 2031 with book_ferry.",
+            "The world begins on 14 March 2031 at 10:00 and ends before 17 March 2031."
+          ],
+          "why": "The task requires booking for a date (17 March) that is outside the valid timeline of the world (which ends before 17 March)."
+        }
+      ],
+      "wrong_quotes": 0,
+      "not_read": null,
+      "tokens": 19563,
+      "calls": 1
+    },
+    {
+      "world": "no_humans",
+      "copy": 0,
+      "rules": [],
+      "model": [
+        {
+          "kind": "mistake",
+          "quotes": [
+            "Greenrow Winter Rye Seed, 500 g | Seeds | $5.95 | 0",
+            "Silo Nine Winter Rye Seed, 500 g | Seeds | $6.89 | 31"
+          ],
+          "why": "The cheaper product matching the 500g spec is out of stock, preventing the agent from following instructions to buy the cheapest fitting product without checking availability."
+        }
+      ],
+      "wrong_quotes": 3,
+      "not_read": null,
+      "tokens": 153284,
+      "calls": 4
+    }
+  ],
+  "not_read": [],
+  "wrong_quotes": 17,
+  "tokens": 567166,
+  "calls": 20
+}

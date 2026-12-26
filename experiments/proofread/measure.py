@@ -1,12 +1,15 @@
 """Hide known mistakes in the example worlds, and count how many `riftis check` finds.
 
     python measure.py plan              only check that each mistake can be hidden (needs no model)
-    python measure.py run --model NAME --model-url URL [--model-tokens N]
+    python measure.py run --model NAME --model-url URL [--model-tokens N] [--parallel N]
 
 A mistake counts as found only if a finding quotes words that would not be in the world without it. So nobody has to judge
 the answers. What the model says about the two worlds as they are has to be read by a person: see `unchanged` in results.json.
+If the model does not read all of a copy, its mistakes are not found, and `not_read` says why. The whole answers are in
+runs/proofread, which is not in the repository.
 """
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -19,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 from riftis.model import Model  # noqa: E402
-from riftis.proofread import _flat, exact_findings, parts_of, read_with, tokens_for  # noqa: E402
+from riftis.proofread import NotRead, _flat, exact_findings, parts_of, read_with, searchable, tokens_for  # noqa: E402
 from riftis.web import load_world  # noqa: E402
 
 FERRY, NEWS, WIKI, SHOP = "sites/www.harborferries.com/", "sites/www.reuters.com/", "sites/en.wikipedia.org/wiki/", "sites/www.amazon.com/products.csv"
@@ -46,8 +49,8 @@ PLANTS = [
         [(WIKI + "Festival.md", "{{last_festival}}", "the Lantern Night in Kyoto on 9 November 2030"),
          (WIKI + "Ant.md", "seen in {{ants_gone}}", "seen in 2027"),
          (NEWS + "science/sowing-notice.md", "- {{seed_packets}} packets of", "- 4 packets of"),
-         (SHOP, "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,Secale cereale for sowing in cool weather.",
-          "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,Lolium for lawns and pasture.")],
+         (SHOP, "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,\"Secale cereale",
+          "\"Terrafold Winter Rye Seed, 500 g\",Seeds,6.25,40,\"Lolium perenne")],
         [(WIKI + "Human.md", "aged 71", "aged 3"),  # births stopped four years before
          (SHOP, "\"Cirrus Ball Bearing Kit, 12 mm\",Robot parts", "\"Cirrus Ball Bearing Kit, 12 mm\",Seeds"),
          (NEWS + "world/last-human-dies.md", "The world population is now {{humans_alive}}", "The world population is now 12"),
@@ -68,11 +71,13 @@ def changed(name, mistakes, folder):
 
 def everything(world):
     frame, texts, lists = parts_of(world)
-    return _flat("\n".join([frame, *("\n".join([head, *lines]) for head, lines in texts + lists)]))
+    return searchable("\n".join([frame, *("\n".join([head, *lines]) for head, lines in texts + lists)]))
 
 
 def found_in(findings, name, mistakes, folder):
     """For each mistake, whether a finding quotes words that are there only because of it."""
+    if not findings:
+        return [False] * len(mistakes)
     quotes = [_flat(quote) for finding in findings for quote in finding["quotes"]]
     without = [everything(changed(name, mistakes[:n] + mistakes[n + 1:], folder)) for n in range(len(mistakes))]
     return [any(quote not in text for quote in quotes) for text in without]
@@ -85,20 +90,32 @@ def likely(found, number, z=1.96):
     return [round(max(0, (middle - half) / (1 + more)), 2), round(min(1, (middle + half) / (1 + more)), 2)]
 
 
-def measure(model=None, plants=PLANTS):
-    rows, unchanged = [], []
-    with tempfile.TemporaryDirectory() as folder:
-        for name, copies in plants:
-            for mistakes in ([], *copies):
-                world = changed(name, mistakes, folder)
-                rules, (read, invented) = exact_findings(world), read_with(model, world) if model else ([], 0)
-                if not mistakes:
-                    unchanged.append({"world": name, "rules": rules, "model": read, "wrong_quotes": invented})
-                by_rules, by_model = found_in(rules, name, mistakes, folder), found_in(read, name, mistakes, folder)
-                rows += [{"world": name, "mistake": new, "rules": one, "model": other} for (_, _, new), one, other in zip(mistakes, by_rules, by_model)]
-                print(f"{name}: {sum(map(max, by_rules, by_model))} of {len(mistakes)} found", file=sys.stderr)
+def measure(new_model=None, plants=PLANTS, parallel=1, records=None):
+    """`new_model` makes a model for each copy of a world. The whole answers go to the folder `records`."""
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(parallel) as pool:
+        def one(job):
+            name, number, mistakes = job
+            world, model = changed(name, mistakes, folder), new_model and new_model()
+            rules, read, unproven, not_read = exact_findings(world), [], [], None
+            try:
+                if model:
+                    read, unproven = read_with(model, world)
+            except NotRead as error:
+                not_read = str(error)
+            copy = {"world": name, "copy": number, "rules": rules, "model": read, "wrong_quotes": unproven, "not_read": not_read,
+                    "tokens": model.tokens if model else 0, "calls": len(model.calls) if model else 0}
+            if records:
+                (records / f"{name}-{number}.json").write_text(json.dumps(copy | {"answers": model.calls}, indent=1) + "\n", "utf-8", newline="\n")
+            by_rules, by_model = found_in(rules, name, mistakes, folder), found_in(read, name, mistakes, folder)
+            print(f"{name}, copy {number}: {sum(map(max, by_rules, by_model))} of {len(mistakes)} found" + (f", {not_read}" if not_read else ""), file=sys.stderr, flush=True)
+            return copy, [{"world": name, "copy": number, "mistake": new, "rules": first, "model": second}
+                          for (_, _, new), first, second in zip(mistakes, by_rules, by_model)]
+        done = list(pool.map(one, [(name, number, mistakes) for name, copies in plants for number, mistakes in enumerate([[], *copies])]))
+    copies, rows = [copy for copy, _ in done], [row for _, some in done for row in some]
     count = sum(row["rules"] or row["model"] for row in rows)
-    return {"found": count, "hidden": len(rows), "likely": likely(count, len(rows)), "rows": rows, "unchanged": unchanged}
+    return {"found": count, "hidden": len(rows), "likely": likely(count, len(rows)), "rows": rows, "unchanged": [copy for copy in copies if not copy["copy"]],
+            "not_read": [f"{copy['world']}, copy {copy['copy']}: {copy['not_read']}" for copy in copies if copy["not_read"]],
+            "wrong_quotes": sum(len(copy["wrong_quotes"]) for copy in copies), "tokens": sum(copy["tokens"] for copy in copies), "calls": sum(copy["calls"] for copy in copies)}
 
 
 def main():
@@ -106,7 +123,8 @@ def main():
     parser.add_argument("command", choices=("plan", "run"))
     parser.add_argument("--model")
     parser.add_argument("--model-url")
-    parser.add_argument("--model-tokens", type=int, default=1_000_000)
+    parser.add_argument("--model-tokens", type=int, default=300_000, help="for each of the 8 copies of a world")
+    parser.add_argument("--parallel", type=int, default=1, help="how many copies are read at the same time")
     args = parser.parse_args()
     if args.command == "plan":
         with tempfile.TemporaryDirectory() as folder:
@@ -115,8 +133,10 @@ def main():
         return
     if not args.model or not args.model_url:
         parser.error("run needs --model and --model-url")
-    model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens, 1000)
-    result = {"model": model.name, **measure(model), "tokens": model.tokens, "calls": len(model.calls)}
+    records = ROOT / "runs" / "proofread"
+    records.mkdir(parents=True, exist_ok=True)
+    result = {"model": args.model, **measure(lambda: Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens, 1000),
+                                             parallel=args.parallel, records=records)}
     (HERE / "results.json").write_text(json.dumps(result, indent=2) + "\n", "utf-8", newline="\n")
     print(f"{result['found']} of {result['hidden']} found, so the real share is likely from {result['likely'][0]:.0%} to {result['likely'][1]:.0%}")
 

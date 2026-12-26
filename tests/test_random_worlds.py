@@ -15,6 +15,7 @@ import unittest
 from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, urlencode, urljoin, urlsplit
@@ -66,7 +67,7 @@ class Made:
         self.data = {"id": f"random {seed}", "today": f"{self.start:%Y-%m-%d %H:%M}", "task": f"{self.words(2, 9)}\nGo.", "facts": self.facts, "sites": {}, "rules": []}
         if self.days:
             self.data |= {"days": self.days, "minutes_per_action": self.minutes}
-        self.files, self.articles, self.shops = {}, {}, {}
+        self.files, self.articles, self.shops, self.menus = {}, {}, {}, {}
         self.boats, self.shows = [], []
         if rng.random() < .6:
             names = rng.sample(SIMPLE, rng.randint(1, 6))
@@ -78,6 +79,9 @@ class Made:
             host = rng.choice(["www.", ""]) + rng.choice(["news", "a-b", "x1.co"]) + f"{n}." + rng.choice(["example", "com", "org"])
             self.data["sites"][host] = {"kind": kind, "name": self.words(1, 2)} | rng.choice([{}, {"search": rng.choice(["/s?k=", "/w/find.php?search="])}])
             (self.make_articles if kind == "articles" else self.make_shop)(host, last=n == count - 1)
+        self.engine = rng.choice(["", "www.find.example"])
+        if self.engine:
+            self.data["sites"][self.engine] = {"kind": "search", "name": self.words(1, 2)} | rng.choice([{}, {"search": "/?find="}])
         if self.boats:
             self.make_tools()
         self.make_rules()
@@ -125,6 +129,13 @@ class Made:
             about = (f"Date: {page['when']:%Y-%m-%d %H:%M}\n" if page["when"] else "") + (f"Author: {page['author']}\n" if page["author"] else "")
             self.files[f"sites/{host}{'/index' if path == '/' else path}.md"] = f"# {page['title']}\n{about}\n" + "\n\n".join(body)
         self.articles[host] = pages
+        there = [path for path, page in pages.items() if (page["when"] or self.start) <= self.start]
+        menu = {self.words(1, 2)[:50].strip(): path for path in rng.sample(there, min(len(there), rng.randint(0, 2)))}
+        folders = {folder for path in there if path not in menu.values() for folder in ("/wiki", "/world", "/world/2031", "/i") if path.startswith(f"{folder}/")}
+        menu |= {f"All of {folder}": folder for folder in folders if rng.random() < .7} | rng.choice([{}, {"Home": "/"}])
+        if menu:
+            self.data["sites"][host]["menu"] = menu
+        self.menus[host] = menu
 
     def make_shop(self, host, last):
         rng, rows, products = self.rng, io.StringIO(newline=""), {}
@@ -241,6 +252,8 @@ class RandomWorlds(unittest.TestCase):
         everything = "\n".join([frame, *("\n".join(packet) for packet in packets)])
         for page in (page for pages in made.articles.values() for page in pages.values()):
             self.assertIn(page["title"], everything)
+        for label, path in (item for menu in made.menus.values() for item in menu.items()):
+            self.assertIn(f"\n{label}: {path}", everything)
         for product in (product for products in made.shops.values() for product in products.values()):
             self.assertIn(f"{product['stock']} | {product['about']}", everything)
 
@@ -248,7 +261,13 @@ class RandomWorlds(unittest.TestCase):
         """A page is there from its own minute on, and not before."""
         for host, pages in made.articles.items():
             session.now = made.start
-            self.assertCountEqual(self.results(made, session, host, ""), [quote(path) for path, page in pages.items() if (page["when"] or made.start) <= made.start])
+            there = [path for path, page in pages.items() if (page["when"] or made.start) <= made.start]
+            self.assertCountEqual(self.results(made, session, host, ""), map(quote, there))
+            menu = made.menus[host]
+            for path in (folder for folder in menu.values() if folder not in pages and folder != "/"):
+                self.assertCountEqual(self.listed(session, f"https://{host}{path}"), [quote(other) for other in there if other.startswith(f"{path}/") and other not in menu.values()])
+            if "/" not in pages:
+                self.assertCountEqual(self.listed(session, f"https://{host}/"), [quote(other) for other in there if other not in menu.values()])
             for path, page in pages.items():
                 if path != "/":
                     session.now = made.start
@@ -256,10 +275,15 @@ class RandomWorlds(unittest.TestCase):
                     self.get(session, f"https://{host}{quote(path)}", 200 if when <= made.start else 404)
                     if when > made.start:
                         self.assertNotIn(quote(path), self.results(made, session, host, page["title"]))
+                        self.check_engine(made, session, host, page["title"], path, False)
                         session.now = when - datetime.timedelta(minutes=1)
                         self.get(session, f"https://{host}{quote(path)}", 404)
                         session.now = when
                         self.get(session, f"https://{host}{quote(path)}")
+
+    def listed(self, session, url):
+        """The articles in the list on this page, which is short enough to have no second page."""
+        return re.findall(r'<li><a href="([^"]*)">', self.get(session, url)[0])
 
     def check_pages(self, made, session):
         """Every link leads somewhere, everything can be found by links and by search, and each page shows exactly its text."""
@@ -282,6 +306,9 @@ class RandomWorlds(unittest.TestCase):
                 about = f"{start} {page['shown']}"
                 self.assertEqual(shown[:len(about)], about)
                 self.check_search(made, session, host, page["title"], path)
+            for page in (self.get(session, f"https://{host}/")[0], self.get(session, f"https://{host}/nothing at all", 404)[0]):
+                top = re.findall(r'<a href="([^"]*)">([^<]*)</a>', page.partition("</form>")[2].partition("</header>")[0])
+                self.assertEqual([(link, unescape(label)) for link, label in top], [(quote(path), label) for label, path in made.menus[host].items()])
 
     def results(self, made, session, host, words):
         """The addresses on all result pages of a search."""
@@ -301,6 +328,12 @@ class RandomWorlds(unittest.TestCase):
     def check_search(self, made, session, host, title, path):
         if re.search(r"\w", title):
             self.assertIn(quote(path), self.results(made, session, host, title), title)
+        self.check_engine(made, session, host, title, path, True)
+
+    def check_engine(self, made, session, host, title, path, there):
+        """The search engine finds this page if and only if it is there."""
+        if made.engine and re.search(r"\w", title):
+            (self.assertIn if there else self.assertNotIn)(f"https://{host}{quote(path)}", self.results(made, session, made.engine, title), title)
 
     def check_shop(self, made, host, session):
         rng, products, spec = made.rng, made.shops[host], made.data["sites"][host]
@@ -326,7 +359,7 @@ class RandomWorlds(unittest.TestCase):
                 self.assertTrue(self.get(session, f"https://{host}/cart")[1].find(total(cart)) > 0)
                 if rng.random() < .5:
                     self.assertEqual(post("/checkout"), 303)
-                    self.assertTrue(self.get(session, f"https://{host}/orders/{len(session.visits[session.world.names[host]].orders)}")[1].endswith(total(cart)))
+                    self.assertTrue(self.get(session, f"https://{host}/orders/{session.visits[session.world.names[host]].orders[-1].number}")[1].endswith(total(cart)))
                     bought += cart
                     cart.clear()
                     left = product["stock"] - bought[key]

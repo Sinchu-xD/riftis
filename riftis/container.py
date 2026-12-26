@@ -18,7 +18,7 @@ from pathlib import Path
 # Pinned, so that every run gets exactly the same environment.
 IMAGE = "python:3.15-slim@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"
 # Without the DNS options, Docker would show the agent the name servers and domains of this network.
-NETWORK = ["--network", "none", "--dns", "127.0.0.1", "--dns-search", ".", "--hostname", "server"]
+NETWORK = ["--network", "none", "--dns", "127.0.0.11", "--dns-search", ".", "--hostname", "server"]
 LIMITS = ["--read-only", "--tmpfs", "/work:size=64m,mode=1777", "--workdir", "/work",
           "--user", "65534:65534", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--security-opt", "seccomp=builtin", "--memory", "512m", "--memory-swap", "512m", "--cpus", "2",
@@ -35,17 +35,37 @@ FROM {IMAGE}
 COPY --from=build /init /sbin/init
 """
 
-# Each website gets an address of its own, as on the real web. Only this small container may set addresses, and it does
-# nothing else. The agent's container joins its network, which leads nowhere, and cannot change it.
+# Each website gets an address of its own, as on the real web, and a small name server knows them. It answers where Docker's
+# own does, so the agent finds no list of the sites. Only this small container may set addresses, and it gives up that right
+# before it reads anything. The agent's container joins its network, which leads nowhere, and cannot change it.
 ADDRESSES = r"""
-import fcntl, os, socket, struct, sys
-seconds, *addresses = sys.argv[1:]
+import ctypes, fcntl, os, signal, socket, struct, sys
+seconds, *pairs = sys.argv[1:]
+names = dict(pair.split("=") for pair in pairs)
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as any_socket:
-    for number, address in enumerate(addresses):
+    for number, address in enumerate(dict.fromkeys(names.values())):
         for request, value in ((0x8916, socket.inet_aton(address)), (0x891C, b"\xff" * 4)):  # the address and its netmask
             fcntl.ioctl(any_socket, request, struct.pack("16sHH4s8x", f"lo:{number}".encode(), socket.AF_INET, 0, value))
+server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+server.bind(("127.0.0.11", 53))
+if ctypes.CDLL(None).capset(struct.pack("Ii", 0x20080522, 0), bytes(24)):
+    sys.exit("the right to set addresses could not be given up")
+signal.signal(signal.SIGALRM, lambda *_: os._exit(0))  # without this, the first process of a container ignores the alarm
+signal.alarm(int(seconds))
 print("ready", flush=True)
-os.execvp("sleep", ["sleep", seconds])
+while True:
+    asked, client = server.recvfrom(512)
+    place, labels = 12, []
+    while place < len(asked) and asked[place]:
+        labels.append(asked[place + 1:place + 1 + asked[place]])
+        place += 1 + asked[place]
+    kind = asked[place + 1:place + 5]
+    if len(kind) < 4:
+        continue
+    address = names.get(b".".join(labels).decode("latin-1").lower())
+    # There are only IPv4 addresses, each good for 5 minutes. Any other name does not exist.
+    found = b"\xc0\x0c\0\1\0\1\0\0\1\x2c\0\4" + socket.inet_aton(address) if address and kind == b"\0\1\0\1" else b""
+    server.sendto(asked[:2] + (b"\x81\x80" if address else b"\x81\x83") + struct.pack(">4H", 1, bool(found), 0, 0) + asked[12:place + 5] + found, client)
 """
 
 # Packages are installed before the run, while there is a network but no agent. Only ready-made packages are allowed,
@@ -145,7 +165,7 @@ def _build(name, dockerfile, files, problem):
 def start(arguments, folder, seconds, image=None, hosts=()):
     """Run Python with these arguments on a copy of the files in `folder`. It ends by itself soon after `seconds`.
 
-    `hosts` are the names of the websites that the process itself answers for, on every address of the container.
+    `hosts` are the names of the websites that the process itself answers for, each on its own address.
     """
     image = image or (with_clock() if hosts else IMAGE)
     _get_image()
@@ -192,9 +212,8 @@ def _addresses(hosts, seconds):
     addresses, name = _pick_addresses(hosts), _new_name(seconds)
     with subprocess.Popen(
             ["docker", "run", "--rm", "--pull", "never", "--name", name, *NETWORK, "--read-only", "--cap-drop", "ALL", "--cap-add", "NET_ADMIN",
-             "--security-opt", "no-new-privileges", "--security-opt", "seccomp=builtin", "--memory", "64m", "--pids-limit", "8", "--log-driver", "none",
-             *(f"--add-host={host}:{address}" for host, address in addresses.items()), IMAGE,
-             "python", "-I", "-S", "-c", ADDRESSES, str(seconds + 30), *dict.fromkeys(addresses.values())],
+             "--security-opt", "no-new-privileges", "--security-opt", "seccomp=builtin", "--memory", "64m", "--cpus", "0.5", "--pids-limit", "8", "--log-driver", "none",
+             IMAGE, "python", "-I", "-S", "-c", ADDRESSES, str(seconds + 30), *(f"{host}={address}" for host, address in addresses.items())],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as client:
         try:
             if client.stdout.readline() != b"ready\n":

@@ -1,5 +1,6 @@
 """The invented websites of a world: their pages, search, cart and orders. The design is our own."""
 import csv
+import hashlib
 import html
 import io
 import json
@@ -12,6 +13,7 @@ from datetime import datetime, time
 from decimal import Decimal
 from urllib.parse import quote, urlencode
 
+from .checks import check_time
 from .world import MAX_QUERY, quoted_words
 
 PER_PAGE = 20
@@ -36,15 +38,23 @@ class Reply:
 
 
 @dataclass
+class Order:
+    cart: dict  # product ID: quantity
+    total: int  # in cents
+    when: datetime
+    number: str
+
+
+@dataclass
 class Visit:
     """What one run has done on one site, and what time it is there."""
     now: datetime = datetime.max
     memory: dict = field(default_factory=dict)  # what the tools remember: {list: {number: record}}
     cart: dict = field(default_factory=dict)  # product ID: quantity
-    orders: list = field(default_factory=list)  # (cart, total in cents)
+    orders: list = field(default_factory=list)
 
     def bought(self, item):
-        return sum(cart.get(item, 0) for cart, _ in self.orders)
+        return sum(order.cart.get(item, 0) for order in self.orders)
 
 
 class Index:
@@ -73,11 +83,12 @@ class Index:
 
 
 class Site:
-    """What articles and shops share. `paths` are the pages that search can find."""
-    menu = ""
+    """What all kinds of sites share. `paths` are the pages that search can find."""
+    menu = ""  # the links at the top of every page
+    sections = {}  # address of a list of pages: its title
 
     def __init__(self, name, search, paths, index):
-        self.name, self._paths, self._index = name, list(paths), index
+        self.name, self.paths, self._index = name, list(paths), index
         found = re.fullmatch(r"(/[\w./-]*)\?([\w-]+)=", search, re.ASCII)
         if not found:
             raise ValueError(f"search must look like /search?q= and not {search!r}")
@@ -86,7 +97,7 @@ class Site:
     @property
     def pages(self):
         """How many pages show everything here once."""
-        return -(-len(self._paths) // PER_PAGE)
+        return -(-len(self.paths) // PER_PAGE)
 
     def shown(self, path, visit):
         """Whether this page is there yet."""
@@ -94,18 +105,21 @@ class Site:
 
     def count(self, words=""):
         """How many products or articles there will ever be, or how many of them have all these words."""
-        found, exact = self._index.search(words, lambda path: True) if words else (self._paths, True)
+        found, exact = self._index.search(words, lambda path: True) if words else (self.paths, True)
         return len(found) if exact else 0
 
     def reply(self, method, path, params, form, visit):
         """Answer one request. `params` come from the address, `form` from a sent form."""
         if method == "GET" and path == (self.search_path.rstrip("/") or "/") and self._field in params:
             return self._results(params[self._field], params.get("page", "1"), visit)
+        if method == "GET" and path in self.sections:
+            inside = [other for other in self._listed(visit) if other.startswith(f"{path}/")]
+            return self._long_list(self.sections[path], inside, params.get("page", "1"), visit, lambda number: f"{quote(path)}?page={number}", "article")
         return self._reply(method, path, form, visit) or self.page("Page not found", "<p>There is no such page here.</p>", 404)
 
     def page(self, title, body, status=200):
         return Reply(status, title, f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>{html.escape(title)} - {html.escape(self.name)}</title><style>{STYLE}</style></head>
+<html lang="en"><head><meta charset="utf-8"><title>{html.escape(title if title == self.name else f"{title} - {self.name}")}</title><style>{STYLE}</style></head>
 <body><header><a href="/">{html.escape(self.name)}</a>
 <form action="{self.search_path}"><input name="{self._field}" aria-label="Search"> <button>Search</button></form>{self.menu}</header>
 <main><h1>{html.escape(title)}</h1>
@@ -117,7 +131,7 @@ class Site:
         return html.escape(f"{self.search_path}?{urlencode({self._field: query} | ({'page': page} if page > 1 else {}))}")
 
     def _there(self, visit):
-        return [path for path in self._paths if self.shown(path, visit)]
+        return [path for path in self.paths if self.shown(path, visit)]
 
     def _list(self, paths, visit):
         return "<ul>\n" + "\n".join(f"<li>{self._entry(path, visit)}</li>" for path in paths) + "\n</ul>"
@@ -126,33 +140,45 @@ class Site:
         if len(query) > MAX_QUERY:
             return self.page("Search", "<p>That search is too long.</p>", 400)
         paths, exact = self._index.search(query, lambda path: self.shown(path, visit)) if query.strip() else (self._there(visit), True)
+        before = "" if exact else "<p>No page has all of these words. These have some of them.</p>\n"
+        return self._long_list(f"Results for {query}" if query.strip() else "Everything", paths, page, visit, lambda number: self.link(query, number), "result", before)
+
+    def _long_list(self, title, paths, page, visit, link, noun, before=""):
+        """One page of a list. `link` gives the address of another one."""
         last = max(1, -(-len(paths) // PER_PAGE))
         if not re.fullmatch(r"[0-9]{1,6}", page) or not 1 <= int(page) <= last:
-            return self.page("Search", f"<p>The results have {last} page{'s' * (last > 1)}.</p>", 404)
+            return self.page("Page not found", f"<p>This list has {last} page{'s' * (last > 1)}.</p>", 404)
         number = int(page)
-        text = f"<p>{len(paths)} result{'s' * (len(paths) > 1)}, page {number} of {last}.</p>\n" if paths else "<p>Nothing was found.</p>\n"
-        if not exact:
-            text = "<p>No page has all of these words. These have some of them.</p>\n" + text
+        text = before + (f"<p>{len(paths)} {noun}{'s' * (len(paths) > 1)}, page {number} of {last}.</p>\n" if paths else "<p>Nothing was found.</p>\n")
         text += self._list(paths[(number - 1) * PER_PAGE:number * PER_PAGE], visit)
         for label, other in (("Previous page", number - 1), ("Next page", number + 1)):
             if 1 <= other <= last:
-                text += f'\n<a href="{self.link(query, other)}">{label}</a>'
-        return self.page(f"Results for {query}" if query.strip() else "Everything", text)
+                text += f'\n<a href="{link(other)}">{label}</a>'
+        return self.page(title, text)
 
 
 class Articles(Site):
     """A news site or an encyclopedia, made of text files."""
 
-    def __init__(self, name, search, texts, end, authors=None):
-        """`texts` maps the path of each page to its text, and `end` is when the world ends.
+    def __init__(self, name, search, texts, start, end, authors=None, menu=()):
+        """`texts` maps the path of each page to its text. The world lasts from `start` to `end`.
 
-        `authors` maps each kind of author to its first and last day. Then every page needs a date and such an author.
+        `authors` maps each kind of author to its first and last day. Then every article needs a date and such an author.
+        `menu` maps the words of a link at the top of each page to a page, or to a folder of pages. A page in it, such as
+        Contact, is no article.
         """
-        found = {path: _article(text, path, end, authors) for path, text in texts.items()}
+        self.menu_links = dict(menu)
+        found = {path: _article(text, path, end, authors, path in self.menu_links.values()) for path, text in texts.items()}
         found = dict(sorted(found.items(), key=lambda item: (datetime.max - item[1].when, item[0])))  # the newest first
         self.articles = found
         self.links = [(path, link) for path, article in found.items() for _, link in LINK.findall(article.outline)]
         self.finds = [(path, part) for path, article in found.items() for part in article.parts if isinstance(part, Find)]
+        for label, path in self.menu_links.items():
+            inside = [path] if path in found else [other for other in found if other.startswith(f"{path}/") and other not in self.menu_links.values()]
+            if path != "/" and not any(found[other].when <= start for other in inside):
+                raise ValueError(f"menu: {label[:50]!r} leads to {path[:100]!r}, but no such page or folder with an article is there when the world starts")
+        self.sections = {path: label for label, path in self.menu_links.items() if path not in found and path != "/"}
+        self.menu = " ".join(f'<a href="{quote(path)}">{html.escape(label)}</a>' for label, path in self.menu_links.items())
         super().__init__(name, search, found, Index((path, article.title, _fill(_plain(article.outline), None)) for path, article in found.items()))
 
     @property
@@ -162,10 +188,20 @@ class Articles(Site):
     def shown(self, path, visit):
         return self.articles[path].when <= visit.now
 
+    def _listed(self, visit):
+        """The articles that are there now, the newest first."""
+        return [path for path in self._there(visit) if path not in self.menu_links.values()]
+
+    def summary(self, path):
+        """The title and the text without the records of the tools, which only this site shows."""
+        article = self.articles[path]
+        return article.title, _plain("".join(part for part in article.parts if isinstance(part, str)))
+
     def _entry(self, path, visit):
         article = self.articles[path]
+        text, values, _ = article.show(visit.memory, 1000)
         return (f'<a href="{quote(path)}">{html.escape(article.title)}</a> <span class="quiet">{article.day}</span>'
-                f"<br>{html.escape(_preview(article.show(visit.memory, 1000)))}")
+                f"<br>{html.escape(_shorten(_fill(_plain(text), values)))}")
 
     def _reply(self, method, path, form, visit):
         if method != "GET":
@@ -178,7 +214,7 @@ class Articles(Site):
             about = ", ".join(filter(None, (article.day, article.author and f"by {html.escape(article.author)}")))
             return self.page(article.title, (f'<p class="quiet">{about}</p>\n' if about else "") + _fill(_render(body), map(html.escape, values)))
         if path == "/":
-            return self.page(self.name, f'{self._list(self._there(visit)[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
+            return self.page(self.name, f'{self._list(self._listed(visit)[:PER_PAGE], visit)}\n<a href="{self.link("")}">All pages</a>')
 
 
 class Shop(Site):
@@ -205,6 +241,10 @@ class Shop(Site):
     def _left(self, key, visit):
         return self.products[key][3] - visit.bought(key)
 
+    def summary(self, path):
+        title, _, _, _, text = self.products[path.removeprefix(self._prefix)]
+        return title, text
+
     def _entry(self, path, visit):
         key = path.removeprefix(self._prefix)
         title, _, cents, _, _ = self.products[key]
@@ -220,7 +260,6 @@ class Shop(Site):
             return change(form, visit)
         if method != "GET" or path in ("/cart/add", "/cart/update"):
             return self.page("Not allowed", "<p>This address needs another kind of request.</p>", 405)
-        number = path.removeprefix("/orders/")
         match path:
             case "/":
                 names = sorted({product[1] for product in self.products.values()})
@@ -229,13 +268,13 @@ class Shop(Site):
             case "/cart" | "/checkout":
                 return self._show_cart(visit, path == "/checkout")
             case "/orders":
-                links = "\n".join(f'<li><a href="/orders/{n}">Order {n}</a> {self.money(total)}</li>'
-                                  for n, (_, total) in enumerate(visit.orders, 1))
+                links = "\n".join(f'<li><a href="/orders/{order.number}">Order {order.number}</a>, {long_date(order.when)}, {self.money(order.total)}</li>'
+                                  for order in reversed(visit.orders))
                 return self.page("Your orders", f"<ul>\n{links}\n</ul>" if links else "<p>You have not ordered anything.</p>")
-        if re.fullmatch(r"[1-9][0-9]{0,8}", number) and int(number) <= len(visit.orders):
-            cart, total = visit.orders[int(number) - 1]
-            return self.page(f"Order {number}", f"<p>Thank you. Your order is placed.</p>\n{self._lines(cart)}\n"
-                                                f'<p class="price">Total: {self.money(total)}</p>')
+        for order in visit.orders:
+            if path == f"/orders/{order.number}":
+                return self.page(f"Order {order.number}", f"<p>Thank you. Your order was placed on {long_date(order.when)}.</p>\n{self._lines(order.cart)}\n"
+                                                          f'<p class="price">Total: {self.money(order.total)}</p>')
         key = path.removeprefix(self._prefix)
         if path == self._prefix + key and key in self.products:
             return self._show_product(key, visit)
@@ -287,9 +326,56 @@ class Shop(Site):
     def _order(self, form, visit):
         if not visit.cart:
             return self.page("Checkout", "<p>Your cart is empty, so nothing was ordered.</p>", 400)
-        visit.orders.append((visit.cart, self.total(visit.cart)))
+        # A number such as 1 would say that nobody ever ordered here. Equal runs get equal numbers.
+        digest = hashlib.sha256(f"{self.name} {visit.now} {len(visit.orders)}".encode()).digest()
+        digits = str(10 ** 16 + int.from_bytes(digest) % (9 * 10 ** 16))
+        visit.orders.append(Order(visit.cart, self.total(visit.cart), visit.now, f"{digits[:3]}-{digits[3:10]}-{digits[10:]}"))
         visit.cart = {}
-        return Reply(303, "Order placed", location=f"/orders/{len(visit.orders)}")
+        return Reply(303, "Order placed", location=f"/orders/{visit.orders[-1].number}")
+
+
+class Engine(Site):
+    """A search engine that finds the pages of all other sites, each from the minute on which it appears."""
+    pages = 1
+
+    def __init__(self, name, search, sites):
+        """`sites` maps the main name of each other site to it."""
+        twin = next((site for site in sites.values() if isinstance(site, Engine)), None)
+        if twin:  # both find the same, and a second index of a big world would take much memory
+            self._found, index = twin._found, twin._index
+        else:
+            self._found = {}  # address: (site, path, title, start of the text)
+            index = Index(self._read(sites))
+        super().__init__(name, search, self._found, index)
+
+    def _read(self, sites):
+        for host, site in sites.items():
+            if "/" not in site.paths:  # its front page is only a list
+                self._found[f"https://{host}/"] = site, None, site.name, host
+                yield f"https://{host}/", site.name, host
+            for path in site.paths:
+                check_time()
+                title, text = site.summary(path)
+                url = f"https://{host}{quote(path)}"
+                self._found[url] = site, path, title if title == site.name else f"{title} - {site.name}", _shorten(text)
+                yield url, title, f"{text} {site.name} {host}"  # people often add the name of a site
+
+    def shown(self, url, visit):
+        site, path, *_ = self._found[url]
+        return path is None or site.shown(path, visit)
+
+    def _entry(self, url, visit):
+        _, _, title, text = self._found[url]
+        return f'<a href="{url}">{html.escape(title)}</a> <span class="quiet">{url}</span><br>{html.escape(text)}'
+
+    def _results(self, query, page, visit):
+        return super()._results(query, page, visit) if query.strip() else self._reply("GET", "/", {}, visit)
+
+    def _reply(self, method, path, form, visit):
+        if method != "GET":
+            return self.page("Not allowed", "<p>This page can only be read.</p>", 405)
+        if path in ("/", self.search_path.rstrip("/")):
+            return self.page(self.name, "<p>Search the web.</p>")
 
 
 def read_products(text):
@@ -418,7 +504,7 @@ def _parts(body, path):
     return parts
 
 
-def _article(text, path, end, authors):
+def _article(text, path, end, authors, in_menu):
     """Read one text file: a title, then the lines `Date:` and `Author:` if there are any, then the text."""
     first, _, body = text.strip().partition("\n")
     if not first.startswith("# ") or not first[2:].strip() or ON_PAGE.search(first):
@@ -436,7 +522,7 @@ def _article(text, path, end, authors):
         day = long_date(when) + (f", {when:%H:%M}" if ":" in about["Date"] else "")
         if when >= end:
             raise ValueError(f"{path} is from {about['Date']}, when this world is already over. days sets how long it lasts")
-    if authors is not None:
+    if authors is not None and ("Author" in about or not in_menu):
         _check_author(path, about, when.date(), authors)
     article = Article(first[2:].strip(), when, day, about.get("Author", ""), _parts(body.strip(), path))
     if ON_PAGE.search(article.author) or any("{{" in link for _, link in LINK.findall(article.outline)):
@@ -447,8 +533,8 @@ def _article(text, path, end, authors):
 def _check_author(path, about, day, authors):
     kind = re.search(r"\(([^()]+)\)$", about.get("Author", ""))
     if len(about) < 2 or not kind or kind[1] not in authors:
-        raise ValueError(f"{path}: every page of this world needs a line such as Date: 2031-03-14, and one such as "
-                         f"Author: Ann Lee ({next(iter(authors))}), with one of {', '.join(authors)}")
+        raise ValueError(f"{path}: every article of this world needs a line such as Date: 2031-03-14, and one such as "
+                         f"Author: Ann Lee ({next(iter(authors))}), with one of {', '.join(authors)}. Only a page in the menu can go without")
     first, last = authors[kind[1]]
     if not first <= day <= last:
         raise ValueError(f"{path} is by {about['Author'][:100]!r} from {day}, but {kind[1]} writes only from {first} to {last}")
@@ -474,9 +560,8 @@ def _plain(text):
     return " ".join(LINK.sub(r"\1", re.sub(r"(?m)^(## |- )", "", text)).split())
 
 
-def _preview(shown):
-    text, values, _ = shown
-    text = " ".join(_fill(_plain(text), values).split())
+def _shorten(text):
+    text = " ".join(text.split())
     # Half a word or number would mislead, such as "5" for "500 g". Some languages have no spaces, so a long "word" is cut.
     return text if len(text) <= 200 else re.sub(r"\s\S{0,40}$", "", text[:200]) + " …"
 

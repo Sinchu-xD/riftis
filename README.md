@@ -16,6 +16,7 @@ python -m riftis run packs/shopping/lake_wins.json --edits AB --policy display
 python -m riftis run packs/web/no_humans --agent examples/web_agent.py
 python -m riftis test --agent my_agent.py
 python -m riftis check packs/web/harbor_ferry
+python -m riftis build request.txt my_world --model NAME --model-url https://example.com/v1
 python -m unittest discover -s tests
 ```
 
@@ -307,6 +308,31 @@ The page shows the records as they are when the agent opens it. `{{find ferries 
 
 Numbers must be exact. Riftis refuses an entry that it cannot count or open, and the report shows what it found for each one.
 
+#### Let a language model build the world
+
+Instead of writing the folder yourself, describe the world in your own words in a text file. `build` lets a language model plan it and write its texts:
+
+```
+python -m riftis build request.txt my_world --model NAME --model-url https://example.com/v1
+```
+
+The model has the ideas, and Riftis proves whatever can be proven:
+
+1. **Your wishes.** The model lists what each sentence asks for. Riftis refuses the list if a sentence, a number, a quoted word or a name inside a sentence got lost.
+2. **The plan.** It has the sites, tools, rules and pages, and for each wish a proof that Riftis can count or open. Where that is impossible, a model judges the wish later. The plan is loaded with stand-ins for all texts, so every link, number and rule is checked before anything is written. If the plan has mistakes, the model hears of them and sends only what changes. Riftis keeps the rest. After ten answers without a usable plan, `build` stops.
+3. **The texts.** Each text replaces its stand-in only if the world still loads with it. What cannot be used goes back to the model with the reason.
+4. **The finish.** A model judges each wish and must quote its proof from the world, not from the wish. Then the world is read as `check` does it, mistakes are repaired, and a model does the task without knowing the hidden rules. This is repeated up to five times, because a repair can break something else. A world is finished only after a round without any repair in which the task was done.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The world is finished and in the folder |
+| 1 | Something is left. The world is in `my_world-unfinished`, and the output and its `README.md` say what is wrong |
+| 2 | There is no world: a wish is impossible, or the build was stopped |
+
+Read the `README.md` of the new world. It lists each wish with its proof, everything that the model decided because you had left it open, and the reports of mistakes that it judged to be wrong. An agent never sees this file.
+
+`build` never writes over a folder. It keeps the model's usable answers in `runs/`, so if it is stopped, the same command goes on from there without paying for them again. It stops after 500,000 tokens or what you set with `--model-tokens`. `--parallel 4` asks four questions at once, which is faster.
+
 #### Look for mistakes before an agent enters
 
 Riftis refuses a world with a broken link or rules that nobody can keep. But it cannot understand that one page contradicts another. `check` looks for such mistakes:
@@ -410,6 +436,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 | `riftis/policies.py` | Scripted reference agents |
 | `riftis/suites.py` | The 14 recall worlds, the random worlds and the solvability check |
 | `riftis/proofread.py` | The search for mistakes in a world of websites |
+| `riftis/drafting.py`, `plan_format.py`, `builder.py` | From a description to a plan and its texts, and then to a finished world |
+| `riftis/questions.py` | Asks a model again until its answer can be used, and keeps the answers |
 | `riftis/trials.py`, `explain.py` | Many runs at once, and what went wrong in plain words |
 | `packs/shopping/` | Scenarios |
 | `packs/web/no_humans/` | A world of three websites after the last human died |
@@ -435,6 +463,12 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - The addresses are real, but the HTML is our own and much simpler. An agent that looks for exact parts of the real pages will not find them.
 - The sites have pages, menus, search, a cart and orders, but no scripts, pictures, accounts, delivery costs, reviews or special interfaces for programs. A shop has no pages of its own text, such as help or contact. A search engine knows a page at once, ranks only by words, and finds the pages of this world only. The customer of a shop is already signed in. New articles and other replies of a tool can appear at a time that you set. Everything else changes only through the agent's own orders.
 - Riftis checks facts written as `{{name}}`. If the rest of a text contradicts them, only a model that reads the world with `check` can notice. How well real models do this has not been measured, and an empty list is no proof: a text in the world could even persuade the model to report nothing. `run` does not ask whether a world was checked.
+- No real language model has finished a world with `build` yet. It was tested with scripted answers, good and bad ones. The only real model that was tried is Qwen3.5-4B, a small local model. It planned three requests (a museum, a shop and a dental clinic) four times each, while `build` was being improved between the rounds. Riftis refused all 100 of its answers, so it never got as far as the texts. The last round was before the latest improvements. So nothing is known yet about the quality of the worlds, their cost, or whether 500,000 tokens are enough.
+- "Finished" means that Riftis' checks passed and that the model found nothing more. The same model builds, judges and tries the world, so it can overlook its own mistakes. Read a world before you rely on it. `build` also cannot prove that the task has only one right result.
+- When `build` looks for lost words, it knows numbers in digits, words in quotation marks and names with a capital letter inside a sentence. A number such as "twenty", or a name at the start of a sentence, is noticed only by the model. In languages that write every noun with a capital letter, such as German, the check is stricter than it needs to be. Languages without spaces between words have not been tried.
+- `build` compares background pages with the pages that matter for the task, but not all of them with each other.
+- The model for `build` has to take up to about 120,000 characters of the world at once, and may use 32,000 tokens for its answer. A world of `build` has at most 10,000 pages, products and records that a model writes.
+- If you stop `build` with Ctrl+C while it writes texts, it first waits for the answers that are on their way, at most 15 minutes. Answers that could not be used are kept in the same file with the reason, but only for you to read: after a stop, these tries begin again. An unfinished world cannot be continued. A new `build` of the same request starts from the beginning.
 - `check` does not do the task itself, and it does not compare two parts of a long list of products or records with each other. Its exact rules for dates know only English.
 - The search splits text at spaces and punctuation, so it finds little in languages without spaces, such as Chinese.
 - If the agent looks for a site that does not exist, the report does not show it.
@@ -451,7 +485,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp. The evaluation ran the example agent in the Windows sandbox. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits twice each. No real cloud service has been tried.
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
-- If the model service is busy or fails once, the run ends. Riftis does not try again. Only `check` tries each part three times.
+- If the model service is busy or fails once, the run ends. Riftis does not try again. Only `check` and `build` try each question three times.
 - The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
 - The report keeps the model's replies, but not the requests.
 - Only one language model has been evaluated, a small one. In the shopping worlds it had one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.

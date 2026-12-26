@@ -26,6 +26,15 @@ def check_time():
         raise TimeoutError
 
 
+def no_repeats(pairs):
+    """For json.loads, because Python would keep only the last one without a word."""
+    found = dict(pairs)
+    if len(found) < len(pairs):
+        names = [name for name, _ in pairs]
+        raise ValueError(f"the JSON has {max(names, key=names.count)[:50]!r} twice in one object, so nobody can know which one counts. Write it once")
+    return found
+
+
 def read_dict(value, where):
     if not isinstance(value, dict):
         raise ValueError(f"{where} must be an object, such as {{}}")

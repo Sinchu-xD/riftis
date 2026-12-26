@@ -69,7 +69,7 @@ class Model:
         self.name, self.host, self.external = name, parts.netloc, parts.hostname not in THIS_COMPUTER
         self.max_tokens, self.max_calls, self.tokens, self.calls = max_tokens, max_calls, 0, []
         self._scheme, self._address, self._path = parts.scheme, (parts.hostname, parts.port), parts.path.rstrip("/")
-        self._key = key
+        self._key, self._lock = key, threading.Lock()
 
     def call(self, path, body, seconds, step=0):
         """Pass on one request. Returns the status and the JSON body for the agent."""
@@ -108,14 +108,15 @@ class Model:
         # Some services say 200 and send only an error.
         if 200 <= status < 300 and isinstance(reply, dict) and isinstance(reply.get(ANSWER[path]), list):
             record["input_tokens"], record["output_tokens"] = _usage(reply, len(json.dumps(body)), size)
-            self.tokens += record["input_tokens"] + record["output_tokens"]
+            with self._lock:  # `build` makes several calls at the same time
+                self.tokens += record["input_tokens"] + record["output_tokens"]
             return 200, reply
         if status in (400, 413, 422):  # the request itself was wrong, which an agent may be able to repair
             detail = reply.get("error") if isinstance(reply, dict) else None
             code = (detail.get("code") or detail.get("type")) if isinstance(detail, dict) else None
             # The full text can name the account, so it stays in the report.
             return 400, _error("the model service refused this request", str(code or "invalid_request")[:100])
-        raise ModelFailed
+        raise ModelFailed(f"status {status}")
 
     def _send(self, path, data, seconds):
         """Make one request within `seconds` in all. A socket's own limit starts again with every byte."""

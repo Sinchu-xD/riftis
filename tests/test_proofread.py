@@ -10,8 +10,9 @@ from pathlib import Path
 from unittest import mock
 
 from riftis import __main__ as command
-from riftis import proofread
+from riftis import proofread, questions
 from riftis.proofread import MAX_PART, NotRead, exact_findings, packets_of, read_with, tokens_for
+from riftis.questions import Questions
 from riftis.web import load_world
 from test_model import KEY, Cloud, says
 from test_web import FERRY, NO_HUMANS, PAGES, WORLD, Worlds
@@ -89,7 +90,7 @@ class Reading(Proofreading):
         self.waits = []
         with Cloud(answer) as cloud:
             try:
-                return read_with(cloud.model(**{"max_tokens": 10 ** 9, "max_calls": 1000} | options), world, self.waits.append)
+                return read_with(Questions(cloud.model(**{"max_tokens": 10 ** 9, "max_calls": 1000} | options), wait=self.waits.append), world)
             finally:
                 self.seen = [body for _, _, body in cloud.seen]
 
@@ -160,6 +161,21 @@ class Reading(Proofreading):
         self.assertEqual(len(self.seen), len(packets))
         self.assertTrue(all(frame in body["messages"][1]["content"] for body in self.seen))
 
+    def test_pages_in_the_background_are_not_compared_with_each_other(self):
+        pages = {f"sites/www.news.example/p{n}.md": f"# Page {n}\n\nWord{n}x " + "long " * 5000 for n in range(8)}
+        world = self.world(pages)
+        everything, background = packets_of(world)[1], {f"https://www.news.example/p{n}" for n in range(2, 8)}
+        frame, packets = packets_of(world, background)
+        packets = ["\n\n".join(packet) for packet in packets]
+        self.assertLess(len(packets), len([*everything]) / 2)
+        for one, other in itertools.combinations(["Ants are gone", *(f"Word{n}x" for n in range(8))], 2):
+            together = any(one in packet and other in packet for packet in packets)
+            self.assertEqual(together, not {one, other} <= {f"Word{n}x" for n in range(2, 8)}, (one, other))
+        self.assertEqual(tokens_for(world, background)[1], len(packets))
+        with Cloud(answers()) as cloud:
+            read_with(Questions(cloud.model(max_tokens=10 ** 9)), world, background)
+            self.assertEqual(len(cloud.seen), len(packets))
+
     def test_a_shop_alone_is_read_too(self):
         rows = "".join(f"Q{n},Thing{n}x,Light,1,1,{'text ' * 100}\n" for n in range(300))
         world = self.world({"sites/shop.example/products.csv": PAGES["sites/shop.example/products.csv"] + rows} | {name: None for name in PAGES if "news" in name},
@@ -179,7 +195,7 @@ class Reading(Proofreading):
                 with self.assertRaisesRegex(NotRead, "^part 1: the ") as caught:
                     self.read(world, answer)
                 self.assertTrue(str(caught.exception).isprintable())
-                self.assertEqual((len(self.seen), self.waits), (3, [5, 30]))
+                self.assertEqual((len(self.seen), self.waits), (3, [5, 30] if name in ("an error", "too busy", "no choice") else []))
                 turns = iter([answer, good])
                 self.assertEqual(len(self.read(world, lambda *_: next(turns))[0]), 1)
         with self.assertRaisesRegex(NotRead, "refused"):
@@ -265,7 +281,7 @@ class Measurement(unittest.TestCase):
                 reply["choices"][0]["finish_reason"] = "length"
             return reply
         with (Cloud(answer) as cloud, contextlib.redirect_stderr(io.StringIO()) as said, tempfile.TemporaryDirectory() as folder,
-              mock.patch.object(proofread, "WAITS", (0, 0))):
+              mock.patch.object(questions, "WAITS", (0, 0))):
             result = measure.measure(lambda: cloud.model(max_tokens=10 ** 9), plants, records=Path(folder))
             whole = json.loads(Path(folder, "harbor_ferry-1.json").read_text("utf-8"))
             self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), [f"harbor_ferry-{n}.json" for n in range(3)])

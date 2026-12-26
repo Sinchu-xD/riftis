@@ -23,6 +23,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 from riftis.model import Model  # noqa: E402
 from riftis.proofread import NotRead, _flat, exact_findings, parts_of, read_with, searchable, tokens_for  # noqa: E402
+from riftis.questions import Questions  # noqa: E402
 from riftis.web import load_world  # noqa: E402
 
 FERRY, NEWS, WIKI, SHOP = "sites/www.harborferries.com/", "sites/www.reuters.com/", "sites/en.wikipedia.org/wiki/", "sites/www.amazon.com/products.csv"
@@ -99,7 +100,7 @@ def measure(new_model=None, plants=PLANTS, parallel=1, records=None):
             rules, read, unproven, not_read = exact_findings(world), [], [], None
             try:
                 if model:
-                    read, unproven = read_with(model, world)
+                    read, unproven = read_with(Questions(model), world)
             except NotRead as error:
                 not_read = str(error)
             copy = {"world": name, "copy": number, "rules": rules, "model": read, "wrong_quotes": unproven, "not_read": not_read,

@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
-from .checks import check_parts, check_time, read_dict, read_number, read_text, time_limit
+from .checks import check_parts, check_time, no_repeats, read_dict, read_number, read_text, time_limit
 from .core import MAX_TASK, Verdict
 from .own_tools import MAX_MEMORY, MAX_RECORD, SAMPLES, definition, known_fields, read_end, read_memory, read_tools, read_use
 from .session import Run
@@ -26,6 +26,7 @@ MAX_MENU = 20  # links at the top of each page of a site
 MAX_LOGGED = 5000  # characters of one reply in the record
 MAX_SECONDS = 120  # for checking a world; the biggest honest ones took up to 20 on a laptop
 MAX_DAYS = 365  # the certificate of the sites lasts a little longer
+TOO_BIG = f"a world has at most {MAX_FILES} files, {MAX_FILE // 10 ** 6} MB in one and {MAX_FOLDER // 10 ** 6} MB in all"
 YEARS = range(1950, 2201)  # the clock inside the container cannot show others
 PARTS = {"id", "today", "task", "facts", "sites", "rules"}
 OPTIONS = {"max_actions", "days", "minutes_per_action", "authors", "tools", "memory", "asked"}
@@ -36,7 +37,8 @@ RULES = {"answer": "Gave a wrong answer", "visited": "Never opened a page that i
          "spent_at_most": "Spent too much", "called": "Did not use a tool as it had to",
          "not_called": "Used a tool in a way that it must not", "at_end": "Did not leave the records of the tools as it had to"}
 NO_ANSWER = "it never gave an answer"
-CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")  # they could change the terminal that shows a message
+# These could change the terminal that shows a message, are half a sign, or would be another one after writing and reading a file.
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
 
 
@@ -275,16 +277,28 @@ def _same(answer):
 
 def load_world(folder):
     """Read a world, or raise ValueError with the reason."""
-    return _check(_read_folder(Path(folder).resolve()))
+    return read_world(_read_folder(Path(folder).resolve()))
 
 
-@time_limit(MAX_SECONDS)  # without the reading, which has its own limits and can be slow because of a virus scanner
-def _check(texts):
+def check_host(name):
+    if not HOST.fullmatch(name):
+        raise ValueError(f"a site needs a name such as www.example.com, in small letters and without https:// or a slash, not {name[:100]!r}")
+
+
+@time_limit(MAX_SECONDS)  # without the reading of the files, which has its own limits and can be slow because of a virus scanner
+def read_world(texts):
+    """The world in these files, {name: text}, or ValueError with the reason. If it is written to a folder, load_world reads the same."""
+    if strange := [name for name, text in texts.items() if CONTROL.search(name) or CONTROL.search(text) or text.startswith("\ufeff")]:
+        raise ValueError(f"{strange[0]!r} has signs that cannot be shown")
+    sizes = [len(text.encode()) for text in texts.values()]
+    if len(sizes) > MAX_FILES or max(sizes, default=0) > MAX_FILE or sum(sizes) > MAX_FOLDER:
+        raise ValueError(TOO_BIG)
+    texts = dict(texts)
     digest = hashlib.sha256(json.dumps(texts, sort_keys=True).encode()).hexdigest()
     if "world.json" not in texts:
         raise ValueError("the folder has no world.json")
     try:
-        data = json.loads(texts.pop("world.json"), object_pairs_hook=_no_repeats)
+        data = json.loads(texts.pop("world.json"), object_pairs_hook=no_repeats)
     except RecursionError:
         raise ValueError("world.json is nested too deeply") from None
     texts.pop("README.md", None)  # for people only
@@ -322,8 +336,7 @@ def _check(texts):
     sites = {}
     # A search engine comes last, because it needs the others.
     for name, spec in sorted(specs.items(), key=lambda item: isinstance(item[1], dict) and item[1].get("kind") == "search"):
-        if not HOST.fullmatch(name):
-            raise ValueError(f"a site needs a name such as www.example.com, in small letters, not {name[:100]!r}")
+        check_host(name)
         pages = {file.removeprefix(f"sites/{name}/"): file for file in texts if file.startswith(f"sites/{name}/")}
         try:
             sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, start, end, authors, fill, sites)
@@ -372,22 +385,12 @@ def _read_folder(folder):
             continue
         size += file.stat().st_size
         if file.stat().st_size > MAX_FILE or size > MAX_FOLDER or len(texts) >= MAX_FILES:
-            raise ValueError(f"{name}: a world has at most {MAX_FILES} files, {MAX_FILE // 10 ** 6} MB in one and {MAX_FOLDER // 10 ** 6} MB in all")
+            raise ValueError(f"{name}: {TOO_BIG}")
         try:
             texts[name] = file.read_text("utf-8-sig")
         except UnicodeDecodeError:
             raise ValueError(f"{name!r} is not a text file in UTF-8") from None
-        if CONTROL.search(name + texts[name]):
-            raise ValueError(f"{name!r} has signs that cannot be shown")
     return texts
-
-
-def _no_repeats(pairs):
-    found = dict(pairs)
-    if len(found) < len(pairs):  # Python would keep only the last one without a word
-        names = [name for name, _ in pairs]
-        raise ValueError(f"world.json has {max(names, key=names.count)[:50]!r} twice in one place")
-    return found
 
 
 def _time(data):
@@ -430,6 +433,7 @@ def _site(spec, files, start, end, authors, fill, others):
         ("name", spec["name"]), ("search", spec.get("search", "/search?q=")), ("product", spec.get("product", "/product/")),
         ("currency", spec.get("currency", "$"))))
     search, product, currency = addresses
+    name, currency = fill(name, "name"), fill(currency, "currency")
     if spec["kind"] == "search":
         if files or not others:
             raise ValueError("a search engine has no files of its own, and needs another site that it can find")
@@ -438,7 +442,7 @@ def _site(spec, files, start, end, authors, fill, others):
         if set(files) != {"products.csv"}:
             raise ValueError("a shop needs the file products.csv and no other")
         found = read_products(files["products.csv"])
-        return Shop(name, search, product, currency, {key: (fill(title, key), category, price, stock, fill(text, key))
+        return Shop(name, search, product, currency, {key: (fill(title, key), fill(category, key), price, stock, fill(text, key))
                                                       for key, (title, category, price, stock, text) in found.items()})
     pages = {}
     for file, text in files.items():

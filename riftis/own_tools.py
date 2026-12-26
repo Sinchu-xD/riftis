@@ -304,7 +304,7 @@ def _check_fields(answers, memory, on_pages):
             if (name, field) not in sources:
                 raise ValueError(f"{tool.name}: no record of {name} ever has the field {field[:50]!r}")
     if unused := sorted(memory.keys() - used):
-        raise ValueError(f"no tool or page uses the list {unused[0]} of the memory")
+        raise ValueError(f"no tool or page uses the list {unused[0]} of the memory. Leave this list out, or let a tool or a page use it")
     for key in amounts:
         numbers += sources[key]
     while numbers:
@@ -321,7 +321,9 @@ def _check_fields(answers, memory, on_pages):
 
 
 def _tool(name, spec, start, end, fill, memory):
-    if not NAME.fullmatch(name) or name in TAKEN:
+    if name in TAKEN:
+        raise ValueError(f"leave out the tool {name}, because Riftis itself gives it to the agent")
+    if not NAME.fullmatch(name):
         raise ValueError(f"a tool has a name of up to 64 letters, digits and _, but not {ascii(name)[:70]}")
     check_parts(spec, {"description", "inputs", "replies"}, {"description", "inputs", "replies"}, name)
     types, optional = {}, set()

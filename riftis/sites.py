@@ -103,10 +103,13 @@ class Site:
         """Whether this page is there yet."""
         return True
 
-    def count(self, words=""):
-        """How many products or articles there will ever be, or how many of them have all these words."""
+    def having(self, words):
+        """The products or articles that will ever be there, or those of them that have all these words."""
         found, exact = self._index.search(words, lambda path: True) if words else (self.paths, True)
-        return len(found) if exact else 0
+        return found if exact else []
+
+    def count(self, words=""):
+        return len(self.having(words))
 
     def reply(self, method, path, params, form, visit):
         """Answer one request. `params` come from the address, `form` from a sent form."""
@@ -225,6 +228,8 @@ class Shop(Site):
         """`products` maps each ID to (title, category, cents, stock, description)."""
         if not re.fullmatch(r"/([\w.-]+/)+", prefix, re.ASCII):
             raise ValueError(f"product must look like /product/ and not {prefix!r}")
+        if html.escape(currency) != currency:  # it stands on every page as it is
+            raise ValueError(f"currency must not have signs such as < and &, like {currency[:50]!r}")
         self.products, self._prefix, self._currency = products, prefix, currency
         super().__init__(name, search, [prefix + key for key in products], Index(
             (prefix + key, title, f"{category} {text}") for key, (title, category, _, _, text) in products.items()))
@@ -549,7 +554,9 @@ def read_time(text, where, start=time()):
             continue
         if text in (found.date().isoformat(), found.isoformat(" ", "minutes")):  # and not 2031-3-4
             return found if ":" in text else datetime.combine(found, start)
-    raise ValueError(f"{where} looks like 2031-03-14 or 2031-03-14 09:30 and not {ascii(text)[:50]}")
+    if isinstance(text, str) and re.fullmatch(r"\d{4}-\d\d-\d\d( \d\d:\d\d)?", text, re.ASCII):
+        raise ValueError(f"{where}: the day or the time {text} does not exist")
+    raise ValueError(f"{where}: a day looks like 2031-03-14 or 2031-03-14 09:30 and not {ascii(text)[:50]}")
 
 
 def long_date(day):

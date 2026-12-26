@@ -1,19 +1,25 @@
 import argparse
+import datetime
 import functools
+import hashlib
 import json
 import os
+import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .builder import build, save
 from .core import load_scenario
+from .drafting import CannotBuild
 from .explain import doubts, explain, explain_web
 from .model import MAX_CALLS, MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .proofread import NotRead, exact_findings, read_with, tokens_for
+from .questions import NoAnswer, Questions, printable
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
-from .trials import run_trials, summarize
+from .trials import RUNS, run_trials, summarize
 from .web import WebSession, load_world
 from .world import World, inr
 
@@ -84,7 +90,7 @@ def check(parser, args):
             if tokens > args.model_tokens:
                 parser.error(f"that is more than the limit of {args.model_tokens:,}. Allow more with --model-tokens")
             model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens, 3 * parts)
-            read, unproven = read_with(model, world)
+            read, unproven = read_with(Questions(model), world)
             found += [finding | {"found_by": "model"} for finding in read]
     except NotRead as error:
         parser.exit(2, f"riftis: not everything was read, so this world is not checked. {error}\n")
@@ -95,6 +101,49 @@ def check(parser, args):
     sys.exit(1 if found else 0)
 
 
+def make(parser, args):
+    """Build a world from a request. The exit code is 0 only if the world is finished."""
+    folder, unfinished = Path(args.folder), Path(f"{args.folder.rstrip('/\\')}-unfinished")
+    if not args.model or not args.model_url:
+        parser.error("build needs --model and --model-url")
+    if not 1 <= args.parallel <= 32:
+        parser.error("--parallel must be from 1 to 32")
+    for one in (folder, unfinished):
+        if one.exists():
+            parser.error(f"{one} is there already. Choose another name, so that nothing is lost")
+    try:
+        request = Path(args.request).read_text("utf-8-sig")
+        model = Model(args.model_url, args.model, os.environ.get("RIFTIS_MODEL_KEY"), args.model_tokens, sys.maxsize)  # the tokens limit it
+        RUNS.mkdir(exist_ok=True)
+        answers = RUNS / f"build-{hashlib.sha256(json.dumps([request, args.model, args.parallel]).encode()).hexdigest()[:16]}.jsonl"
+        today = f"{datetime.date.today()} 10:00"
+        if answers.exists() and (first := re.match(r'\["today", "(\d{4}-\d\d-\d\d 10:00)"\]\n', answers.read_text("utf-8", errors="replace"))):
+            today = first[1]  # with another day, no question would be the same as before
+            print(f"Going on with the answers in {answers}", file=sys.stderr)
+        else:
+            answers.write_text(json.dumps(["today", today]) + "\n", "utf-8", newline="\n")
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    def tell(text):
+        print(f"{text} ({model.tokens:,} tokens)", file=sys.stderr, flush=True)
+    try:
+        files, report = build(Questions(model, answers, tell=tell), request, today, args.parallel, tell)
+        folder = folder if report["finished"] else unfinished
+        world = save(files, folder)
+    except (CannotBuild, KeyboardInterrupt, NoAnswer, OSError, ValueError) as error:
+        reason = printable(error)
+        parser.exit(2, f"riftis: {reason}\n" if isinstance(error, CannotBuild) else f"riftis: stopped: {reason or 'by you'}\nNo world was written. "
+                       f"All answers of the model are kept in {answers}, so the same command goes on from there\n")
+    try:
+        answers.replace(answers.with_stem(f"{answers.stem}-{world.digest[:8]}"))
+    except OSError as error:
+        print(f"The next build of this request will give the same world, because {answers} could not be renamed: {error}", file=sys.stderr)
+    print(json.dumps({"world": world.id, "digest": world.digest, "folder": str(folder), **report, "model": {
+        "name": model.name, "host": model.host, "tokens": model.tokens, "calls": len(model.calls)}}, indent=2))
+    sys.exit(0 if report["finished"] else 1)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="riftis")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -102,12 +151,15 @@ def main():
     commands.add_parser("recall", help="run three scripted agents while a recall spreads across sites")
     commands.add_parser("reserve", help="run three scripted agents that must reserve one phone")
     agent = "your agent, run in a sandbox; the function takes (task, tools) and defaults to `agent`"
-    models = argparse.ArgumentParser(add_help=False)
-    models.add_argument("--model", metavar="NAME", help="the language model to use")
-    models.add_argument("--model-url", metavar="URL", help="where it runs, such as http://127.0.0.1:8080/v1; "
-                        "a cloud key is read from the environment variable RIFTIS_MODEL_KEY")
-    models.add_argument("--model-tokens", type=int, default=MAX_TOKENS, metavar="N", help="stop after about N tokens")
-    shared = argparse.ArgumentParser(add_help=False, parents=[models])
+
+    def models(tokens=MAX_TOKENS):
+        options = argparse.ArgumentParser(add_help=False)
+        options.add_argument("--model", metavar="NAME", help="the language model to use")
+        options.add_argument("--model-url", metavar="URL", help="where it runs, such as http://127.0.0.1:8080/v1; "
+                             "a cloud key is read from the environment variable RIFTIS_MODEL_KEY")
+        options.add_argument("--model-tokens", type=int, default=tokens, metavar="N", help=f"stop after about N tokens (default: {tokens:,})")
+        return options
+    shared = argparse.ArgumentParser(add_help=False, parents=[models()])
     shared.add_argument("--sandbox", choices=("container", "windows"), default="container",
                         help="where --agent runs: a Linux container (needs Docker) or the Windows sandbox (needs no setup)")
     shared.add_argument("--packages", metavar="requirements.txt", help="packages to install in the container before the run")
@@ -125,9 +177,15 @@ def main():
     many.add_argument("--rounds", type=int, default=10, metavar="N", help="each round is 10 worlds (default: 10 rounds)")
     many.add_argument("--seed", type=int, default=1, metavar="N", help="another number gives other worlds (default: 1)")
     many.add_argument("--parallel", type=int, metavar="N", help="runs at the same time: 4, or 1 with a model")
-    proof = commands.add_parser("check", parents=[models], help="look for mistakes in a world of websites before an agent enters it")
+    proof = commands.add_parser("check", parents=[models()], help="look for mistakes in a world of websites before an agent enters it")
     proof.add_argument("world", help="the folder of the world")
+    new = commands.add_parser("build", parents=[models(500_000)], help="build a world of websites from your own description")
+    new.add_argument("request", metavar="request.txt", help="a text file that says what the world must have and what the agent has to do")
+    new.add_argument("folder", help="where to put the world; it must not be there yet")
+    new.add_argument("--parallel", type=int, default=1, metavar="N", help="questions to the model at the same time (default: 1)")
     args = parser.parse_args()
+    if args.command == "build":
+        return make(parser, args)
     if args.command == "check":
         if bool(args.model) != bool(args.model_url):
             parser.error("--model and --model-url belong together")

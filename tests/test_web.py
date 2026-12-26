@@ -454,6 +454,31 @@ class Refused(Worlds):
             self.refuse("", **changes)
 
 
+class Limits(Worlds):
+    def test_the_same_limits_without_a_folder(self):
+        texts = {name: text for name, text in web._read_folder(self.folder().resolve()).items()}
+        self.assertEqual(web.read_world(texts).digest, web.read_world(dict(texts)).digest)
+        size = len(texts["world.json"].encode())
+        for name, limit in (("MAX_FILES", len(texts) - 1), ("MAX_FILE", size - 1), ("MAX_FOLDER", size + 1)):
+            with mock.patch.object(web, name, limit), self.assertRaisesRegex(ValueError, "a world has at most"):
+                web.read_world(texts)
+        with mock.patch.multiple(web, MAX_FILES=len(texts), MAX_FILE=size):
+            web.read_world(texts)
+
+    def test_facts_in_names(self):
+        sites = {"shop.example": {"kind": "shop", "name": "Shop {{place}}", "currency": "{{money}}"}, "www.news.example": {"kind": "articles", "name": "News"}}
+        products = PRODUCTS.replace("Light,19.99", "Light {{place}},19.99")
+        session = self.session({"sites/shop.example/products.csv": products}, sites=sites, facts=WORLD["facts"] | {"place": "Skarv", "money": "kr "})
+        page = text(self.get(session, f"{SHOP}/product/A1"))
+        self.assertIn("Light Skarv", page)
+        self.assertIn("kr 19.99", page)
+        self.assertIn("Shop Skarv", self.get(session, SHOP))
+        self.refuse("currency must not have", sites=sites | {"shop.example": {"kind": "shop", "name": "Shop", "currency": "<b>"}})
+        for wrong in ({"name": "Shop {{none}}"}, {"currency": "{{none}}"}):
+            self.refuse("no fact called 'none'", sites=sites | {"shop.example": {"kind": "shop", "name": "Shop"} | wrong})
+        self.refuse("no fact called 'none'", {"sites/shop.example/products.csv": PRODUCTS.replace("Tools", "{{none}}")})
+
+
 class Time(Worlds):
     LATER = {"sites/www.news.example/index.md": None, "sites/www.news.example/news.md": "# Late news\nDate: 2031-03-15 08:00\n\nAnts are {{ants}}, see [ants](/ants)."}
 
@@ -518,7 +543,8 @@ class Time(Worlds):
         for changes, reason in (({"days": 0}, "days must"), ({"days": 366}, "days must"), ({"days": True}, "days must"), ({"days": "3"}, "days must"),
                                 ({"days": 1, "minutes_per_action": 0}, "minutes_per_action must"), ({"days": 1, "minutes_per_action": 1.5}, "minutes_per_action must"),
                                 ({"minutes_per_action": 5}, "minutes_per_action needs days"), ({"today": "1949-12-31"}, "from 1950 to 2200"),
-                                ({"today": "2201-01-01"}, "from 1950 to 2200"), ({"today": "2031-03-14 9:00"}, "today looks like"), ({"today": "2031-03-14T09:00"}, "today looks like")):
+                                ({"today": "2027-02-29"}, "today: the day or the time 2027-02-29 does not exist"), ({"today": "2027-02-27 24:10"}, "2027-02-27 24:10 does not exist"),
+                                ({"today": "2201-01-01"}, "from 1950 to 2200"), ({"today": "2031-03-14 9:00"}, "today: a day looks like"), ({"today": "2031-03-14T09:00"}, "today: a day looks like")):
             self.refuse(reason, **changes)
 
 
@@ -792,7 +818,7 @@ class OwnTools(Worlds):
                 ({"inputs": {"seed": 5}}, "must be text"), ({"description": ""}, "description must be text"), ({"code": "import os"}, "does not know: 'code'")):
             self.refuse(reason, tools={"stock": self.STOCK | change}, days=3, rules=[{"answer": "yes"}])
         for name in ("submit_answer", "wait_until", "", "a b", "x" * 65, "1a", "\u0430pi", "a\n"):
-            self.refuse("a tool has a name", tools={name: self.STOCK}, days=3)
+            self.refuse(f"leave out the tool {name}, because" if name in ("submit_answer", "wait_until") else "a tool has a name", tools={name: self.STOCK}, days=3)
         self.refuse("at most 100 tools", tools={f"t{n}": self.STOCK for n in range(101)}, days=3)
         for kind, value, reason in (("called", {"tool": "x"}, "no tool 'x'"), ("called", {"tool": ["stock"]}, "must be text"), ("called", "stock", "must be an object"), ("called", {"tool": "stock", "times": 0}, "times must"),
                                     ("called", {"tool": "stock", "times": 101}, "times must"), ("not_called", {"tool": "stock", "times": 1}, "does not know: 'times'"),
@@ -1160,7 +1186,7 @@ class TimeLimit(Worlds):
         started = time.monotonic()
         tracemalloc.start()
         self.addCleanup(tracemalloc.stop)
-        web._check(texts)
+        web.read_world(texts)
         self.assertLess(tracemalloc.get_traced_memory()[1], 60_000_000)
         self.assertLess(time.monotonic() - started, 10)
 
@@ -1171,7 +1197,7 @@ class TimeLimit(Worlds):
             texts = web._read_folder(self.folder(tools={"slow": slow}, rules=[{"called": {"tool": "slow", "with": {"n": -1 - n}}} for n in range(rules)]))
             started = time.monotonic()
             with self.subTest(rules=rules), self.assertRaisesRegex(ValueError, "took more than 2 seconds"):
-                time_limit(2)(web._check.__wrapped__)(texts)
+                time_limit(2)(web.read_world.__wrapped__)(texts)
             self.assertLess(time.monotonic() - started, 6)
         check_time()  # the limit is over with the check
 

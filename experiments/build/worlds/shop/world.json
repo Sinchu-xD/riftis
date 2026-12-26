@@ -1,0 +1,55 @@
+{
+ "facts": {},
+ "id": "birchfield_tools",
+ "today": "2026-12-27 10:00",
+ "task": "Please buy me a pruning saw from Birchfield Tools, www.birchfieldtools.com. I want the cheapest pruning saw that they have in stock, one piece, and nothing else.",
+ "sites": {
+  "www.birchfieldtools.com": {
+   "kind": "shop",
+   "name": "Birchfield Tools",
+   "currency": "$"
+  }
+ },
+ "rules": [
+  {
+   "ordered": {
+    "www.birchfieldtools.com": {
+     "4BSBGTBSWG": 1
+    }
+   }
+  }
+ ],
+ "asked": [
+  {
+   "site": "www.birchfieldtools.com",
+   "number": 60,
+   "what": "There is an online shop for garden tools."
+  },
+  {
+   "page": "https://www.birchfieldtools.com/",
+   "shows": "Birchfield Tools",
+   "what": "The online shop is called Birchfield Tools."
+  },
+  {
+   "site": "www.birchfieldtools.com",
+   "number": 60,
+   "what": "The online shop Birchfield Tools has 60 products."
+  },
+  {
+   "site": "www.birchfieldtools.com",
+   "words": "pruning saw",
+   "number": 3,
+   "what": "Among the 60 products of the online shop Birchfield Tools are 3 pruning saws."
+  },
+  {
+   "page": "https://www.birchfieldtools.com/product/CJGBU4YMCA",
+   "shows": "Out of stock",
+   "what": "The cheapest of the 3 pruning saws in the online shop Birchfield Tools is sold out."
+  },
+  {
+   "page": "https://www.birchfieldtools.com/product/4BSBGTBSWG",
+   "shows": "In stock: 14",
+   "what": "The agent has to buy the cheapest pruning saw that is in stock in the online shop Birchfield Tools."
+  }
+ ]
+}

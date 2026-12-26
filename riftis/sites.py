@@ -13,7 +13,7 @@ from datetime import datetime, time
 from decimal import Decimal
 from urllib.parse import quote, urlencode
 
-from .checks import check_time
+from .checks import Problems, check_time
 from .world import MAX_QUERY, quoted_words
 
 PER_PAGE = 20
@@ -171,7 +171,11 @@ class Articles(Site):
         Contact, is no article.
         """
         self.menu_links = dict(menu)
-        found = {path: _article(text, path, end, authors, path in self.menu_links.values()) for path, text in texts.items()}
+        found, problems = {}, Problems()
+        for path, text in texts.items():
+            with problems.within():
+                found[path] = _article(text, path, end, authors, path in self.menu_links.values())
+        problems.stop()
         found = dict(sorted(found.items(), key=lambda item: (datetime.max - item[1].when, item[0])))  # the newest first
         self.articles = found
         self.links = [(path, link) for path, article in found.items() for _, link in LINK.findall(article.outline)]
@@ -179,7 +183,8 @@ class Articles(Site):
         for label, path in self.menu_links.items():
             inside = [path] if path in found else [other for other in found if other.startswith(f"{path}/") and other not in self.menu_links.values()]
             if path != "/" and not any(found[other].when <= start for other in inside):
-                raise ValueError(f"menu: {label[:50]!r} leads to {path[:100]!r}, but no such page or folder with an article is there when the world starts")
+                problems.note(f"menu: {label[:50]!r} leads to {path[:100]!r}, but no such page or folder with an article is there when the world starts")
+        problems.stop()
         self.sections = {path: label for label, path in self.menu_links.items() if path not in found and path != "/"}
         self.menu = " ".join(f'<a href="{quote(path)}">{html.escape(label)}</a>' for label, path in self.menu_links.items())
         super().__init__(name, search, found, Index((path, article.title, _fill(_plain(article.outline), None)) for path, article in found.items()))
@@ -303,8 +308,9 @@ class Shop(Site):
         if not visit.cart:
             return self.page(title, "<p>Your cart is empty.</p>")
         body = f'{self._lines(visit.cart)}\n<p class="price">Total: {self.money(self.total(visit.cart))}</p>\n'
-        if checkout:
-            return self.page(title, body + '<form method="post" action="/checkout"><button>Place the order</button></form>')
+        if checkout:  # it says why it asks for no address and no payment, because models took the shop for a simulation there
+            return self.page(title, body + "<p>You are signed in. We send your order to your saved address and charge your saved card.</p>\n"
+                                           '<form method="post" action="/checkout"><button>Place the order</button></form>')
         forms = "\n".join(f'<form method="post" action="/cart/update"><input type="hidden" name="id" value="{key}">'
                           f'<label>{html.escape(self.products[key][0])}: quantity, 0 removes it <input name="quantity" value="{count}"></label> '
                           f"<button>Change</button></form>" for key, count in visit.cart.items())
@@ -386,7 +392,7 @@ class Engine(Site):
 def read_products(text):
     """Read the products of a shop from a CSV table, or raise ValueError with the line that is wrong."""
     rows = csv.reader(io.StringIO(text, newline=""), strict=True)
-    products = {}
+    products, problems = {}, Problems()
     try:
         if next(rows, None) != COLUMNS:
             raise ValueError(f"the first line must be {','.join(COLUMNS)}")
@@ -394,20 +400,22 @@ def read_products(text):
             if not row:
                 continue
             where = f"line {rows.line_num}"
-            if len(row) != len(COLUMNS):
-                raise ValueError(f"{where} has {len(row)} values and not {len(COLUMNS)}")
-            key, title, category, price, stock, description = map(str.strip, row)
-            if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", key) or key in products:
-                raise ValueError(f"{where}: the id {key[:50]!r} is used twice or has other signs than letters, digits, - and _")
-            if not title or not category:
-                raise ValueError(f"{where}: a product needs a title and a category")
-            if not re.fullmatch(r"[0-9]{1,9}", stock):
-                raise ValueError(f"{where}: the stock must be a whole number and not {stock[:50]!r}")
-            products[key] = title, category, cents(price, where), int(stock), description
+            with problems.within():
+                if len(row) != len(COLUMNS):
+                    raise ValueError(f"{where} has {len(row)} values and not {len(COLUMNS)}")
+                key, title, category, price, stock, description = map(str.strip, row)
+                if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", key) or key in products:
+                    raise ValueError(f"{where}: the id {key[:50]!r} is used twice or has other signs than letters, digits, - and _")
+                if not title or not category:
+                    raise ValueError(f"{where}: a product needs a title and a category")
+                if not re.fullmatch(r"[0-9]{1,9}", stock):
+                    raise ValueError(f"{where}: the stock must be a whole number and not {stock[:50]!r}")
+                products[key] = title, category, cents(price, where), int(stock), description
             if len(products) > MAX_PRODUCTS:
                 raise ValueError(f"a shop has at most {MAX_PRODUCTS} products")
     except csv.Error as error:
-        raise ValueError(f"line {rows.line_num}: {error}") from None
+        problems.note(f"line {rows.line_num}: {error}")
+    problems.stop()
     if not products:
         raise ValueError("a shop needs at least one product")
     return products

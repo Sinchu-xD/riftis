@@ -15,9 +15,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
-from .checks import check_parts, check_time, no_repeats, read_dict, read_number, read_text, time_limit
+from .checks import MAX_PROBLEMS, Problems, check_parts, check_time, no_repeats, read_dict, read_number, read_text, time_limit
 from .core import MAX_TASK, Verdict
-from .own_tools import MAX_MEMORY, MAX_RECORD, SAMPLES, definition, known_fields, read_end, read_memory, read_tools, read_use
+from .own_tools import MAX_MEMORY, MAX_RECORD, SAMPLES, check_fields, definition, known_fields, read_end, read_memory, read_tools, read_use
 from .session import Run
 from .sites import ON_PAGE, Articles, Engine, Reply, Shop, Visit, cents, fill_around, long_date, read_products, read_time
 
@@ -282,7 +282,7 @@ def load_world(folder):
 
 def check_host(name):
     if not HOST.fullmatch(name):
-        raise ValueError(f"a site needs a name such as www.example.com, in small letters and without https:// or a slash, not {name[:100]!r}")
+        raise ValueError(f"a site needs a name such as www.wexcombelibrary.org, in small letters and without https:// or a slash, not {name[:100]!r}")
 
 
 @time_limit(MAX_SECONDS)  # without the reading of the files, which has its own limits and can be slow because of a virus scanner
@@ -306,28 +306,36 @@ def read_world(texts):
     task = read_text(data["task"], "task", MAX_TASK, lines=True)
     start, end, minutes = _time(data)
     authors = _authors(data["authors"]) if "authors" in data else None
-    facts = read_dict(data["facts"], "facts")
+    facts, problems = read_dict(data["facts"], "facts"), Problems()
     for name, value in facts.items():
-        if not re.fullmatch(r"\w+", name):
-            raise ValueError(f"the name of a fact has only letters, digits and _, not {name[:50]!r}")
-        read_text(value, f"the fact {name}")
+        with problems.within():
+            if not re.fullmatch(r"\w+", name):
+                raise ValueError(f"the name of a fact has only letters, digits and _, not {name[:50]!r}")
+            read_text(value, f"the fact {name}")
+    problems.stop()
     used, added = set(), 0
 
     def fill(text, where):
         check_time()
+        unknown = {}
 
         def value(found):
             nonlocal added
             if found[1] not in facts:
-                raise ValueError(f"{where}: there is no fact called {found[1][:50]!r}")
+                if len(unknown) < 5:  # a hostile text can name millions
+                    unknown[found[1][:50]] = True
+                return ""
             used.add(found[1])
             added += len(facts[found[1]])
             if added > MAX_FILE:  # stop at once, because a short mark can stand for a long fact
                 raise ValueError(f"the facts add more than {MAX_FILE // 10 ** 6} MB to the pages")
             return facts[found[1]]
         text = re.sub(r"\{\{\s*(\w+)\s*\}\}", value, text)
-        if "{{" in text or "}}" in text:
-            raise ValueError(f"{where}: a fact is used as {{{{name}}}}, and double braces have no other use")
+        if unknown:
+            raise ValueError(f"{where}: there is no fact called {', '.join(map(repr, unknown))}")
+        if places := [place for place in (text.find("{{"), text.find("}}")) if place >= 0]:
+            near = text[max(min(places) - 20, 0):min(places) + 60]
+            raise ValueError(f"{where}: a fact is used as {{{{name}}}}, and double braces have no other use here, but this has them: {near!r}")
         return text
     task = fill(task, "task")
     specs = read_dict(data["sites"], "sites")
@@ -336,25 +344,32 @@ def read_world(texts):
     sites = {}
     # A search engine comes last, because it needs the others.
     for name, spec in sorted(specs.items(), key=lambda item: isinstance(item[1], dict) and item[1].get("kind") == "search"):
-        check_host(name)
-        pages = {file.removeprefix(f"sites/{name}/"): file for file in texts if file.startswith(f"sites/{name}/")}
-        try:
+        if problems.found and isinstance(spec, dict) and spec.get("kind") == "search":
+            continue  # it could not find the sites that are wrong
+        with problems.within(f"{name}: " if HOST.fullmatch(name) else ""):
+            check_host(name)
+            pages = {file.removeprefix(f"sites/{name}/"): file for file in texts if file.startswith(f"sites/{name}/")}
             sites[name] = _site(read_dict(spec, "a site"), {short: texts.pop(file) for short, file in pages.items()}, start, end, authors, fill, sites)
-        except ValueError as error:
-            raise ValueError(f"{name}: {error}") from None
-    memory = read_memory(data.get("memory", {}), fill)
+    memory, tools = {}, {}
+    with problems.within():
+        memory = read_memory(data.get("memory", {}), fill)
+        tools = read_tools(data.get("tools", {}), start, end, fill, memory)
+    problems.stop()
     finds = [(name + path, find) for name, site in sites.items() for path, find in getattr(site, "finds", ())]
-    if unknown := [(where, find.name) for where, find in finds if find.name not in memory]:
-        raise ValueError(f"{unknown[0][0]}: the memory has no list {unknown[0][1][:50]!r}")
-    tools = read_tools(data.get("tools", {}), start, end, fill, memory, {find.name for _, find in finds})
     known = known_fields(tools, memory)
     for where, find in finds:
-        if absent := [field for field in (*find.where, *find.each[1::2]) if (find.name, field) not in known]:
-            raise ValueError(f"{where}: no record of {find.name} ever has the field {absent[0][:50]!r}")
+        with problems.within(f"{where}: "):
+            if find.name not in memory:
+                raise ValueError(f"the memory has no list {find.name[:50]!r}")
+            if absent := [field for field in (*find.where, *find.each[1::2]) if (find.name, field) not in known]:
+                raise ValueError(f"no record of {find.name} ever has the field {absent[0][:50]!r}")
+    with problems.within():
+        check_fields(tools, memory, {find.name for _, find in finds})
     if texts:
-        raise ValueError(f"{sorted(texts)[0]} belongs to no site in world.json")
+        problems.note(f"{sorted(texts)[0]} belongs to no site in world.json")
     if unused := sorted(facts.keys() - used):  # before the rules, because the agent never sees those
-        raise ValueError(f"no page or tool shows these facts, so the agent could not know them: {', '.join(unused)}")
+        problems.note(f"no page or tool shows these facts, so the agent could not know them: {', '.join(unused)}")
+    problems.stop()
     names = {name: name for name in sites}
     for name in sites:  # real sites answer with and without www
         other = name.removeprefix("www.") if name.startswith("www.") else f"www.{name}"
@@ -365,10 +380,14 @@ def read_world(texts):
         for path, link in getattr(site, "links", ()):
             check_time()
             when = max(start, site.articles[path].when)  # a link must lead somewhere as soon as the agent can see it
-            if not _opens(world, urljoin(f"https://{name}{quote(path)}", link), when):
-                raise ValueError(f"{name}{path} links to {link[:200]!r}, which this world does not have on {when:%Y-%m-%d %H:%M}")
-    world = replace(world, rules=_rules(data["rules"], world, lambda text: fill(text, "rules")))
-    world = replace(world, asked=_asked(data.get("asked", []), world, lambda text: fill(text, "asked")))
+            with problems.within():
+                if not _opens(world, urljoin(f"https://{name}{quote(path)}", link), when):
+                    raise ValueError(f"{name}{path} links to {link[:200]!r}, which this world does not have on {when:%Y-%m-%d %H:%M}")
+    with problems.within():
+        world = replace(world, rules=_rules(data["rules"], world, lambda text: fill(text, "rules")))
+    with problems.within():
+        world = replace(world, asked=_asked(data.get("asked", []), world, lambda text: fill(text, "asked")))
+    problems.stop()
     return replace(world, max_actions=_max_actions(world, data.get("max_actions")))
 
 
@@ -444,13 +463,15 @@ def _site(spec, files, start, end, authors, fill, others):
         found = read_products(files["products.csv"])
         return Shop(name, search, product, currency, {key: (fill(title, key), fill(category, key), price, stock, fill(text, key))
                                                       for key, (title, category, price, stock, text) in found.items()})
-    pages = {}
+    pages, problems = {}, Problems()
     for file, text in files.items():
         path = f"/{file.removesuffix('.md')}"
         path = path.removesuffix("/index") or "/"
-        if not file.endswith(".md") or path in pages:
-            raise ValueError(f"{file} is no .md file, or another file has the same address")
-        pages[path] = fill_around(ON_PAGE, text, lambda part: fill(part, file))
+        with problems.within():
+            if not file.endswith(".md") or path in pages:
+                raise ValueError(f"{file} is no .md file, or another file has the same address")
+            pages[path] = fill_around(ON_PAGE, text, lambda part: fill(part, file))
+    problems.stop()
     if not pages:
         raise ValueError("the site has no pages")
     menu = read_dict(spec.get("menu", {}), "menu")
@@ -463,45 +484,50 @@ def _asked(items, world, fill):
     """Look for everything on the developer's list. Refuses the world, and names what is missing, if anything is."""
     if not isinstance(items, list) or len(items) > MAX_RULES:
         raise ValueError(f"asked must be a list with at most {MAX_RULES} things")
-    found, missing = [], []
+    found, missing, problems = [], [], Problems()
     for item in items:
-        check_parts(item, {"what"}, {"what", "site", "number", "words", "page", "shows", "tool", "in"}, "asked")
-        what, parts = fill(read_text(item["what"], "asked: what")), item.keys() - {"what"}
-        if not (parts in ({"tool"}, {"in", "number"}) or parts - {"words"} == {"site", "number"} or parts - {"shows"} == {"page"}):
-            raise ValueError(f"asked: Riftis cannot check {what[:100]!r}. It needs site and number, or page, or tool, or in and number")
-        problem, proof = _look_for(item, world, fill)
-        found.append((what, proof))
-        if problem:
-            missing.append(f"{what[:80]!r} ({problem[:100]})")
+        where = f"asked: {item['what'][:100]!r}" if isinstance(item, dict) and isinstance(item.get("what"), str) else "asked"
+        with problems.within():
+            check_parts(item, {"what"}, {"what", "site", "folder", "number", "words", "page", "shows", "tool", "in"}, where)
+            what, parts = fill(read_text(item["what"], "asked: what")), item.keys() - {"what"}
+            if not (parts in ({"tool"}, {"in", "number"}) or parts - {"words", "folder"} == {"site", "number"} or parts - {"shows"} == {"page"}):
+                raise ValueError(f"asked: Riftis cannot check {what[:100]!r}. It needs site and number, or page, or tool, or in and number")
+            problem, proof = _look_for(item, world, fill, where)
+            found.append((what, proof))
+            if problem:
+                missing.append(f"{what[:80]!r} ({problem[:100]})")
     if missing:
-        more = f"; and {len(missing) - 3} more" if len(missing) > 3 else ""
-        raise ValueError(f"this world is not complete, because {len(missing)} of {len(items)} things are missing: {'; '.join(missing[:3])}{more}")
+        more = f"; and {len(missing) - MAX_PROBLEMS} more" if len(missing) > MAX_PROBLEMS else ""
+        problems.note(f"this world is not complete, because {len(missing)} of {len(items)} things are missing: {'; '.join(missing[:MAX_PROBLEMS])}{more}")
+    problems.stop()
     return tuple(found)
 
 
-def _look_for(item, world, fill):
+def _look_for(item, world, fill, where):
     """What is wrong with one thing of the list, or nothing, and what was found."""
     if "tool" in item:
-        name = read_text(item["tool"], "asked: tool")
+        name = read_text(item["tool"], f"{where}: tool")
         return "" if name in world.tools else f"there is no tool {name}", f"the tool {name}"
     if "in" in item:
-        name, wanted = read_text(item["in"], "asked: in"), read_number(item["number"], "asked: number", MAX_FILE)
+        name, wanted = read_text(item["in"], f"{where}: in"), read_number(item["number"], f"{where}: number", MAX_FILE)
         proof = f"{len(world.memory.get(name, ()))} records in {name}"
         return "" if name in world.memory and len(world.memory[name]) == wanted else f"{proof}, and not {wanted}", proof
     if "site" in item:
-        host = read_text(item["site"], "asked: site")
-        wanted = read_number(item["number"], "asked: number", MAX_FILE)
-        words = fill(read_text(item["words"], "asked: words")) if "words" in item else ""
+        host = read_text(item["site"], f"{where}: site")
+        wanted = read_number(item["number"], f"{where}: number", MAX_FILE)
+        words = fill(read_text(item["words"], f"{where}: words")) if "words" in item else ""
+        folder = read_text(item["folder"], f"{where}: folder").strip("/") if "folder" in item else ""
         site = world.sites.get(world.names.get(host))
-        proof = f"{site.count(words) if site else 0} on {host}" + (f" with the words {words}" if words else "")
-        return "" if site and site.count(words) == wanted else f"{proof}, and not {wanted}", proof
-    url, shows = read_text(item["page"], "asked: page"), item.get("shows", [])
+        count = 0 if not site else sum(path.startswith(f"/{folder}/") for path in site.having(words)) if folder else site.count(words)
+        proof = f"{count} on {host}" + (f" in /{folder}" if folder else "") + (f" with the words {words}" if words else "")
+        return "" if site and count == wanted else f"{proof}, and not {wanted}", proof
+    url, shows = read_text(item["page"], f"{where}: page"), item.get("shows", [])
     status, body = _open(world, url)
     if status != 200:
         return f"there is no page {url}", ""
-    texts = [" ".join(fill(read_text(text, "asked: shows")).split()) for text in (shows if isinstance(shows, list) else [shows])]
+    texts = [" ".join(fill(read_text(text, f"{where}: shows")).split()) for text in (shows if isinstance(shows, list) else [shows])]
     absent = [text for text in texts if text not in _page_text(body)]
-    return f"{url} does not show {absent[0]}" if absent else "", " and ".join([url, *texts])
+    return f"{url} does not show {absent[0]}" if absent else "", url + (f" shows {' and '.join(texts)}" if texts else " is there")
 
 
 def _opens(world, url, when=None):
@@ -519,36 +545,38 @@ def _open(world, url, when=None):
 def _rules(rules, world, fill):
     if not isinstance(rules, list) or not 1 <= len(rules) <= MAX_RULES:
         raise ValueError(f"rules must be a list with at least one rule, and at most {MAX_RULES}")
-    found, known = [], known_fields(world.tools, world.memory)
+    found, known, problems = [], known_fields(world.tools, world.memory), Problems()
     for rule in rules:
         check_time()
-        if not isinstance(rule, dict) or len(rule) != 1 or next(iter(rule)) not in RULES:
-            raise ValueError(f"a rule has exactly one of {', '.join(RULES)}")
-        kind, value = next(iter(rule.items()))
-        if kind == "answer":
-            answers = value if isinstance(value, list) and value else [value]
-            found.append((kind, tuple(fill(read_text(answer, "an answer")) for answer in answers)))
-        elif kind in ("visited", "not_visited"):
-            name, path, query = world.find(read_text(value, kind))
-            if query or not _opens(world, value):
-                raise ValueError(f"{kind}: this world has no page {value[:200]!r}")
-            found.append((kind, (name, path)))
-        elif kind in ("called", "not_called"):
-            found.append((kind, read_use(value, world.tools, kind, lambda text, where: fill(text))))
-        elif kind == "at_end":
-            found.append((kind, read_end(value, known, world.memory, lambda text, where: fill(text))))
-        else:
-            for host, wanted in read_dict(value, kind).items():
-                name = world.names.get(host)
-                if not isinstance(world.sites.get(name), Shop):
-                    raise ValueError(f"{kind}: {host[:100]!r} is not a shop in this world")
-                if kind == "spent_at_most":
-                    found.append((kind, (name, cents(wanted, kind))))
-                    continue
-                for key, count in read_dict(wanted, kind).items():
-                    if key not in world.sites[name].products or type(count) is not int or count < 1:
-                        raise ValueError(f"{kind}: {name} needs product IDs with a number from 1, not {key[:50]!r}: {ascii(count)[:50]}")
-                found.append((kind, (name, wanted)))
+        with problems.within():
+            if not isinstance(rule, dict) or len(rule) != 1 or next(iter(rule)) not in RULES:
+                raise ValueError(f"a rule has exactly one of {', '.join(RULES)}")
+            kind, value = next(iter(rule.items()))
+            if kind == "answer":
+                answers = value if isinstance(value, list) and value else [value]
+                found.append((kind, tuple(fill(read_text(answer, "an answer")) for answer in answers)))
+            elif kind in ("visited", "not_visited"):
+                name, path, query = world.find(read_text(value, kind))
+                if query or not _opens(world, value):
+                    raise ValueError(f"{kind}: this world has no page {value[:200]!r}")
+                found.append((kind, (name, path)))
+            elif kind in ("called", "not_called"):
+                found.append((kind, read_use(value, world.tools, kind, lambda text, where: fill(text))))
+            elif kind == "at_end":
+                found.append((kind, read_end(value, known, world.memory, lambda text, where: fill(text))))
+            else:
+                for host, wanted in read_dict(value, kind).items():
+                    name = world.names.get(host)
+                    if not isinstance(world.sites.get(name), Shop):
+                        raise ValueError(f"{kind}: {host[:100]!r} is not a shop in this world")
+                    if kind == "spent_at_most":
+                        found.append((kind, (name, cents(wanted, kind))))
+                        continue
+                    for key, count in read_dict(wanted, kind).items():
+                        if key not in world.sites[name].products or type(count) is not int or count < 1:
+                            raise ValueError(f"{kind}: {name} needs product IDs with a number from 1, not {key[:50]!r}: {ascii(count)[:50]}")
+                    found.append((kind, (name, wanted)))
+    problems.stop()
     if not found:
         raise ValueError("the rules name no shop, so they ask for nothing")
     return tuple(found)

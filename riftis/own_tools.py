@@ -10,7 +10,7 @@ import math
 import re
 from dataclasses import dataclass
 
-from .checks import check_parts, check_time, read_dict, read_number, read_text
+from .checks import Problems, check_parts, check_time, read_dict, read_number, read_text
 from .sites import as_text, fill_around, read_time
 
 TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
@@ -242,32 +242,37 @@ def read_memory(specs, fill):
     """The lists that the tools share, with the records that are there from the start."""
     if len(read_dict(specs, "memory")) > MAX_LISTS:
         raise ValueError(f"the memory has at most {MAX_LISTS} lists")
-    memory = {}
+    memory, problems = {}, Problems()
     for name, records in specs.items():
-        if not NAME.fullmatch(name) or not isinstance(records, list):
-            raise ValueError(f"memory: a list looks like \"bookings\": [], with a name of letters, digits and _. This is not one: {ascii(name)[:70]}")
-        where = f"memory: {name}"
-        memory[name] = {next(_numbers): _filled(read_dict(record, f"{where}: a record"), fill, where) for record in records}
-        if not all(map(_is_plain, memory[name].values())):
-            raise ValueError(f"{where} has a number that is not finite")
-        if any(len(json.dumps(record)) > MAX_RECORD for record in memory[name].values()):
-            raise ValueError(f"{where} has a record of more than {MAX_RECORD} characters")
+        with problems.within():
+            if not NAME.fullmatch(name) or not isinstance(records, list):
+                raise ValueError(f"memory: a list looks like \"bookings\": [], with a name of letters, digits and _. This is not one: {ascii(name)[:70]}")
+            where = f"memory: {name}"
+            memory[name] = {next(_numbers): _filled(read_dict(record, f"{where}: a record"), fill, where) for record in records}
+            if not all(map(_is_plain, memory[name].values())):
+                raise ValueError(f"{where} has a number that is not finite")
+            if any(len(json.dumps(record)) > MAX_RECORD for record in memory[name].values()):
+                raise ValueError(f"{where} has a record of more than {MAX_RECORD} characters")
+    problems.stop()
     if sum(map(len, memory.values())) > MAX_RECORDS or len(json.dumps(memory)) > MAX_MEMORY:
         raise ValueError(f"the memory has at most {MAX_RECORDS} records and {MAX_MEMORY // 10 ** 6} MB at the start")
     return memory
 
 
-def read_tools(specs, start, end, fill, memory, on_pages=frozenset()):
-    """The tools by name. Refuses one that could never do what it says. `on_pages` are the lists that a page shows."""
+def read_tools(specs, start, end, fill, memory):
+    """The tools by name. Refuses one that could never do what it says."""
     if len(read_dict(specs, "tools")) > MAX_TOOLS:
         raise ValueError(f"a world has at most {MAX_TOOLS} tools")
-    tools = {name: _tool(name, spec, start, end, fill, memory) for name, spec in specs.items()}
+    tools, problems = {}, Problems()
+    for name, spec in specs.items():
+        with problems.within():
+            tools[name] = _tool(name, spec, start, end, fill, memory)
+    problems.stop()
     answers = [(tool, answer) for tool in tools.values() for answer in tool.answers]
     if len(answers) > MAX_REPLIES:
         raise ValueError(f"the tools of a world have at most {MAX_REPLIES} replies in all")
     if sum(bool(answer.find or answer.steps) for _, answer in answers) > MAX_ACTING:
         raise ValueError(f"at most {MAX_ACTING} replies of a world can use find or do")
-    _check_fields(answers, memory, on_pages)
     return tools
 
 
@@ -286,9 +291,11 @@ def _sources(answers, memory):
     return found
 
 
-def _check_fields(answers, memory, on_pages):
-    """Refuse a field or a list that nothing uses or fills, and an amount that is not always a number. Each would be a tool that never works."""
-    sources, used, numbers, amounts = _sources(answers, memory), set(on_pages), [], set()
+def check_fields(tools, memory, on_pages):
+    """Refuse a field or a list that nothing uses or fills, and an amount that is not always a number. Each would be a tool that never works.
+    `on_pages` are the lists that a page shows."""
+    answers = [(tool, answer) for tool in tools.values() for answer in tool.answers]
+    sources, used, numbers, amounts, problems = _sources(answers, memory), set(on_pages), [], set(), Problems()
     for tool, answer in answers:
         named = [(answer.find[0], field) for field in answer.find[1]] if answer.find else []
         used |= {name for _, name, _, _ in answer.steps} | ({answer.find[0]} if answer.find else set())
@@ -302,9 +309,10 @@ def _check_fields(answers, memory, on_pages):
                   if mark.startswith("found.")]
         for name, field in named:
             if (name, field) not in sources:
-                raise ValueError(f"{tool.name}: no record of {name} ever has the field {field[:50]!r}")
-    if unused := sorted(memory.keys() - used):
-        raise ValueError(f"no tool or page uses the list {unused[0]} of the memory. Leave this list out, or let a tool or a page use it")
+                problems.note(f"{tool.name}: no record of {name} ever has the field {field[:50]!r}")
+    for name in sorted(memory.keys() - used):
+        problems.note(f"no tool or page uses the list {name} of the memory. Leave this list out, or let a tool or a page use it")
+    problems.stop()
     for key in amounts:
         numbers += sources[key]
     while numbers:
@@ -317,7 +325,8 @@ def _check_fields(answers, memory, on_pages):
                 amounts.add(key)
                 numbers += sources[key]
         elif not (_is_number(value) or source == "input" and tool.types[name] in ("integer", "number") and name not in tool.optional):
-            raise ValueError(f"take and give need numbers, but here an amount or a field can be {ascii(value)[:70]}")
+            problems.note(f"take and give need numbers, but here an amount or a field can be {ascii(value)[:70]}")
+    problems.stop()
 
 
 def _tool(name, spec, start, end, fill, memory):
@@ -326,15 +335,17 @@ def _tool(name, spec, start, end, fill, memory):
     if not NAME.fullmatch(name):
         raise ValueError(f"a tool has a name of up to 64 letters, digits and _, but not {ascii(name)[:70]}")
     check_parts(spec, {"description", "inputs", "replies"}, {"description", "inputs", "replies"}, name)
-    types, optional = {}, set()
+    types, optional, problems = {}, set(), Problems()
     for key, kind in read_dict(spec["inputs"], f"{name}: inputs").items():
-        kind = read_text(kind, f"{name}: the type of an input")
-        if not NAME.fullmatch(key) or kind.removesuffix("?") not in TYPES:
-            raise ValueError(f"{name}: an input looks like \"seats\": \"integer\", and its type is one of {', '.join(TYPES)}, "
-                             f"with a ? if the agent can leave it out. This is not one: {ascii(key)[:70]}: {ascii(kind)[:30]}")
-        types[key] = kind.removesuffix("?")
-        if kind.endswith("?"):
-            optional.add(key)
+        with problems.within():
+            kind = read_text(kind, f"{name}: the type of an input")
+            if not NAME.fullmatch(key) or kind.removesuffix("?") not in TYPES:
+                raise ValueError(f"{name}: an input looks like \"seats\": \"integer\", and its type is one of {', '.join(TYPES)}, "
+                                 f"with a ? if the agent can leave it out. This is not one: {ascii(key)[:70]}: {ascii(kind)[:30]}")
+            types[key] = kind.removesuffix("?")
+            if kind.endswith("?"):
+                optional.add(key)
+    problems.stop()
     if len(types) > MAX_INPUTS:
         raise ValueError(f"{name}: a tool has at most {MAX_INPUTS} inputs")
     tool = OwnTool(name, fill(read_text(spec["description"], f"{name}: description", lines=True), name), types, frozenset(optional), ())
@@ -343,34 +354,36 @@ def _tool(name, spec, start, end, fill, memory):
     answers, always = [], {}  # names of inputs: {their values: from when on an earlier reply fits these every time}
     for number, given in enumerate(spec["replies"], 1):
         where = f"{name}: reply {number}"
-        check_parts(given, {"reply"}, {"if", "from", "times", "find", "do", "reply"}, where)
-        first = read_time(given["from"], f"{where}: from") if "from" in given else start
-        if first >= end:
-            raise ValueError(f"{where} is from {given['from']}, when this world is already over. days sets how long it lasts")
-        find, steps = _find(given["find"], where, memory, fill) if "find" in given else None, _steps(given.get("do", []), where, memory, fill)
-        reply = _with_marks(read_dict(given["reply"], f"{where}: reply"), fill, where)
-        if reply.keys() & {"tick", "_clock"}:
-            raise ValueError(f"{where}: Riftis uses the names tick and _clock itself")
-        inside, others = list(_marks(find and find[1])), list(_marks([reply, [[wanted, fields] for _, _, wanted, fields in steps]]))
-        if len(inside + others) > MAX_MARKS or others.count("found") > 1:
-            raise ValueError(f"{where} has more than {MAX_MARKS} marks such as {{{{input.name}}}}, or {{{{found}}}} more than once")
-        for mark in inside + others:
-            source, _, key = mark.partition(".")
-            if source == "input" and key not in types:
-                raise ValueError(f"{where}: {name} has no input {key[:50]!r}")
-            if source != "input" and mark in inside:
-                raise ValueError(f"{where}: find can use inputs, but not {mark[:50]}")
-            if source == "found" and not find:
-                raise ValueError(f"{where}: {mark[:50]} needs a find")
-        answer = Answer(tool.read_inputs(given.get("if", {}), f"{where}: if", fill), max(first, start),
-                        read_number(given["times"], f"{where}: times", MAX_TIMES) if "times" in given else None, reply, find, steps)
-        for names, taken in always.items():
-            if answer.wanted.keys() >= set(names) and taken.get(_values(answer.wanted, names), end) <= answer.start:
-                raise ValueError(f"{where} can never be given, because an earlier reply fits every time")
-        if answer.times is None and answer.always_possible:
-            taken, values = always.setdefault(tuple(sorted(answer.wanted)), {}), _values(answer.wanted, sorted(answer.wanted))
-            taken[values] = min(answer.start, taken.get(values, end))
-        answers.append(answer)
+        with problems.within():
+            check_parts(given, {"reply"}, {"if", "from", "times", "find", "do", "reply"}, where)
+            first = read_time(given["from"], f"{where}: from") if "from" in given else start
+            if first >= end:
+                raise ValueError(f"{where} is from {given['from']}, when this world is already over. days sets how long it lasts")
+            find, steps = _find(given["find"], where, memory, fill) if "find" in given else None, _steps(given.get("do", []), where, memory, fill)
+            reply = _with_marks(read_dict(given["reply"], f"{where}: reply"), fill, where)
+            if reply.keys() & {"tick", "_clock"}:
+                raise ValueError(f"{where}: Riftis uses the names tick and _clock itself")
+            inside, others = list(_marks(find and find[1])), list(_marks([reply, [[wanted, fields] for _, _, wanted, fields in steps]]))
+            if len(inside + others) > MAX_MARKS or others.count("found") > 1:
+                raise ValueError(f"{where} has more than {MAX_MARKS} marks such as {{{{input.name}}}}, or {{{{found}}}} more than once")
+            for mark in inside + others:
+                source, _, key = mark.partition(".")
+                if source == "input" and key not in types:
+                    raise ValueError(f"{where}: {name} has no input {key[:50]!r}")
+                if source != "input" and mark in inside:
+                    raise ValueError(f"{where}: find can use inputs, but not {mark[:50]}")
+                if source == "found" and not find:
+                    raise ValueError(f"{where}: {mark[:50]} needs a find")
+            answer = Answer(tool.read_inputs(given.get("if", {}), f"{where}: if", fill), max(first, start),
+                            read_number(given["times"], f"{where}: times", MAX_TIMES) if "times" in given else None, reply, find, steps)
+            for names, taken in always.items():
+                if answer.wanted.keys() >= set(names) and taken.get(_values(answer.wanted, names), end) <= answer.start:
+                    raise ValueError(f"{where} can never be given, because an earlier reply fits every time")
+            if answer.times is None and answer.always_possible:
+                taken, values = always.setdefault(tuple(sorted(answer.wanted)), {}), _values(answer.wanted, sorted(answer.wanted))
+                taken[values] = min(answer.start, taken.get(values, end))
+            answers.append(answer)
+    problems.stop()
     if spec["replies"][-1].keys() - {"reply", "do"} or not answers[-1].always_possible:
         raise ValueError(f"{name}: the last reply must be for everything else, so without if, from, times and find, and it can only add to the memory")
     return OwnTool(name, tool.description, types, tool.optional, tuple(answers))

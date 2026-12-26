@@ -19,7 +19,7 @@ from datetime import time
 
 from .own_tools import TAKEN
 from .plan_format import FORMAT
-from .proofread import _flat
+from .proofread import SAMPLE, _flat
 from .questions import fit, form, list_of, read_json
 from .sites import COLUMNS, LINK, ON_PAGE, Index, _plain, cents, read_time
 from .web import CONTROL, OPTIONS, PARTS, check_host, read_world
@@ -82,14 +82,16 @@ the place of its old ones."""
 SAME = {"pages": ["url"], "products": ["id"], "proofs": ["wish"], "more_pages": ["folder"], "more_products": ["shop", "category"], "more_records": ["list"], "assumptions": []}
 # Parts of a plan that can be empty, so it is clear what is meant if a model leaves them out.
 EMPTY = {"cannot": [], **{name: [] for name in SAME}, "date": "", "author": "", "facts": [], "shows": [], "links": [], "records": "", "words": "", "date_from": "", "date_to": "", "unique": []}
-_WRITING = """Everything must read as if it were real: concrete, sober and in the usual tone of such a site, with no hint at a test, an agent, a task or an \
-invention. Say nothing that contradicts the material. Give no number, date, price or name about other things in this world unless the material has it. A \
-text knows only what had happened by its own date. Never say or hint what the right result of the task is, unless you are told to say it."""
+_TONE = """Everything must read as if it were real: concrete, sober and in the usual tone of such a site, with no hint at a test, an agent, a task or an \
+invention, and with no name, street, phone number or address that is known from examples or films, such as John Doe or 555-0147. Say nothing that contradicts the material. Never say or hint what the right result of the task is, unless it is in what the text must have."""
+_WRITING = f"""{_TONE} Give no number, date, price or name that another page could contradict, unless the material has it. A text knows only what had \
+happened by its own date."""
 WRITE_PAGE = f"""You write the text of one page of a website. {_WRITING}
 
 The form is plain text: paragraphs of one line each with an empty line between them, headings that begin with "## ", lists in which each line begins with \
-"- ", and links such as [Contact](/contact) to pages that are in the list. There is nothing else, so no bold text, tables, pictures or HTML. Where the \
-material has a fact with a name, write its name in double braces, such as {{{{new_day}}}}, and never its value. Make the page as long as such a page \
+"- ", and links such as [Contact](/contact) to pages that are in the list or that you have to link to. There is nothing else, so no bold text, tables, pictures or HTML. Where the \
+material has a fact with a name, write its name in double braces, such as {{{{new_day}}}}, and never its value. A part with {{{{find ...}}}} that the text must \
+have stays exactly as it is, also its lines. Make the page as long as such a page \
 usually is, from 40 to 400 words.
 
 Answer only with the text. Do not write the title, the date or the author, because Riftis puts them above it."""
@@ -97,17 +99,18 @@ WRITE_ITEMS = {
     "pages": f"""You write background pages of a website, as many as you are asked for. {_WRITING}
 
 A text has 30 to 150 words in plain paragraphs, with an empty line between them. Lines that begin with "- " make a list. There are no links, headings, bold \
-text or HTML, and no double braces. Each page needs its own title and says something of its own. The date looks like 2031-03-14. Date and author stay \
+text or HTML, and no double braces, so leave out what is under FACTS. Each page needs its own title and says something of its own. The date looks like 2031-03-14. Date and author stay \
 empty if the group has none.
 
 Answer only with JSON such as {{"pages": [{{"title": "...", "date": "...", "author": "...", "text": "..."}}]}}.""",
-    "products": f"""You write products of an online shop, as many as you are asked for. {_WRITING}
+    "products": f"""You write products of an online shop, as many as you are asked for. {_TONE}
 
 Each product needs its own title, as a shop writes it, with brand, size or model, and its own description of one or two sentences. Use brands that do not \
-exist unless the material names one. Prices look like 19.99, are not all round and differ. Stock is a whole number from 0 to a few hundred.
+exist unless the material names one. Prices look like 19.99, are not all round and differ. Stock is a whole number up to a few hundred, and 0 for a \
+few, because a product that is sold out must not be the only one.
 
 Answer only with JSON such as {{"products": [{{"title": "...", "price": "...", "stock": 1, "description": "..."}}]}}.""",
-    "records": f"""You write records of a list, as many as you are asked for. {_WRITING}
+    "records": f"""You write records of a list, as many as you are asked for. {_TONE}
 
 Each record has exactly the same fields and types as the example.
 
@@ -201,7 +204,9 @@ class Draft:
     wishes: list = ()
     assumptions: list = ()
     outlines: dict = field(default_factory=dict)  # name of a file: what the plan says about it
+    hints: dict = field(default_factory=dict)  # number of a wish: where somebody can see it, if Riftis cannot count or open it
     groups: list = field(default_factory=list)
+    background: set = field(default_factory=set)  # (site, ID) of the products and (list, position) of the records in the groups
     counted: dict = field(default_factory=dict)  # name of a file: {words: whether it must have them}
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -292,11 +297,12 @@ def read_plan(plan, wishes):
     if plan["cannot"]:
         reasons = [f"{wishes[one['wish'] - 1]!r}: {one['why']}" for one in plan["cannot"] if 1 <= one["wish"] <= len(wishes)]
         raise CannotBuild(f"Riftis cannot keep these wishes: {'; '.join(reasons) or plan['cannot'][0]['why']}")
-    plan = _with_codes(plan, wishes)
+    plan["world"] = {"facts": {}} | plan["world"]  # without any, it is clear what is meant
+    plan, codes = _with_codes(plan, wishes)
     world, problems = plan["world"], []
     draft = Draft(world, wishes=wishes, assumptions=plan["assumptions"])
     everything = json.dumps(plan, ensure_ascii=False)  # before the wishes themselves are put into it
-    frame = _check_frame(world, [*wishes, *plan["assumptions"]])
+    frame = _check_frame(world, wishes, plan["assumptions"])
     frame += [f"no rule and no proof can name the tool {name}, because Riftis itself gives it to the agent. The rule for what the agent must answer is "
               '{"answer": "..."}, and the proof of such a wish is {"wish": 1, "judge": "..."}' for name in sorted(TAKEN) if f'"tool": "{name}"' in everything]
 
@@ -332,7 +338,11 @@ def read_plan(plan, wishes):
             problems.append(f"wish {number} names {', '.join(lost)}, but nothing in the plan does. Put it into the world. If it is there in another form, "
                             "explain that under assumptions with the words of the wish")
     if problems:
-        raise ValueError("; ".join(problems))
+        text = "; ".join(problems).replace("so the agent could not know them:", 'so the agent could not know them. A page shows a fact if the name of the fact is in the list "facts" '
+                                           "of this page. If it is needed nowhere, remove it from the world with null instead of its text:")
+        for item, code in codes.items():  # the model has never seen these codes
+            text = text.replace(code, item)
+        raise ValueError(text)
     _count(draft, ready)
     return draft
 
@@ -354,26 +364,28 @@ def _completed(value, schema, known):
 
 
 def _with_codes(plan, wishes):
-    """The plan with an ordinary code for each ITEM-1, because an agent could tell the products of the task from the others by such names."""
+    """The plan with an ordinary code for each ITEM-1, because an agent could tell the products of the task from the others by such names. And these codes."""
     keys, named = [product["id"] for product in plan["products"]], set(re.findall(r"[\w-]+", " ".join(wishes)))
     if wrong := [key for key in keys if not ITEM.fullmatch(key) and key not in named]:
-        raise ValueError(f"the id of a product looks like ITEM-1 and not {wrong[0][:50]!r}")
+        raise ValueError(f"the id of a product looks like ITEM-1 and not {', '.join(repr(key[:50]) for key in wrong[:20])}")
     if len(set(keys)) < len(keys):
         raise ValueError("two products have the same id")
-    codes = {key: _code(f"{plan['world'].get('id')} {key}") for key in keys if ITEM.fullmatch(key)}
+    codes, unknown = {key: _code(f"{plan['world'].get('id')} {key}") for key in keys if ITEM.fullmatch(key)}, {}
 
     def swap(value):
         if isinstance(value, str):
-            if unknown := [key for key in ITEM.findall(value) if key not in codes]:
-                raise ValueError(f"{unknown[0]} is not under products")
-            return ITEM.sub(lambda item: codes[item[0]], value)
+            unknown.update((key, True) for key in ITEM.findall(value) if key not in codes)
+            return ITEM.sub(lambda item: codes.get(item[0], ""), value)
         if isinstance(value, list):
             return [swap(item) for item in value]
         return {swap(name): swap(item) for name, item in value.items()} if isinstance(value, dict) else value
-    return swap(plan)
+    plan = swap(plan)
+    if unknown:
+        raise ValueError(f"{', '.join([*unknown][:20])} {'is' if len(unknown) == 1 else 'are'} not under products")
+    return plan, codes
 
 
-def _check_frame(world, stated):
+def _check_frame(world, wishes, assumptions):
     """What is wrong with the settings, or ValueError if the rest cannot be built on them. The loader looks at everything else."""
     if missing := sorted(PARTS - world.keys()):
         raise ValueError(f"world needs {', '.join(missing)}")
@@ -392,8 +404,10 @@ def _check_frame(world, stated):
                  for name, text in world["facts"].items() if not isinstance(text, str)]
     if "asked" in world:
         problems.append("leave asked out of the world, because Riftis makes it from the proofs")
-    if "max_actions" in world and str(world["max_actions"]) not in map(_same_number, NUMBER.findall(" ".join(stated))):
+    if "max_actions" in world and str(world["max_actions"]) not in map(_same_number, NUMBER.findall(" ".join([*wishes, *assumptions]))):
         problems.append("leave max_actions out of the world, because no wish names this number. If a wish asks for such a limit in words, explain that under assumptions with the number")
+    problems += [f"the address {host[:100]!r} is known from examples, so give this site an ordinary one"
+                 for host in world.get("sites", {}) if (known := SAMPLE.search(host)) and known[0] not in "\n".join(wishes)]
     problems += [f"a site cannot be called {host[:100]!r}, because not every computer can have a folder with this name"
                  for host in world.get("sites", {}) if len(host) > MAX_HOST or host.partition(".")[0].casefold() in RESERVED]
     return problems
@@ -415,7 +429,7 @@ def file_of(url, world):
     for step in steps:
         if (not STEP.fullmatch(step) or step.partition(".")[0].casefold() in RESERVED or step.casefold() == "index" or step.casefold().endswith(".md")
                 or len(step.encode()) > 200 or not unicodedata.is_normalized("NFC", step)):
-            raise ValueError(f"{url[:200]!r}: each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md")
+            raise ValueError(f"{url[:200]!r}: each part of the address of a page has only letters, digits, -, _ and dots inside, and none has the ending .md or is a name such as con or index")
     file = f"sites/{host}/{'/'.join(steps) or 'index'}.md"
     if len(file) > MAX_NAME:
         raise ValueError(f"{url[:200]!r} is too long")
@@ -512,6 +526,7 @@ def _add_products(draft, spec, name):
     check_form(spec["category"])
     keys = [_code(f"{draft.world.get('id')} {name} {number}") for number in range(spec["number"])]
     _shop(draft, spec["shop"]).update({key: (spec["words"] or "Soon", spec["category"], spec["price_from"], 1, "") for key in keys})
+    draft.background.update((spec["shop"], key) for key in keys)
     return Group("products", spec["shop"], spec, keys)
 
 
@@ -525,6 +540,7 @@ def _add_records(draft, spec, name):
         raise ValueError(f"{name}: all records of a list need the same fields, so that an agent cannot tell them apart by that")
     places = [*range(len(records), len(records) + spec["number"])]
     records += [dict(spec["example"]) for _ in places]
+    draft.background.update((spec["list"], place) for place in places)
     return Group("records", spec["list"], spec, places)
 
 
@@ -541,7 +557,9 @@ def _add_proofs(draft, proofs):
         if type(number) is not int or not 1 <= number <= len(draft.wishes) or len(proof) < 2:
             raise ValueError(f"each proof needs the number of a wish from 1 to {len(draft.wishes)}, and something to count or to open")
         proven.add(number)
-        if not (proof.keys() == {"wish", "judge"} and isinstance(proof["judge"], str) and proof["judge"].strip()):
+        if proof.keys() == {"wish", "judge"} and isinstance(proof["judge"], str) and proof["judge"].strip():
+            draft.hints[number] = " ".join(proof["judge"].split())
+        else:
             asked.append({name: value for name, value in proof.items() if name != "wish"} | {"what": what(draft.wishes[number - 1])})
     if missing := [str(number) for number in range(1, len(draft.wishes) + 1) if number not in proven]:
         raise ValueError(f"these wishes have no proof: {', '.join(missing)}. Keep the other proofs and add one for each of these. If nothing can be counted or opened, "
@@ -642,9 +660,9 @@ def _about(draft):
         f"THE WORLD BEGINS AT {world['today']}" + (f" and lasts {world['days']} days" if "days" in world else ""),
         f"THE TASK OF THE AGENT, WHICH NO TEXT MAY MENTION\n{world['task']}",
         "WHAT THE DEVELOPER ASKED FOR\n" + "\n".join(f"- {wish}" for wish in draft.wishes),
-        "FACTS\n" + "\n".join(f"{{{{{name}}}}} is {value}" for name, value in world["facts"].items()),
+        "FACTS\n" + ("\n".join(f"{{{{{name}}}}} is {value}" for name, value in world["facts"].items()) or "none"),
         "SITES\n" + "\n".join(f"- https://{host}: {site['name']} ({site['kind']})" for host, site in world["sites"].items()),
-        "PAGES\n" + "\n".join(f"- {page['url']} | {page['title']} | {page['date'] or 'no date'} | {page['says']}" for page in draft.outlines.values())])
+        "PAGES\n" + ("\n".join(f"- {page['url']} | {page['title']} | {page['date'] or 'no date'} | {page['says']}" for page in draft.outlines.values()) or "none")])
 
 
 def _texts_so_far(draft, files):
@@ -663,7 +681,7 @@ def _write_page(questions, draft, file, others):
     needed = [*(f"{{{{{name}}}}}" for name in page["facts"]), *page["shows"]]
     more = ["It must have each of these exactly as it is here:\n" + "\n".join([*needed, *filter(None, [page["records"]])])] if needed or page["records"] else []
     more += [f"It must link to {', '.join(page['links'])}"] if page["links"] else []
-    more += [f"It must {'' if wanted else 'not '}have {'all' if wanted else 'all of'} these words: {words}" for words, wanted in draft.counted.get(file, {}).items()]
+    more += _word_rules("It", draft.counted.get(file, {}))
     text = "\n\n".join([_about(draft), *([f"TEXTS THAT ARE FINISHED\n{others}"] if others else []),
                         f"NOW WRITE THE PAGE {page['url']}\nTitle: {page['title']}\nDate: {page['date'] or 'none'}\nAuthor: {page['author'] or 'none'}\nIt says: {page['says']}", *more])
 
@@ -725,14 +743,34 @@ def check_form(text):
             raise ValueError(f"a browser would join these lines, so put an empty line between them, or make each one a point that begins with \"- \": {block.strip()[:200]!r}")
 
 
+def _word_rules(who, counted):
+    """What a writer has to know about the words that a wish counts."""
+    return [f"{who} must have all of these words in the title or text: {words}" if wanted else f"{who} must not have the word {words} in the title or text" if len(words.split()) == 1
+            else f"{who} must not have all of these words in the title or text, but some of them are fine: {words}" for words, wanted in counted.items()]
+
+
+def _titles(draft, host):
+    """The titles that are finished on this site. Those of the plan come last, because they matter most."""
+    waiting = {(group.place, key) for group in draft.groups for key in [*group.left]}
+    rows = {key: row[0] for key, row in draft.products.get(host, {}).items()} | {
+        file: page.partition("\n")[0].removeprefix("# ") for file, page in draft.pages.items() if file.startswith(f"sites/{host}/")}
+    planned = {key for key in rows if key in draft.outlines or key in draft.products.get(host, {}) and (host, key) not in draft.background}
+    return [title for key, title in rows.items() if (host, key) not in waiting and key not in planned] + [rows[key] for key in rows if key in planned]
+
+
 def _write_group(questions, draft, number, group, tell):
     done, dropped = [], ""
     spec = json.dumps({name: value for name, value in group.spec.items() if value not in ("", [])}, indent=1, ensure_ascii=False)
-    rules = [f"Each must have all of these words in its title or text: {words}" if wanted else f"None may have all of these words: {words}" for words, wanted in group.counted.items()]
+    rules = _word_rules("Each", group.counted)
+    if group.spec.get("words"):
+        rules.append(f"Each must have all of these words in its title or text, together or not: {group.spec['words']}")
+    finished = _texts_so_far(draft, list(draft.outlines)) if group.kind == "pages" else ""  # so that no page contradicts them
     while group.left:
+        there = done if group.kind == "records" else _titles(draft, group.place)
         count = min(len(group.left), BATCH[group.kind])
-        text = "\n\n".join([_about(draft), f"THE GROUP\n{spec}", *rules, *(["THESE ARE THERE ALREADY, SO DO NOT REPEAT THEM\n" + "\n".join(done[-300:])] if done else []),
-                            *([dropped] if dropped else []), f"Now write {count} {'new ' if done else ''}{group.kind} of this group."])
+        later = f" Riftis asks for the other {len(group.left) - count} later." if len(group.left) > count else ""
+        text = "\n\n".join([_about(draft), *([f"TEXTS THAT ARE FINISHED\n{finished}"] if finished else []), f"THE GROUP\n{spec}", *rules, *(["THESE ARE THERE ALREADY, SO DO NOT REPEAT THEM\n" + "\n".join(there[-300:])] if there else []),
+                            *([dropped] if dropped else []), f"Now write {count} {'new ' if done else ''}{group.kind} of this group.{later}"])
 
         def read(answer):
             items = read_json(answer).get(group.kind)
@@ -794,8 +832,8 @@ def _new_page(draft, group, item, taken):
         raise ValueError(f"{title[:100]!r} is from {day}, but this group goes from {spec['date_from']} to {spec['date_to']}")
     _check_words(spec["words"], title, _plain(text))
     _check_counted(group.counted, title, _plain(text), repr(title[:100]))
-    short = re.sub(r"[\W_]+", "-", unicodedata.normalize("NFC", title.casefold())).strip("-")[:MAX_SHORT].strip("-")
-    short = f"{short}-page" if not short or short in RESERVED | {"index"} else short
+    short = re.sub(r"[\W_]+", "-", re.sub(r"['\u2019]", "", unicodedata.normalize("NFC", title.casefold()))).strip("-")[:MAX_SHORT].strip("-")
+    short = f"{short}-page".strip("-") if not short or short in RESERVED | {"index"} else short
     there = {file.casefold() for file in here} | taken
     file = next(name for name in itertools.chain([f"{group.folder}/{short}.md"], (f"{group.folder}/{short}-{number}.md" for number in itertools.count(2)))
                 if name.casefold() not in there)

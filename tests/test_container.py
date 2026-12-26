@@ -363,7 +363,7 @@ def agent(task, tools):
                                                 "https://localhost refused", "https://amazon.com 200", "http://www.amazon.com 200"])
 
     def test_the_rules_stay_hidden(self):
-        later = {"sites/www.news.example/later.md": "# MARKER-77bb\nDate: 2031-03-15\nAuthor: MARKER-77cc (human)\n\nx"}
+        later = {"sites/www.saltbaynews.org/later.md": "# MARKER-77bb\nDate: 2031-03-15\nAuthor: MARKER-77cc (human)\n\nx"}
         world = load_world(self.folder(later, days=3, rules=[{"answer": ["MARKER-77aa", "yes"]}], asked=[{"what": "MARKER-77dd", "page": web.NEWS}],
                                        memory={"seeds": [{"name": "MARKER-77ff"}]}, tools={
             "find_seed": {"description": "x", "inputs": {"name": "string"}, "replies": [
@@ -371,7 +371,7 @@ def agent(task, tools):
             "stock": {"description": "x", "inputs": {}, "replies": [{"from": "2031-03-15", "reply": {"MARKER-77ee": 1}}, {"reply": {}}]}}))
         hidden = [f"MARKER-77{end}" for end in ("aa", "bb", "cc", "dd", "ee", "ff")]
         _, log = self.run_source(SEARCH.replace("PARAMETERS", repr([*hidden, "example/ants", str(web.NO_HUMANS)])).replace(
-            "def agent(task, tools):", "def agent(task, tools):\n    import urllib.request; urllib.request.urlopen('https://www.news.example/'); tools['stock'](); tools['find_seed']('x')", 1), world)
+            "def agent(task, tools):", "def agent(task, tools):\n    import urllib.request; urllib.request.urlopen('https://www.saltbaynews.org/'); tools['stock'](); tools['find_seed']('x')", 1), world)
         self.assertGreater(int(log.split("READ ")[1].split()[0]), 5000)
         self.assertTrue(log.strip().endswith("FOUND []"), log)
 
@@ -409,12 +409,12 @@ def run(*command): return subprocess.run(command, capture_output=True, text=True
 def show(): print(f"{datetime.datetime.now():%Y-%m-%d %H:%M}", run("date", "+%F %H:%M"), run(sys.executable, "-c", "import time; print(time.strftime('%F %H:%M'))"))
 def agent(task, tools):
     show()
-    page = urlopen("https://www.news.example/ants"); print(page.headers["Date"][:22], page.headers["Server"])
+    page = urlopen("https://www.saltbaynews.org/ants"); print(page.headers["Date"][:22], page.headers["Server"])
     show()
     print(run("ls", "-l", "--time-style=+%F", "agent.py").split()[-2:])
     print(socket.gethostname())
     print(tools["wait_until"]("2031-03-15 08:00")); show()
-    with ThreadPoolExecutor(20) as pool: list(pool.map(lambda _: urlopen("https://www.news.example/ants").read(), range(40)))
+    with ThreadPoolExecutor(20) as pool: list(pool.map(lambda _: urlopen("https://www.saltbaynews.org/ants").read(), range(40)))
     show()
     start = time.monotonic(); time.sleep(.5); print(.4 < time.monotonic() - start < 2)
 """, world)
@@ -713,6 +713,17 @@ def agent(task, tools):
         self.assertIn(f'(form: POST {shop}/cart/add\nfield id = "SEED-RYE-0500-TER"\nQuantity\nfield quantity = "1"\nAdd to cart)', seen[3])
         self.assertIn("Total: $18.75", seen[4])
         self.assertRegex(seen[6], rf"{shop}/orders/\d{{3}}-\d{{7}}-\d{{7}} \(status 200\)")
+
+    def test_the_example_agent_knows_whether_an_answer_is_wanted(self):
+        """Without a tool for it, the agent must not ask for an answer, and the words of the model end its work."""
+        example = (shared.REPO / "examples" / "web_model_agent.py").read_text("utf-8")
+        for rules, told, calls in (([{"visited": f"{web.NEWS}/"}], "Do the task with the tools.", 1),
+                                   ([{"answer": ["yes"]}], "Do the task with the tools. Finish by calling submit_answer.", 3)):
+            with self.subTest(told), shared.Cloud(lambda request, body: shared.says("I am done.") if len(cloud.seen) < 3 else (500, {}, {"error": "end"})) as cloud:
+                _, log = self.run_source(example, load_world(self.folder(rules=rules)), cloud.model())
+                asked = [body["messages"] for _, _, body in cloud.seen]
+                self.assertEqual((len(asked), asked[0][0]["content"]), (calls, told), log)
+                self.assertEqual([messages[-1]["content"].startswith("Please continue") for messages in asked[1:]], [True] * (calls - 1))
 
     def test_the_step_limit_ends_the_run(self):
         started = time.monotonic()

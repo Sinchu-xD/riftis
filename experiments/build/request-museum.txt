@@ -1,0 +1,2 @@
+A small town museum called Orley Lamp Museum with its own website. Its normal opening hours are 10:00 to 17:00. A notice from 3 March 2027 says that on Saturday 13 March 2027 it closes already at 14:30 because of a concert. The website has 8 older news pages about lamps.
+The world begins on 8 March 2027 at 9:00. The agent has to find out until what time the museum is open on 13 March 2027 and submit that time.

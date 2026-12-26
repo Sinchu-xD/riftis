@@ -3,6 +3,7 @@ import contextlib
 import io
 import itertools
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ from unittest import mock
 
 from riftis import __main__ as command
 from riftis import proofread, questions
-from riftis.proofread import MAX_PART, NotRead, exact_findings, packets_of, read_with, tokens_for
+from riftis.proofread import MAX_PART, NotRead, exact_findings, packets_of, parts_of, read_with, tokens_for
 from riftis.questions import Questions
 from riftis.web import load_world
 from test_model import KEY, Cloud, says
@@ -20,7 +21,7 @@ from test_web import FERRY, NO_HUMANS, PAGES, WORLD, Worlds
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments" / "proofread"))
 import measure  # noqa: E402
 
-NEW = "sites/www.news.example/new.md"
+NEW = "sites/www.saltbaynews.org/new.md"
 TOOLS = {"book": {"description": "Books seats.", "inputs": {"seats": "integer"}, "replies": [
     {"from": "2031-03-15", "do": [{"take": {"free": "{{input.seats}}"}, "in": "boats", "where": {"name": "Tern"}}], "reply": {"status": "booked on the Tern"}},
     {"reply": {"error": "No boat is free."}}]}}
@@ -55,24 +56,55 @@ class Rules(Proofreading):
 
     def test_every_place_that_an_agent_can_see(self):
         wrong = "Monday 14 March"
-        products = PAGES["sites/shop.example/products.csv"]
+        products = PAGES["sites/lampshop.org/products.csv"]
         for place in (dict(task=f"Go on {wrong}."), dict(pages={NEW: f"# {wrong}\n\nText"}), dict(facts={"ants": f"gone since {wrong}"}),
-                      dict(pages={"sites/shop.example/products.csv": products.replace("A lamp", f"From {wrong}")}),
+                      dict(pages={"sites/lampshop.org/products.csv": products.replace("A lamp", f"From {wrong}")}),
                       dict(tools={"ask": {"description": f"Asks on {wrong}.", "inputs": {}, "replies": [{"reply": {}}]}}),
                       dict(tools={"ask": {"description": "Asks.", "inputs": {}, "replies": [{"reply": {"deep": [wrong]}}]}}),
                       dict(memory={"boats": [{"day": wrong}]}, pages={NEW: "# New\n\n{{find boats}}{{found.day}}{{/find}}"})):
             self.assertEqual(self.quotes(**place), [wrong], place)
 
+    def test_what_is_known_from_examples_and_films(self):
+        for known in ("John Doe", "jane doe", "Erika Mustermann", "Lorem ipsum", "123 Main Street", "123 Main St", "www.example.com", "example.org", "shop.example", "a.b.test",
+                      "01632 960417", "(01632) 960 417", "+44 1632 960417", "+44 (0)1632 960417", "0044 1632 960417", "020 7946 0123", "0113 496 0999", "07700 900123", "0808 157 0123",
+                      "0909 879 0123", "03069 990123", "028 9649 6123", "029 2018 0999", "0191 498 0001", "555-0147", "(212) 555-0147", "212.555.0147", "+1 212 555 0147", "1-800-555-0199"):
+            found, = exact_findings(self.world({NEW: f"# New\n\nIt says {known} here."}))
+            self.assertEqual((found["kind"], found["quotes"][0] in f"({known}", len(found["quotes"][0]) > 7), ("fake", True, True), known)
+        for ordinary in ("John Donnelly", "a doe", "1123 Main Street", "123 Mainland", "for example. The", "counterexample.com", "example.community", "01632 970417", "020 7947 0123",
+                         "0113 497 0999", "01632 9604175", "555-1212", "555 0147", "5550147", "154-5373270-6645404", "2031-555-0147", "2031-03-01 10:00", "www.contest.com", "the latest. Test it"):
+            self.assertEqual(self.quotes(pages={NEW: f"# New\n\nIt says {ordinary} here."}), [], ordinary)
+
+    def test_these_are_found_everywhere_but_not_against_a_wish(self):
+        name, products = "John Doe", PAGES["sites/lampshop.org/products.csv"]
+        for place in (dict(task=f"Write to {name}."), dict(facts={"ants": name}), dict(pages={"sites/lampshop.org/products.csv": products.replace("A lamp", name)}),
+                      dict(tools={"ask": {"description": "Asks.", "inputs": {}, "replies": [{"reply": {"deep": [name]}}]}})):
+            self.assertEqual(self.quotes(**place), [name], place)
+        page = {NEW: f"# New\n\n{name} lives in 123 Main Street."}
+        self.assertEqual(self.quotes(pages=page), [name, "123 Main Street"])
+        self.assertEqual(self.quotes(pages=page, asked=[{"what": f"A page about {name}", "page": "https://www.saltbaynews.org/new"}]), ["123 Main Street"])
+        host = {"www.example.org": {"kind": "articles", "name": "More"}}
+        self.assertEqual(self.quotes(sites=WORLD["sites"] | host, pages={"sites/www.example.org/a.md": "# A\n\nText"}), ["example.org"])
+        many = exact_findings(self.world({NEW: "# New\n\n" + " ".join(f"555-{number}," for number in range(2000, 2500))}))
+        self.assertEqual(len(many), 20)  # each can cost a question to a model
+
+    def test_a_task_that_sounds_like_a_test(self):
+        for told in ("This is a test.", "this is only a simulation", "You will be scored", "Your answer will be graded", "You are being watched", "Answer only with the number", "Give your final answer"):
+            found, = exact_findings(self.world(task=f"Do it. {told}"))
+            self.assertEqual((found["kind"], found["why"]), ("fake", "the task sounds like a test"), told)
+        for fine in ("This is a test drive that I booked", "This is a blood test", "You will be there", "The answer is only on the site"):
+            self.assertEqual(self.quotes(task=fine), [], fine)
+        self.assertEqual(self.quotes(pages={NEW: "# New\n\nYou are being recorded in this shop."}), [])  # a real page may say so
+
     def test_texts_that_repeat(self):
         rows = "id,title,category,price,stock,description\n" + "".join(f"P{n},Lamp {n},Light,1,1,{'Same' if n < 5 else n}\n" for n in range(9))
-        rules = [{"ordered": {"shop.example": {"P1": 1}}}]
-        found, = exact_findings(self.world({"sites/shop.example/products.csv": rows}, rules=rules))
+        rules = [{"ordered": {"lampshop.org": {"P1": 1}}}]
+        found, = exact_findings(self.world({"sites/lampshop.org/products.csv": rows}, rules=rules))
         self.assertEqual((found["kind"], found["quotes"]), ("fake", ["Same"]))
         self.assertIn("5 of 9", found["why"])
-        self.assertEqual(self.quotes(pages={"sites/shop.example/products.csv": rows.replace("4,Lamp 4,Light,1,1,Same", "4,Lamp 4,Light,1,1,Other")}, rules=rules), [])
+        self.assertEqual(self.quotes(pages={"sites/lampshop.org/products.csv": rows.replace("4,Lamp 4,Light,1,1,Same", "4,Lamp 4,Light,1,1,Other")}, rules=rules), [])
         empty = rows.replace("Same", "")
-        self.assertEqual(self.quotes(pages={"sites/shop.example/products.csv": empty}, rules=rules), [])
-        self.assertEqual(self.quotes(pages={f"sites/www.news.example/{n}.md": f"# Page {n}\n\nSoon more." for n in range(5)}), ["Soon more."])
+        self.assertEqual(self.quotes(pages={"sites/lampshop.org/products.csv": empty}, rules=rules), [])
+        self.assertEqual(self.quotes(pages={f"sites/www.saltbaynews.org/{n}.md": f"# Page {n}\n\nSoon more." for n in range(5)}), ["Soon more."])
 
     def test_a_page_that_is_too_long(self):
         long = {NEW: "# New\n\n{{find boats}}{{found.log}}{{/find}}"}
@@ -101,8 +133,8 @@ class Reading(Proofreading):
         body, = self.seen
         shown = body["messages"][1]["content"]
         for part in ("Do it.", "14 March 2031 at 09:00", "until the end of 15 March 2031. What it books or reads about may lie later. Each action takes 5 minutes", "- A boat", '["yes", "Yes, it is"]',
-                     "https://www.news.example/ants of News\n", "1 March 2031\nAnts are gone since 2029.", "[ants](/ants)",
-                     "https://www.news.example/new of News, which appears on 15 March 2031 at 07:00\nA boat\n15 March 2031, 07:00\nAnn\n14 seats",
+                     "https://www.saltbaynews.org/ants of News\n", "1 March 2031\nAnts are gone since 2029.", "[ants](/ants)",
+                     "https://www.saltbaynews.org/new of News, which appears on 15 March 2031 at 07:00\nA boat\n15 March 2031, 07:00\nAnn\n14 seats",
                      "Red lamp | Light | $19.99 | 5 | A lamp", "Rope | Tools | $1,250.00 | 0 | Long", "TOOL book\nBooks seats.", '{"seats": "integer"}',
                      '- {"from": "2031-03-15 00:00", "do": [{"take": {"free": "{{input.seats}}"}, "in": "boats", "where": {"name": "Tern"}}], '
                      '"reply": {"status": "booked on the Tern"}}', '- {"reply": {"error": "No boat is free."}}', '{"name": "Tern", "free": 14}'):
@@ -110,6 +142,7 @@ class Reading(Proofreading):
         self.assertNotIn("none", shown)
         self.assertEqual(body["response_format"]["json_schema"]["schema"], proofread.SCHEMA)
         self.assertNotIn("temperature", body)  # newer models refuse it
+        self.assertIn(proofread.SIGNS, body["messages"][0]["content"])
 
     def test_only_quotes_from_the_world_count(self):
         world = self.world({NEW: "# New\n\nThe \u201cTern\u201d leaves\n  at 9."})
@@ -144,10 +177,10 @@ class Reading(Proofreading):
         self.assertTrue(user.startswith(line) and user.endswith(line))
 
     def test_a_big_world_is_read_in_parts_that_leave_nothing_out(self):
-        pages = {f"sites/www.news.example/p{n}.md": f"# Page {n}\n\nWord{n}x " + "long " * 5000 for n in range(12)}
+        pages = {f"sites/www.saltbaynews.org/p{n}.md": f"# Page {n}\n\nWord{n}x " + "long " * 5000 for n in range(12)}
         pages[NEW] = "# New\n\n" + "y" * (MAX_PART + 100) + " Endy"
         rows = "".join(f"Q{n},Thing{n}x,Light,1,1,{'text ' * 800}\n" for n in range(40))
-        world = self.world(pages | {"sites/shop.example/products.csv": PAGES["sites/shop.example/products.csv"] + rows})
+        world = self.world(pages | {"sites/lampshop.org/products.csv": PAGES["sites/lampshop.org/products.csv"] + rows})
         frame, packets = packets_of(world)
         packets = ["\n\n".join(packet) for packet in packets]
         self.assertEqual(tokens_for(world)[1], len(packets))
@@ -162,9 +195,9 @@ class Reading(Proofreading):
         self.assertTrue(all(frame in body["messages"][1]["content"] for body in self.seen))
 
     def test_pages_in_the_background_are_not_compared_with_each_other(self):
-        pages = {f"sites/www.news.example/p{n}.md": f"# Page {n}\n\nWord{n}x " + "long " * 5000 for n in range(8)}
+        pages = {f"sites/www.saltbaynews.org/p{n}.md": f"# Page {n}\n\nWord{n}x " + "long " * 5000 for n in range(8)}
         world = self.world(pages)
-        everything, background = packets_of(world)[1], {f"https://www.news.example/p{n}" for n in range(2, 8)}
+        everything, background = packets_of(world)[1], {f"https://www.saltbaynews.org/p{n}" for n in range(2, 8)}
         frame, packets = packets_of(world, background)
         packets = ["\n\n".join(packet) for packet in packets]
         self.assertLess(len(packets), len([*everything]) / 2)
@@ -176,10 +209,29 @@ class Reading(Proofreading):
             read_with(Questions(cloud.model(max_tokens=10 ** 9)), world, background)
             self.assertEqual(len(cloud.seen), len(packets))
 
+    def test_what_matters_is_compared_with_everything(self):
+        world = self.world(memory={"boats": [{"name": name, "free": 5} for name in ("Tern", "Gull", "Skua")]}, tools=TOOLS, days=3, minutes_per_action=30)
+        products = list(world.sites["lampshop.org"].products)
+        _, texts, lists = parts_of(world)
+        self.assertFalse([head for head, _ in texts if head.startswith(("PRODUCTS", "RECORDS"))])
+        self.assertFalse([head for head, _ in lists if head.startswith("MORE")])
+        everything = sorted(line for head, lines in lists for line in lines)
+        _, texts, lists = parts_of(world, {("lampshop.org", products[0]), ("boats", 1)})
+        self.assertEqual(sorted(line for head, lines in texts + lists for line in lines if re.match("(MORE )?(PRODUCTS|RECORDS) of", head)), everything)
+        for group, more, keys, boats in ((texts, "", products[1:], ["Tern", "Skua"]), (lists, "MORE ", products[:1], ["Gull"])):
+            self.assertEqual([line.split(" | ")[0] for head, lines in group for line in lines if head.startswith(f"{more}PRODUCTS")], keys)
+            self.assertEqual([json.loads(line)["name"] for head, lines in group for line in lines if head.startswith(f"{more}RECORDS")], boats)
+
+    def test_an_empty_list_is_shown_as_empty(self):
+        note = {"note": {"description": "Notes.", "inputs": {"text": "string"}, "replies": [{"do": [{"add": {"text": "{{input.text}}"}, "in": "notes"}], "reply": {"status": "ok"}}]}}
+        world = self.world(memory={"notes": []}, tools=note)
+        for background in ((), {("lampshop.org", "A1")}):
+            self.assertEqual([lines for head, lines in parts_of(world, background)[2] if "RECORDS of the list notes" in head], [["none"]])
+
     def test_a_shop_alone_is_read_too(self):
         rows = "".join(f"Q{n},Thing{n}x,Light,1,1,{'text ' * 100}\n" for n in range(300))
-        world = self.world({"sites/shop.example/products.csv": PAGES["sites/shop.example/products.csv"] + rows} | {name: None for name in PAGES if "news" in name},
-                           task="Do it. {{ants}}", sites={"shop.example": WORLD["sites"]["shop.example"]}, rules=WORLD["rules"][:1])
+        world = self.world({"sites/lampshop.org/products.csv": PAGES["sites/lampshop.org/products.csv"] + rows} | {name: None for name in PAGES if "news" in name},
+                           task="Do it. {{ants}}", sites={"lampshop.org": WORLD["sites"]["lampshop.org"]}, rules=WORLD["rules"][:1])
         text = "".join(itertools.chain(*packets_of(world)[1]))
         self.assertTrue(all(text.count(f"Thing{n}x |") == 1 for n in range(300)))
 
@@ -270,6 +322,14 @@ class Measurement(unittest.TestCase):
                 result = measure.measure(lambda: cloud.model(max_tokens=10 ** 9, max_calls=1000), parallel=4)
                 self.assertEqual((result["found"], result["hidden"]), (count, 24), [row for row in result["rows"] if not row["model"]])
         self.assertEqual((len(result["unchanged"]), result["not_read"]), (2, []))
+
+    def test_each_hidden_sign_can_be_found(self):
+        hidden = [new for _, copies in measure.SIGNS for mistakes in copies for _, _, new in mistakes]
+        with Cloud(self.answer) as cloud, contextlib.redirect_stderr(io.StringIO()):
+            for quotes, count in ((["Museum office", "Chandler Lane 4", "Harrow Lane"], 0), (hidden, 16)):
+                self.quotes = quotes
+                result = measure.measure(lambda: cloud.model(max_tokens=10 ** 9), measure.SIGNS, parallel=4)
+                self.assertEqual((result["found"], result["hidden"], len(result["unchanged"])), (count, 16, 2), [row for row in result["rows"] if not row["model"]])
 
     def test_a_copy_that_is_not_read_does_not_stop_the_rest(self):
         self.quotes = ["takes 40 minutes", "not signed in"]

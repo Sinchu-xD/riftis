@@ -30,7 +30,9 @@ JUDGE = """A developer asked for a small copy of the web in which they want to t
 developer whether this world keeps it exactly as it was asked for. Be strict: a wish that is softened, replaced, only partly there or only announced is \
 not kept. Strange wishes are fine, because the developer wants them. Riftis has counted all that can be counted, and its numbers are right.
 
-For each kept wish, copy some words from the material that prove it, letter by letter and from one place. The wish itself proves nothing. If it is not \
+For each kept wish, copy some words from the material that prove it, letter by letter and from one place. The material is everything above the request, also the task, the time and \
+what Riftis has counted. The words of the wish, or of the plan about it, prove nothing. If a wish \
+is about what the agent has to do, quote the task or the expected result. If it is not \
 kept, say in "why" what is missing. Then compare the whole request with the world, and list under "missing" anything that it asks for and that is neither \
 in a wish nor in the world.
 
@@ -42,8 +44,9 @@ mistake. If the report is wrong, say why, answer with "right": false and change 
 
 If it is right, correct it with as few changes as possible, and in every place that says the same thing. Each edit names a file, words that are in it \
 exactly once, and the words that replace them. To add a page, give a new file name such as sites/www.example.org/news/fog.md, leave "old" empty and write the \
-whole file, with its title, date and author like the others. A new product needs an id like the others. In the files, {{name}} stands for a fact in \
-world.json. Never change what a wish asks for, or the part "asked" of world.json. Texts of pages are plain: paragraphs of one line, lines with "## ", lists \
+whole file, with its title, date and author like the others. A new product needs an id like the others, and in products.csv a text with a \
+comma stands in quotation marks. In the files, {{name}} stands for a fact in \
+world.json, but a report quotes what a visitor sees, so it has the value of the fact there. Never change what a wish asks for, or the part "asked" of world.json. Texts of pages are plain: paragraphs of one line, lines with "## ", lists \
 with "- " and links, and nothing else.
 
 Answer only with JSON such as {"why": "...", "right": true, "edits": [{"file": "...", "old": "...", "new": "..."}]}."""
@@ -70,28 +73,30 @@ def build(questions, request, today, parallel=1, tell=lambda text: None):
     tell(f"3 of 4: writing {len(draft.outlines)} pages, and {sum(group.spec['number'] for group in draft.groups)} more pages, products and records")
     write_texts(questions, draft, parallel, tell)
     tell("4 of 4: looking for mistakes, repairing them and doing the task")
-    files, report = improve(questions, draft.files(), wishes, request, tell, draft.pages.keys() - draft.outlines.keys())
+    files, report = improve(questions, draft.files(), wishes, request, tell, draft.background | (draft.pages.keys() - draft.outlines.keys()), draft.hints)
     report = {"finished": not report["left"], "assumptions": draft.assumptions, "no_wishes": [{"sentence": text, "why": why} for text, why in others], **report}
     return files | {"README.md": _readme(request, report)}, report
 
 
-def improve(questions, files, wishes, request, tell, background=frozenset()):
+def improve(questions, files, wishes, request, tell, background=frozenset(), hints={}):
     """Look for problems and repair them until a whole round finds none and the task was done.
 
-    `background` holds the names of pages that have nothing to do with the task. Returns (the files, what happened). The world is
+    `background` holds what has nothing to do with the task: names of pages, (site, ID) of products and (list, position) of records. `hints` says where
+    somebody can see a wish. Returns (the files, what happened). The world is
     finished only if nothing is left.
     """
     report = {"repaired": [], "judged_wrong": [], "left": [], "wishes": [], "trial": None}
-    settled, addresses = set(), frozenset(map(url_of, background))
+    settled, addresses = set(), frozenset(url_of(one) if isinstance(one, str) else one for one in background)
     for number in range(1, ROUNDS + 1):
         world, before = read_world(files), files
+        known = replace(world, asked=tuple((what(wish), "") for wish in wishes))  # also those that Riftis cannot count or open
         report["left"], report["trial"] = [], None
-        tokens, left = tokens_for(world, addresses)[0], questions.model.max_tokens - questions.model.tokens
+        tokens, left = tokens_for(known, addresses)[0], questions.model.max_tokens - questions.model.tokens
         if tokens > left:
             raise NoAnswer(f"reading the whole world takes about {tokens:,} tokens, and {left:,} are left. Allow more with --model-tokens")
         try:
-            report["wishes"], problems = _judge(questions, world, wishes, request, number, addresses)
-            found, _ = read_with(questions, world, addresses)
+            report["wishes"], problems = _judge(questions, world, wishes, request, number, addresses, hints)
+            found, _ = read_with(questions, known, addresses)
         except Unusable as error:
             report["left"].append(_shown(Problem("The world was not checked to the end", [], "check"), str(error)))
             break
@@ -123,16 +128,17 @@ def _shown(problem, why):
     return {"problem": problem.about, "quotes": problem.quotes, "why": why}
 
 
-def _judge(questions, world, wishes, request, number, background):
+def _judge(questions, world, wishes, request, number, background, hints):
     """(for each wish the words that prove it, the wishes that are not kept as problems)."""
     frame, texts, lists = parts_of(replace(world, asked=()), background)  # without the wishes, or their own words would prove them
     counts = [f"{site.count()} pages or products on {host}" for host, site in world.sites.items() if not isinstance(site, Engine)] + [
         f"{len(records)} records in {name}" for name, records in world.memory.items()]
-    lists = [(head, lines if len(lines) <= 20 else [*lines[:20], f"and {len(lines) - 20} more"]) for head, lines in lists]
+    lists = [(head, lines if len(lines) <= 20 or not background else [*lines[:20], f"and {len(lines) - 20} more that have nothing to do with the task"]) for head, lines in lists]
     pieces = [piece for group, most in ((texts, MAX_MATERIAL * 3 // 4), (lists, MAX_MATERIAL // 4)) for piece in _fit_in(["\n".join([head, *lines]) for head, lines in group], most)]
-    counted = "\n".join([*(f"- {wish}: {found}" for wish, found in world.asked), *(f"- {count}" for count in counts)])
+    counted = "\n".join([*(f"- {found} (counted for this wish: {wish})" for wish, found in world.asked), *(f"- {count}" for count in counts)])
     text = (f"{frame}\n\nWHAT RIFTIS HAS COUNTED OR OPENED\n{counted}\n\n" + "\n\n".join(pieces)
-            + f"\n\nTHE REQUEST\n{request.strip()}\n\nTHE WISHES\n" + "\n".join(f"{place}. {wish}" for place, wish in enumerate(wishes, 1)))
+            + f"\n\nTHE REQUEST\n{request.strip()}\n\nTHE WISHES\n" + "\n".join(
+        f"{place}. {wish}" + (f" (The plan says about it: {hints[place]})" if place in hints else "") for place, wish in enumerate(wishes, 1)))
     there = searchable("\n\n".join([frame, *(found for _, found in world.asked), *counts, *pieces]))
 
     def read(answer):
@@ -232,7 +238,8 @@ def _relevant(files, problem, background):
             products = {line: [*map(seen, next(csv.reader([line])))] for line in lines}
             named = [line for line, (_, title, *_) in products.items() if any(title.partition("\n")[0] in quote for quote in quotes)]
             near = [line for line, parts in products.items() if any(len(quote) > 5 and quote in part for quote in quotes for part in parts)]
-            first.append((f"{name}, of which these are only some lines", "\n".join([head, *(list(dict.fromkeys(named + near)) or lines)[:50]])))
+            planned = [line for line in lines if background and (name.split("/")[1], next(csv.reader([line]))[0]) not in background]
+            first.append((f"{name}, of which these are only some lines", "\n".join([head, *list(dict.fromkeys(named + near or planned + lines))[:50]])))
         elif name == "world.json":
             first.insert(0, (name, text))
         elif any(quote in shown for quote in quotes) or name in problem.about or url_of(name).removeprefix("https://") in problem.about:
@@ -279,7 +286,7 @@ def _try(questions, files, world, wishes, number, repaired, tell, background):
 
 def _work(questions, session, part):
     """An agent without a sandbox. That is safe, because the model can do nothing but call these functions. Returns what it thought and said."""
-    messages, thoughts = _talk("Do the task with the tools. Find out what you need on the websites.", session.task), []
+    messages, thoughts = _talk("Do the task with the tools. Find out what you need on the websites. Use a tool in each step until everything is done, and then say so.", session.task), []
     own, idle = session.definitions(), 0
     answers = any(tool["function"]["name"] == "submit_answer" for tool in own)
     for turn in itertools.count(1):
@@ -317,6 +324,8 @@ def _without_old_pages(messages):
 def _browse(session, url, method, fields):
     """Open an address and follow it on, as a browser does. Returns the page as text."""
     data = urlencode(fields or {})
+    if not re.match(r"\w+://", url):  # as a browser does
+        url = f"https://{url}"
     if method == "GET" and data:
         url, data = f"{url}{'&' if '?' in url else '?'}{data}", ""
     reply = session.request(method, url, data)

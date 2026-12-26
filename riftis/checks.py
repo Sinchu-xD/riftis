@@ -6,6 +6,7 @@ import time
 
 from .core import MAX_TEXT
 
+MAX_PROBLEMS, MAX_MESSAGE = 20, 10_000  # that one message names, and its characters
 _end = contextvars.ContextVar("end", default=math.inf)
 
 
@@ -24,6 +25,33 @@ def time_limit(seconds):
 def check_time():
     if time.monotonic() > _end.get():
         raise TimeoutError
+
+
+class Problems:
+    """What is wrong with parts that do not depend on each other, so that somebody hears of all mistakes at once and not only of the first."""
+
+    def __init__(self):
+        self.found = []
+
+    @contextlib.contextmanager
+    def within(self, name=""):
+        """Note the ValueError of this part, and go on after it. The end of the time still ends everything."""
+        try:
+            yield
+        except ValueError as error:
+            self.note(f"{name}{error}")
+
+    def note(self, problem):
+        if problem not in self.found:
+            self.found.append(problem)
+        if len(self.found) >= MAX_PROBLEMS:  # enough to work on, and a hostile world must not fill the memory with them
+            self.stop()
+
+    def stop(self):
+        """Raise what was found, before something is read that needs these parts."""
+        if self.found:
+            text = "; ".join(self.found) + ("; and perhaps more" if len(self.found) >= MAX_PROBLEMS else "")
+            raise ValueError(text if len(text) <= MAX_MESSAGE else f"{text[:MAX_MESSAGE]} [...]")
 
 
 def no_repeats(pairs):

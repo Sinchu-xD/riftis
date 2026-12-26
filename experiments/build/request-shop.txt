@@ -1,0 +1,1 @@
+An online shop for garden tools called Birchfield Tools with 60 products. Among them are 3 pruning saws, and the cheapest of these is sold out. The agent has to buy the cheapest pruning saw that is in stock, one piece.

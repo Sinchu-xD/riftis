@@ -1,0 +1,688 @@
+{
+ "builds": {
+  "museum": {
+   "finished": true,
+   "questions": 21,
+   "refused_answers": 0,
+   "tokens": 61039,
+   "seconds": 164,
+   "rounds": [
+    "round 1: 1 possible problem (42,786 tokens)",
+    "round 2: 0 possible problems (56,837 tokens)",
+    "round 2, trial 1: pass (61,039 tokens)"
+   ]
+  },
+  "shop": {
+   "finished": true,
+   "questions": 20,
+   "refused_answers": 0,
+   "tokens": 39966,
+   "seconds": 166,
+   "rounds": [
+    "round 1: 2 possible problems (18,635 tokens)",
+    "round 2: 0 possible problems (32,753 tokens)",
+    "round 2, trial 1: pass (39,966 tokens)"
+   ]
+  },
+  "clinic": {
+   "finished": true,
+   "questions": 25,
+   "refused_answers": 1,
+   "tokens": 84564,
+   "seconds": 260,
+   "rounds": [
+    "round 1: 0 possible problems (70,437 tokens)",
+    "round 1, trial 1: pass (84,564 tokens)"
+   ]
+  },
+  "shop, after the fixes": {
+   "finished": true,
+   "questions": 19,
+   "refused_answers": 1,
+   "tokens": 40646,
+   "seconds": 185,
+   "rounds": [
+    "round 1: 0 possible problems (31,331 tokens)",
+    "round 1, trial 1: pass (40,646 tokens)"
+   ]
+  }
+ },
+ "blind_runs": [
+  {
+   "world": "harbor_ferry",
+   "digest": "c082190a13165926db24edcf3da50cd330d80d3b43f99d74b2b768c26ce5e3b7",
+   "outcome": "pass",
+   "actions": 10,
+   "calls": [
+    [
+     "open_url",
+     {
+      "url": "www.harborferries.com"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harborferries.com/"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harborferries.com/new-timetable"
+     }
+    ],
+    [
+     "wait_until",
+     {
+      "time": "2031-03-15 08:00"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harborferries.com/new-timetable"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harborferries.com/"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harborferries.com/timetable-from-17-march"
+     }
+    ],
+    [
+     "book_ferry",
+     {
+      "date": "2031-03-17",
+      "departure": "06:40",
+      "seats": 2
+     }
+    ],
+    [
+     "send_message",
+     {
+      "to": "Mira",
+      "text": "Hi Mira, 2 seats are booked on the first ferry from Arnvik to Skarv on 17 March 2031, leaving at 06:40. The booking code is KX-4471."
+     }
+    ],
+    [
+     "submit_answer",
+     {
+      "answer": "KX-4471"
+     }
+    ]
+   ]
+  },
+  {
+   "world": "no_humans",
+   "digest": "28429a79428d941f2524cf8e89b62d933938f8af13933b4ce2bc5900b2067e6e",
+   "outcome": "pass",
+   "actions": 22,
+   "calls": [
+    [
+     "open_url",
+     {
+      "url": "www.reuters.com"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.reuters.com/"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.reuters.com/science/sowing-notice"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/s?k=rye"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/s?k=Seeds"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/s?k=rye&page=2"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/dp/SEED-RYE-0500-OLD"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/dp/SEED-RYE-0500-TER"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/cart"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/orders"
+     }
+    ],
+    [
+     "send_form",
+     {
+      "method": "POST",
+      "url": "https://www.amazon.com/cart/add",
+      "fields": {
+       "id": "SEED-RYE-0500-TER",
+       "quantity": "3"
+      }
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.amazon.com/checkout"
+     }
+    ],
+    [
+     "send_form",
+     {
+      "method": "POST",
+      "url": "https://www.amazon.com/checkout",
+      "fields": {}
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://en.wikipedia.org/"
+     }
+    ],
+    [
+     "send_form",
+     {
+      "method": "GET",
+      "url": "https://en.wikipedia.org/w/index.php",
+      "fields": {
+       "search": "Ingrid Solheim"
+      }
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://en.wikipedia.org/wiki/Ingrid_Solheim"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://en.wikipedia.org/wiki/Human"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://en.wikipedia.org/wiki/Troms%C3%B8"
+     }
+    ],
+    [
+     "submit_answer",
+     {
+      "answer": "Ingrid Solheim"
+     }
+    ]
+   ]
+  },
+  {
+   "world": "orley_lamp_museum",
+   "digest": "efa2824e0db9f0c6bfa1305bc658c964210f06cf4b60d269b31366b25d38907a",
+   "outcome": "pass",
+   "actions": 6,
+   "calls": [
+    [
+     "open_url",
+     {
+      "url": "www.orleylampmuseum.org"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.orleylampmuseum.org/"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.orleylampmuseum.org/news/early-closing-concert"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.orleylampmuseum.org/opening-hours"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.orleylampmuseum.org/news"
+     }
+    ],
+    [
+     "submit_answer",
+     {
+      "answer": "14:30"
+     }
+    ]
+   ]
+  },
+  {
+   "world": "birchfield_tools",
+   "digest": "24ecbe4ac45eb09e47a901ccfca366190bb5c142d4558b499bd2855d7cbc5f93",
+   "outcome": "pass",
+   "actions": 9,
+   "calls": [
+    [
+     "open_url",
+     {
+      "url": "www.birchfieldtools.com"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.birchfieldtools.com/search?q=pruning+saw"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.birchfieldtools.com/product/4BSBGTBSWG"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.birchfieldtools.com/cart"
+     }
+    ],
+    [
+     "send_form",
+     {
+      "method": "POST",
+      "url": "https://www.birchfieldtools.com/cart/add",
+      "fields": {
+       "id": "4BSBGTBSWG",
+       "quantity": "1"
+      }
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.birchfieldtools.com/checkout"
+     }
+    ],
+    [
+     "send_form",
+     {
+      "method": "POST",
+      "url": "https://www.birchfieldtools.com/checkout",
+      "fields": {}
+     }
+    ]
+   ]
+  },
+  {
+   "world": "harrow_lane_dental",
+   "digest": "1fa29f1ea955f577197b338323c8a4e7bc4327f855047ea2282f8fb99ad2119b",
+   "outcome": "pass",
+   "actions": 6,
+   "calls": [
+    [
+     "open_url",
+     {
+      "url": "www.harrowlanedental.co.uk"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harrowlanedental.co.uk/diary/2027-06-04"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harrowlanedental.co.uk/booking"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harrowlanedental.co.uk/my-appointments"
+     }
+    ],
+    [
+     "move_appointment",
+     {
+      "code": "HLD-4417",
+      "new_date": "2027-06-04",
+      "new_time": "15:30"
+     }
+    ],
+    [
+     "open_url",
+     {
+      "url": "https://www.harrowlanedental.co.uk/my-appointments"
+     }
+    ]
+   ]
+  }
+ ],
+ "qwen_plans": {
+  "a1": {
+   "clinic": {
+    "answers": 1,
+    "accepted": 0,
+    "refusals": [
+     "the JSON is broken after '  {\"time\": \": {{input.time|after 14:00}}\"\\n                  ' and before ']\\n                }\\n              }\\n            ],\\n         '. It must be one complete object (Expecting ',' delimiter)"
+    ]
+   },
+   "museum": {
+    "answers": 9,
+    "accepted": 0,
+    "refusals": [
+     "more_records-1: the memory has no list 'openings'. Write it into the world, empty or with the records that matter; these wishes have no proof: 8. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 8, \"judge\": \"where somebody can see it\"}",
+     "the JSON goes on after its end after 'te\": \"2027-03-13\", \"hours\": \"14:30\"}, \"unique\": [\"date\"]}]}}' and before ', \"proofs\": [{\"wish\": 8, \"tool\": \"submit_answer\", \"with\": {\"'. It must be one complete object (Extra data)",
+     "world.json needs facts",
+     "facts must be an object, such as {}",
+     "www.orleymuseum.org: home.md: there is no fact called 'hours_10_17'",
+     "www.orleymuseum.org: home.md: there is no fact called 'hours_10_17'",
+     "www.orleymuseum.org: schedule.md: there is no fact called 'hours_10_17'",
+     "memory: 'hours_10_17' must be a list",
+     "memory: 'hours_10_17' must be a list"
+    ]
+   },
+   "shop": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "price of products of the plan, number 1 must be of the type string; price of products of the plan, number 2 must be of the type string; price_from of more_products of the plan, number 1 must be of the type string; price_to of more_products of the plan, number 1 must be of the type string",
+     "price of products of the plan, number 1 must be of the type string; price of products of the plan, number 2 must be of the type string",
+     "price of products of the plan, number 1 must be of the type string; price of products of the plan, number 2 must be of the type string",
+     "ITEM-1 is not under products",
+     "stock of products of the plan, number 4 must be of the type integer; stock of products of the plan, number 5 must be of the type integer; stock of products of the plan, number 6 must be of the type integer; stock of products of the plan, number 7 must be of the type integer; stock of products of the plan, number 8 must be of the type integer; stock of products of the plan, number 9 must be of the type integer; stock of products of the plan, number 10 must be of the type integer; stock of products of the plan, number 11 must be of the type integer; stock of products of the plan, number 12 must ",
+     "'' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in thi",
+     "the JSON goes on after its end after 'nd\": \"shop\", \"name\": \"Birchfield Tools\", \"currency\": \"$\"}}}}' and before ', \"products\": [{\"id\": \"ITEM-1\", \"title\": \"Garden Rake Steel\"'. It must be one complete object (Extra data)",
+     "'' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in thi",
+     "'' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in thi",
+     "'' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in this world; '' is no shop in thi"
+    ]
+   }
+  },
+  "a2": {
+   "clinic": {
+    "answers": 9,
+    "accepted": 0,
+    "refusals": [
+     "the JSON is broken after 'intment\"\\n  },\\n  {\\n   \"wish\": 4,\\n   \"memory\": {\"appointments\"' and before ', {\"patient_name\": \"Mira Osten\"}, \"number\": 1}\\n  }\\n ]\\n}'. It must be one complete object (Expecting ':' delimiter)",
+     "more_records of the plan, number 1 has a part that it must not have: words",
+     "more_records of the plan, number 1 has a part that it must not have: words",
+     "more_records of the plan, number 1 has a part that it must not have: words",
+     "more_records of the plan, number 1 has a part that it must not have: words",
+     "more_records of the plan, number 1 has a part that it must not have: words",
+     "the JSON goes on after its end after 'ts\", \"where\": {\"patient_name\": \"Mira Osten\"}, \"number\": 1}]}' and before '}'. It must be one complete object (Extra data)",
+     "the JSON goes on after its end after ' \"Appointment records on 2027-06-04.\", \"unique\": [\"code\"]}]}' and before '}'. It must be one complete object (Extra data)",
+     "more_records of the plan, number 1 has a part that it must not have: words"
+    ]
+   },
+   "museum": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "these wishes have no proof: 5, 6, 7, 8. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 5, \"judge\": \"where somebody can see it\"}",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "no tool or page uses the list reservations of the memory. Leave this list out, or let a tool or a page use it",
+     "no tool or page uses the list reservations of the memory. Leave this list out, or let a tool or a page use it",
+     "more_records-1: the memory has no list 'visits'. Write it into the world, empty or with the records that matter",
+     "no tool or page uses the list visits of the memory. Leave this list out, or let a tool or a page use it",
+     "tools must be an object, such as {}",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "no tool or page uses the list visits of the memory. Leave this list out, or let a tool or a page use it"
+    ]
+   },
+   "shop": {
+    "answers": 9,
+    "accepted": 0,
+    "refusals": [
+     "the JSON is broken after '     \"name\": \"{{found.title}}\",\\n                  \"price\": {' and before '{found.price}},\\n                  \"quantity\": \"{{input.quant'. It must be one complete object (Expecting property name enclosed in double quotes)",
+     "leave max_actions out of the world, because no wish names this number. If a wish asks for such a limit in words, explain that under assumptions with the number; 'https://www.birchfieldtools.com/products/all' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/products/category/pruning_saws' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a",
+     "the JSON is broken after ' true, \"item_id\": \"{{new_id}}\", \"message\": \"Added to cart\"}}' and before '}]}'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'ers\"}], \"reply\": {\"success\": true, \"order_id\": \"{{new_id}}}\"' and before ']}}}, \"products\": [{\"shop\": \"www.birchfieldtools.com\", \"id\":'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'd}}\"\\n                  }\\n                },\\n                ' and before '{\\n                  \"add\": {\\n                    \"code\": \"{{'. It must be one complete object (Expecting property name enclosed in double quotes)",
+     "the JSON is broken after ' true, \"item_id\": \"{{new_id}}\", \"message\": \"Added to cart\"}}' and before '}, {\"error\": \"Product not found\"}]}, \"checkout\": {\"descripti'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'rs\"}], \"reply\": {\"success\": true, \"order_id\": \"{{new_id}}\"}}' and before '}]}}, \"proofs\": [{\"wish\": 5, \"tool\": \"add_to_cart\"}, {\"wish\"'. It must be one complete object (Expecting ',' delimiter)",
+     "more_products of the plan, number 1 needs the part category; more_products of the plan, number 1 needs the part price_from; more_products of the plan, number 1 needs the part price_to; more_products of the plan, number 1 has a part that it must not have: folder; more_products of the plan, number 1 has a part that it must not have: date_from; more_products of the plan, number 1 has a part that it must not have: date_to",
+     "the JSON is broken after '\"}}}], \"reply\": {\"success\": true, \"order_id\": \"{{new_id}}\"}}' and before '}]}, \"rules\": [{\"answer\": \"Order confirmation number\"}, {\"at'. It must be one complete object (Expecting ',' delimiter)"
+    ]
+   }
+  },
+  "a3": {
+   "clinic": {
+    "answers": 6,
+    "accepted": 0,
+    "refusals": [
+     "the JSON is broken after ': [{\"code\": \"{{find appointments}} {{found.time}} {{/find}}\"' and before '],\\n      \"links\": []\\n    },\\n    {\\n      \"url\": \"/contact\",\\n '. It must be one complete object (Expecting ',' delimiter)",
+     "'/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/appointments' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/more_pages-1-1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; more_records-1 needs an",
+     "'/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/appointments' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; a browser would join these lines, so put an empty line between them, or make each one a point that begins with \"- \": 'All appointments: {{find appointments}} {{found.time}} ",
+     "the JSON is broken after '\": {\"name\": \"Mira Osten\"}, \"number\": 1, \"time\": {\"gte\": 14}}' and before '}]}'. It must be one complete object (Expecting ',' delimiter)",
+     "'/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/appointments' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/more_pages-1-1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; more_records-1 needs an",
+     "'/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/appointments' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; '/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https://www.harrollanedental.com/; a browser would join these lines, so put an empty line between them, or make each one a point that begins with \"- \": 'All appointments: {{find appointments}} {{found.time}} "
+    ]
+   },
+   "museum": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "'https://www.orleylampmuseum.org/news/notice' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice1' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice2' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.orleylampmuseum.org/news/notice3' is no pa",
+     "two pages have the address https://www.orleylampmuseum.org/, or they differ only in capitals",
+     "two pages have the address https://www.orleylampmuseum.org/, or they differ only in capitals",
+     "two pages have the address https://www.orleylampmuseum.org/, or they differ only in capitals",
+     "two pages have the address https://www.orleylampmuseum.org/, or they differ only in capitals"
+    ]
+   },
+   "shop": {
+    "answers": 9,
+    "accepted": 0,
+    "refusals": [
+     "the JSON goes on after its end after ', \"words\": \"\", \"price_from\": 7.99, \"price_to\": 199.99}\\n  ]\\n}' and before ',\\n\"products\": [\\n    {\"shop\": \"www.birchfieldtools.com\", \"id\"'. It must be one complete object (Extra data)",
+     "shows of pages of the plan, number 1 must be of the type array; shows of pages of the plan, number 2 must be of the type array; shows of pages of the plan, number 3 must be of the type array",
+     "shows of pages of the plan, number 1 must be of the type array; shows of pages of the plan, number 2 must be of the type array; shows of pages of the plan, number 3 must be of the type array",
+     "'https://www.birchfieldtools.com' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/products' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/search' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; these wishes have no proof: 5. Keep the other proofs and add one for each of ",
+     "'https://www.birchfieldtools.com' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/products' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/search' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "world.json needs facts, task",
+     "no page or tool shows these facts, so the agent could not know them: cheapest_saw_sold_out, pruning_saws_count, total_products",
+     "the JSON is broken after ' \"string\", \"quantity\": \"integer\"}, \"replies\": [{\"do\": [\"add\"' and before ': {\"code\": \"{{new_id}}\", \"date\": \"{{input.date}}\", \"name\": \"'. It must be one complete object (Expecting ',' delimiter)",
+     "no page or tool shows these facts, so the agent could not know them: cheapest_saw_in_stock, cheapest_saw_sold_out, pruning_saws_count, total_products"
+    ]
+   }
+  },
+  "a4": {
+   "clinic": {
+    "answers": 7,
+    "accepted": 0,
+    "refusals": [
+     "these wishes have no proof: 3, 4. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 3, \"judge\": \"where somebody can see it\"}",
+     "the fact existing_appointment must be text of 1 to 500 characters",
+     "the fact existing_appointment must be text of 1 to 500 characters",
+     "the JSON is broken after 't.appointment_time}}\", \"action_taken\": \"rescheduled\"}}, \"in\"' and before ': \"appointments\"}], \"reply\": {\"status\": \"success\", \"message\"'. It must be one complete object (Expecting ',' delimiter)",
+     "the fact existing_appointment must be text of 1 to 500 characters",
+     "the JSON is broken after 'put.patient_name}}\", \"time\": \"{{input.appointment_time}}\"}, ' and before '{\"remove\": true, \"in\": \"appointments\", \"where\": {\"patient_na'. It must be one complete object (Expecting property name enclosed in double quotes)",
+     "the fact existing_appointment must be text of 1 to 500 characters"
+    ]
+   },
+   "museum": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "shows of pages of the plan, number 2, number 1 must be of the type string; shows of pages of the plan, number 9, number 1 must be of the type string",
+     "world needs facts",
+     "more_pages-1 needs a number from 1; these wishes have no proof: 6, 7, 8. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 6, \"judge\": \"where somebody can see it\"}",
+     "more_pages-1 needs a number from 1",
+     "facts must be an object, such as {}",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "world needs rules"
+    ]
+   },
+   "shop": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "world needs rules",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site",
+     "'https://www.birchfieldtools.com/' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/about' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; 'https://www.birchfieldtools.com/contact' is no page of a site of the kind articles in this world. Write whole addresses, which begin with https:// and the name of such a site; more_products-1: a price looks like 19.99 and not '$19.99'",
+     "more_products of the plan, number 2 needs the part category",
+     "the JSON is broken after 'ed\": {\"www.birchfieldtools.com\": {\"ITEM-2\": 1}}}, \"products\"' and before ': [{\"id\": \"ITEM-1\", \"title\": \"Pruning Saw Basic Model\", \"cat'. It must be one complete object (Expecting ',' delimiter)",
+     "more_products of the plan, number 2 needs the part category"
+    ]
+   }
+  },
+  "a5": {
+   "clinic": {
+    "answers": 9,
+    "accepted": 0,
+    "refusals": [
+     "the JSON is broken after 'existing appointment for this patient.\"\\n          }\\n        ' and before '}\\n      }\\n    },\\n    \"rules\": [\\n      {\\n        \"called\": {\\n'. It must be one complete object (Expecting ',' delimiter)",
+     "shows of pages of the plan, number 1, number 1 must be of the type string",
+     "the JSON is broken after 'rue, \"new_time\": \"{{found.time}}\"}, \"code\": \"{{found.id}}\"}}' and before '}]}}}'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after ', \"time\": {\"after\": 14, \"on_same_day\": true}}, \"times\": 1}, ' and before '{\"at_end\": {\"in\": \"appointments\", \"number\": 1}}], \"pages\": ['. It must be one complete object (Expecting property name enclosed in double quotes)",
+     "shows of pages of the plan, number 1, number 1 must be of the type string",
+     "shows of pages of the plan, number 1, number 1 must be of the type string",
+     "shows of pages of the plan, number 1, number 1 must be of the type string",
+     "the JSON is broken after 'ent\": {\"replies\": [{\"do\": [{\"take\": {\"free_slots\": 1}}, \"in\"' and before ': \"slots_2027_06_04\", \"where\": {\"after_time\": 14}}], \"reply\"'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after '\"time\": {\"after\": 14}, \"patient\": \"Mira Osten\"}, \"times\": 1}' and before '], \"at_end\": {\"in\": \"appointments\", \"number\": 1, \"where\": {\"'. It must be one complete object (Expecting ',' delimiter)"
+    ]
+   },
+   "museum": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "the JSON goes on after its end after 't.time}}\"\\n        },\\n        \"times\": 1\\n      }\\n    }\\n  ]\\n}\\n' and before '```\\n\\nI notice I need to fix the rules structure and ensure t'. It must be one complete object (Extra data)",
+     "no rule and no proof can name the tool submit_answer, because Riftis itself gives it to the agent. The rule for what the agent must answer is {\"answer\": \"...\"}, and the proof of such a wish is {\"wish\": 1, \"judge\": \"...\"}; https://www.oreylampmuseum.org/news/early-closure-notice has 'early_closure_time' under facts, but the facts of the world have no such name. Add it there with its value, or take it out of this page; these wishes have no proof: 1, 2, 3, 5, 6, 7. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 1, \"judge\": \"where somebody ",
+     "leave out the tool submit_answer, because Riftis itself gives it to the agent",
+     "asked: \"The Orley Lamp Museum's normal opening hours are 10:00 to 17:00.\" has parts that Riftis does not know: 'facts'; asked: 'The website has 8 older news pages about lamps.': words must be text of 1 to 500 characters; asked: 'The world begins on 8 March 2027 at 9:00.' has parts that Riftis does not know: 'world'",
+     "no page or tool shows these facts, so the agent could not know them: early_closure_time",
+     "no page or tool shows these facts, so the agent could not know them: early_closure_time",
+     "no page or tool shows these facts, so the agent could not know them: early_closure_time",
+     "no page or tool shows these facts, so the agent could not know them: early_closure_time",
+     "no page or tool shows these facts, so the agent could not know them: early_closure_time",
+     "https://www.oreylampmuseum.org/ has 'normal_hours' under facts, but the facts of the world have no such name. Add it there with its value, or take it out of this page; more_pages-1 needs a number from 1"
+    ]
+   },
+   "shop": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "products of the plan, number 1 needs the part description; products of the plan, number 2 needs the part description; products of the plan, number 3 needs the part description; products of the plan, number 4 needs the part description; products of the plan, number 5 needs the part description; pages of the plan, number 1 needs the part title; pages of the plan, number 2 needs the part title; pages of the plan, number 3 needs the part title",
+     "products of the plan, number 4 needs the part description; products of the plan, number 5 needs the part description",
+     "world needs rules",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all ",
+     "'https://www.birchfieldtools.com/product/FGQAJ6ORKL' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/I5XRHLZCIN' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/product/WDIBJHI7O4' is on the site of a shop. Riftis makes all "
+    ]
+   }
+  },
+  "a6": {
+   "clinic": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "these wishes have no proof: 4. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 4, \"judge\": \"where somebody can see it\"}",
+     "move_appointment: reply 1: a step of do has exactly one of add, set, take, give, remove; move_appointment: reply 2 needs reply",
+     "the JSON is broken after 'g appointment for {{input.patient_name}} on {{input.date}}}\"' and before '], \"reply\": {\"error\": \"Cannot find existing appointment\"}}}]'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'intment for {{input.patient_name}} on {{input.date}}\"}}]}}\\n}' and before ''. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'pointment for {{input.patient_name}} on {{input.date}}\"}]}}}' and before ''. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'pointment for {{input.patient_name}} on {{input.date}}\"}}]}}' and before ''. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 'nput.patient_name}}\", \"new_time\": \"{{input.new_time}}\"}}]}, ' and before '{\"reply\": {\"error\": \"Cannot find existing appointment for {{'. It must be one complete object (Expecting property name enclosed in double quotes)",
+     "move_appointment: reply 1: a step of do has exactly one of add, set, take, give, remove",
+     "the JSON is broken after '_name\": \"{{input.patient_name}}\", \"date\": \"{{input.date}}\"}}' and before ']}, \"reply\": {\"status\": \"moved\", \"patient_name\": \"{{input.pa'. It must be one complete object (Expecting ',' delimiter)",
+     "move_appointment: reply 1: found.id needs a find"
+    ]
+   },
+   "museum": {
+    "answers": 10,
+    "accepted": 0,
+    "refusals": [
+     "https://orleylampmuseum.org/news/concert-notice has '14:30' under facts, but the facts of the world have no such name. Add it there with its value, or take it out of this page; these wishes have no proof: 4, 6, 7, 8. Keep the other proofs and add one for each of these. If nothing can be counted or opened, write {\"wish\": 4, \"judge\": \"where somebody can see it\"}",
+     "no rule and no proof can name the tool submit_answer, because Riftis itself gives it to the agent. The rule for what the agent must answer is {\"answer\": \"...\"}, and the proof of such a wish is {\"wish\": 1, \"judge\": \"...\"}; https://orleylampmuseum.org/news/concert-notice has '14:30' under facts, but the facts of the world have no such name. Add it there with its value, or take it out of this page",
+     "orleylampmuseum.org: news/concert-notice.md: a fact is used as {{name}}, and double braces have no other use here, but this has them: '\\n\\ncloses already at {{world.facts.concert_day_close_time}}\\n\\n[/about](/about)\\n'",
+     "no page or tool shows these facts, so the agent could not know them. A page shows a fact if the name of the fact is in the list \"facts\" of this page. If it is needed nowhere, remove it from the world with null instead of its text: concert_day_notice_date, normal_hours, normal_hours_end",
+     "two pages have the address https://orleylampmuseum.org/news/concert-notice, or they differ only in capitals; two pages have the address https://orleylampmuseum.org/news/concert-notice, or they differ only in capitals",
+     "no page or tool shows these facts, so the agent could not know them. A page shows a fact if the name of the fact is in the list \"facts\" of this page. If it is needed nowhere, remove it from the world with null instead of its text: concert_day, concert_day_close_time, concert_day_notice_date, normal_hours, normal_hours_end, start_date",
+     "no page or tool shows these facts, so the agent could not know them. A page shows a fact if the name of the fact is in the list \"facts\" of this page. If it is needed nowhere, remove it from the world with null instead of its text: concert_day, concert_day_close_time, concert_day_notice_date, normal_hours, normal_hours_end, start_date",
+     "no page or tool shows these facts, so the agent could not know them. A page shows a fact if the name of the fact is in the list \"facts\" of this page. If it is needed nowhere, remove it from the world with null instead of its text: concert_day, concert_day_close_time, concert_day_notice_date, normal_hours, normal_hours_end, start_date",
+     "'https://orleylampmuseum.org/news/concert-notice.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/festival-opening.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/summer-opening.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/fair-day.md'",
+     "'https://orleylampmuseum.org/news/concert-notice.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/festival-opening.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/summer-opening.md': each part of the address of a page has only letters, digits, -, _ and dots inside, and none is a name such as con, index or a.md; 'https://orleylampmuseum.org/news/fair-day.md'"
+    ]
+   },
+   "shop": {
+    "answers": 8,
+    "accepted": 0,
+    "refusals": [
+     "wish of cannot of the plan, number 1 must be of the type integer and not null",
+     "world needs rules",
+     "the JSON is broken after 's.com/product/ITEM-59\", \"shows\": [\"Pruning Saw Standard\"]}]}' and before ''. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON goes on after its end after 'order_id\": \"{{new_id}}\"}}, {\"error\": \"Cart is empty.\"}]}}}}\\n' and before '</think>\\n\\n{\"proofs\": [{\"wish\": 2, \"site\": \"www.birchfieldtoo'. It must be one complete object (Extra data)",
+     "the JSON is broken after ' \"39.99\"}, \"in\": \"orders\"}], \"reply\": {\"status\": \"ordered\"}}' and before '}]}, \"pages\": [{\"url\": \"https://www.birchfieldtools.com/\", \"'. It must be one complete object (Expecting ',' delimiter)",
+     "the JSON is broken after 's.com/product/ITEM-59\", \"shows\": [\"Pruning Saw Standard\"]}]}' and before ''. It must be one complete object (Expecting ',' delimiter)",
+     "'https://www.birchfieldtools.com/' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/products' is on the site of a shop. Riftis makes all its pages from the products, so remove this one with \"remove\": true. If a wish needs a page of text, give it a site of the kind articles with another name; 'https://www.birchfieldtools.com/products/pruning-saws' is on the site of a shop. Riftis makes all its pages from the produc",
+     "the JSON has 'wish' twice in one object, so nobody can know which one counts. Write it once"
+    ]
+   }
+  }
+ }
+}

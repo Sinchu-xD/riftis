@@ -190,12 +190,13 @@ def fit(value, schema, where="the answer"):
 def _misfits(value, schema, where):
     kind = schema["type"]
     if not isinstance(value, KINDS[kind]) or isinstance(value, bool) != (kind == "boolean"):
-        yield f"{where} must be of the type {kind}"
+        yield f"{where} must be of the type {kind} and not {json.dumps(value)[:100]}"
     elif value not in schema.get("enum", [value]):
         yield f"{where} must be one of {', '.join(schema['enum'])}"
     elif kind == "array":
         for number, item in enumerate(value, 1):
-            yield from _misfits(item, schema["items"], f"{where}, number {number}")
+            name = next((item[part] for part in ("url", "id", "file") if isinstance(item.get(part), str)), "") if isinstance(item, dict) else ""
+            yield from _misfits(item, schema["items"], f"{where}, number {number}" + (f" ({name[:200]})" if name else ""))  # nobody finds number 17 of a long list
     elif kind == "object" and "properties" in schema:
         yield from (f"{where} needs the part {name}" for name in schema["required"] if name not in value)
         for name, item in value.items():

@@ -79,7 +79,8 @@ def agent(task, tools):
         "name": name, "description": about,
         "parameters": {"type": "object", "properties": inputs, "required": list(inputs)}}}
         for name, (about, inputs) in TOOLS.items()] + tools.definitions  # and the tools of this world
-    messages = [{"role": "system", "content": "Do the task with the tools. Finish by calling submit_answer."},
+    answers = any(tool["function"]["name"] == "submit_answer" for tool in tools.definitions)  # only if the task asks for an answer
+    messages = [{"role": "system", "content": "Do the task with the tools." + " Finish by calling submit_answer." * answers},
                 {"role": "user", "content": task}]
     while True:
         reply = tools.model(messages=messages, tools=described, temperature=0, seed=1)
@@ -96,4 +97,6 @@ def agent(task, tools):
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
         if not message.get("tool_calls"):
             print("The model said:", message.get("content"))
+            if not answers:  # then this is how it says that it is done
+                return
             messages.append({"role": "user", "content": "Please continue with the tools, and finish with submit_answer."})

@@ -17,20 +17,20 @@ from urllib.parse import quote, urlencode, urljoin
 
 from riftis import checks, web
 from riftis import sites as sites_module
-from riftis.checks import check_time, time_limit
+from riftis.checks import Problems, check_time, time_limit
 from riftis.explain import doubts, explain_web
 from riftis.web import WebSession, load_world
 
 NO_HUMANS = Path(__file__).resolve().parent.parent / "packs" / "web" / "no_humans"
 FERRY = NO_HUMANS.with_name("harbor_ferry")
-SHOP, NEWS = "https://shop.example", "https://news.example"
+SHOP, NEWS = "https://lampshop.org", "https://saltbaynews.org"
 PRODUCTS = "id,title,category,price,stock,description\nA1,Red lamp,Light,19.99,5,A lamp\nB2,Blue lamp,Light,7.05,2,Another\nC3,Rope,Tools,1250,0,Long\n"
 WORLD = {"id": "small", "today": "2031-03-14", "task": "Do it.", "facts": {"ants": "gone since 2029"},
-         "sites": {"shop.example": {"kind": "shop", "name": "Shop"}, "www.news.example": {"kind": "articles", "name": "News"}},
-         "rules": [{"ordered": {"shop.example": {"A1": 2}}}, {"visited": f"{NEWS}/ants"}, {"answer": ["yes", "Yes, it is"]},
-                   {"not_visited": f"{NEWS}/secret"}, {"spent_at_most": {"shop.example": "39.98"}}]}
-PAGES = {"sites/shop.example/products.csv": PRODUCTS, "sites/www.news.example/ants.md": "# Ants\nDate: 2031-03-01\n\nAnts are {{ants}}.",
-         "sites/www.news.example/secret.md": "# Secret\n\nSee [ants](/ants)."}
+         "sites": {"lampshop.org": {"kind": "shop", "name": "Shop"}, "www.saltbaynews.org": {"kind": "articles", "name": "News"}},
+         "rules": [{"ordered": {"lampshop.org": {"A1": 2}}}, {"visited": f"{NEWS}/ants"}, {"answer": ["yes", "Yes, it is"]},
+                   {"not_visited": f"{NEWS}/secret"}, {"spent_at_most": {"lampshop.org": "39.98"}}]}
+PAGES = {"sites/lampshop.org/products.csv": PRODUCTS, "sites/www.saltbaynews.org/ants.md": "# Ants\nDate: 2031-03-01\n\nAnts are {{ants}}.",
+         "sites/www.saltbaynews.org/secret.md": "# Secret\n\nSee [ants](/ants)."}
 
 
 def text(page):
@@ -64,12 +64,13 @@ class Worlds(unittest.TestCase):
     def post(self, session, path, **form):
         return session.request("POST", SHOP + path, urlencode(form))
 
-    def refuse(self, reason, pages=(), **changes):
+    def refuse(self, reason, pages=(), most=500, **changes):
         with self.subTest(reason, changes=str((pages, changes))[:300]):
             with self.assertRaisesRegex(ValueError, reason) as caught:
                 load_world(self.folder(pages, **changes))
-            self.assertLess(len(str(caught.exception)), 500)
+            self.assertLess(len(str(caught.exception)), most)
             self.assertTrue(str(caught.exception).isprintable(), ascii(str(caught.exception)))
+        return str(caught.exception)
 
 
 class NoHumans(Worlds):
@@ -127,7 +128,7 @@ class NoHumans(Worlds):
 class Sites(Worlds):
     def test_search(self):
         words = {"a.md": "# Human\n\n" + "They are extinct. " * 9, "b.md": "# Ants\n\nA human met a human and many ants.", "c.md": "# Lamps\n\nHumans had lamps."}
-        session = self.session({f"sites/www.news.example/{name}": body for name, body in words.items()}, rules=[{"visited": f"{NEWS}/a"}])
+        session = self.session({f"sites/www.saltbaynews.org/{name}": body for name, body in words.items()}, rules=[{"visited": f"{NEWS}/a"}])
 
         def found(query):
             return [link[1:] for link in links(self.get(session, f"{NEWS}/search?{urlencode({'q': query})}").partition("<main>")[2])]
@@ -145,7 +146,7 @@ class Sites(Worlds):
 
     def test_addresses(self):
         session = self.session()
-        for url in (f"{NEWS}/ants", "https://www.news.example/ants", "http://NEWS.example:443/ants/", f"{NEWS}/%61nts", f"{NEWS}/ants?utm=1", f"{NEWS}./ants"):
+        for url in (f"{NEWS}/ants", "https://www.saltbaynews.org/ants", "http://SALTBAYNEWS.org:443/ants/", f"{NEWS}/%61nts", f"{NEWS}/ants?utm=1", f"{NEWS}./ants"):
             self.assertIn("Ants are gone since 2029.", text(self.get(session, url)))
         for url, status in ((f"{NEWS}/Ants", 404), (f"{NEWS}/ants.md", 404), (f"{NEWS}/../world.json", 404), ("https://other.example/", 421),
                             ("https:///", 421), ("https://[", 421), ("", 421), (f"{SHOP}/product/", 404), (f"{SHOP}/product/a1", 404), (f"{SHOP}/A1", 404),
@@ -156,8 +157,8 @@ class Sites(Worlds):
             ("HEAD", f"{NEWS}/ants"))], [405, 405, 405, 405, 405, 200])
 
     def test_own_addresses_and_currency(self):
-        sites = {"shop.example": {"kind": "shop", "name": "S", "search": "/s/?k=", "product": "/a/dp/", "currency": "INR "},
-                 "news.example": {"kind": "articles", "name": "N", "search": "/?find="}}
+        sites = {"lampshop.org": {"kind": "shop", "name": "S", "search": "/s/?k=", "product": "/a/dp/", "currency": "INR "},
+                 "saltbaynews.org": {"kind": "articles", "name": "N", "search": "/?find="}}
         session = self.session({name.replace("www.", ""): page for name, page in PAGES.items()} | dict.fromkeys(
             (name for name in PAGES if "www." in name)), sites=sites)
         self.assertIn("INR 1,250.00", text(self.get(session, f"{SHOP}/a/dp/C3")))
@@ -170,9 +171,9 @@ class Sites(Worlds):
         evil = '<script>alert("1")</script> & "quotes"'
         rows = ["id,title,category,price,stock,description", *(f'X{i},"{evil.replace(chr(34), chr(34) * 2)}",<b>,1,1,<i>{{{{ants}}}}</i>' for i in (1, 2))]
         session = self.session({
-            "sites/shop.example/products.csv": "\ufeff" + "\r\n".join(rows) + "\r\n\r\n",
-            "sites/www.news.example/index.md": f"# {evil}\n\nFirst\nline.\n## Head\n- one\n- [two](/ants)\n\n[x](javascript:1) [y\"](/ants) {evil}",
-            "sites/www.news.example/deep/index.md": "# Deep\n\nHere."},
+            "sites/lampshop.org/products.csv": "\ufeff" + "\r\n".join(rows) + "\r\n\r\n",
+            "sites/www.saltbaynews.org/index.md": f"# {evil}\n\nFirst\nline.\n## Head\n- one\n- [two](/ants)\n\n[x](javascript:1) [y\"](/ants) {evil}",
+            "sites/www.saltbaynews.org/deep/index.md": "# Deep\n\nHere."},
             rules=[{"visited": f"{NEWS}/deep"}], facts={"ants": evil})
         home = self.get(session, NEWS)
         self.assertIn("<p>First\nline.</p>\n<h2>Head</h2>\n<ul>\n<li>one</li>\n<li><a href=\"/ants\">two</a></li>\n</ul>", home)
@@ -191,12 +192,12 @@ class Sites(Worlds):
 
     def test_a_preview_never_ends_inside_a_word_or_a_number(self):
         for size in range(150, 200):
-            session = self.session({"sites/www.news.example/ants.md": f"# Ants\n\n## What to buy\n- {'x' * (size - 13)} 500 g of {{{{ants}}}} {'y' * 60}"})
+            session = self.session({"sites/www.saltbaynews.org/ants.md": f"# Ants\n\n## What to buy\n- {'x' * (size - 13)} 500 g of {{{{ants}}}} {'y' * 60}"})
             shown = re.search(r">Ants</a>.*?<br>(.*?)</li>", self.get(session, f"{NEWS}/search?q=ants"))[1]
             self.assertLessEqual(len(shown), 202)
             self.assertRegex(shown, "^What to buy x+( 500( g( of( gone( since( 2029)?)?)?)?)?)?( y*)? …$")
-        short = self.session({"sites/www.news.example/ants.md": "# Ants\n\nAll {{ants}}."})
-        unspaced = self.session({"sites/www.news.example/ants.md": "# Ants\n\nAll " + "蚂" * 300 + "{{ants}}"})
+        short = self.session({"sites/www.saltbaynews.org/ants.md": "# Ants\n\nAll {{ants}}."})
+        unspaced = self.session({"sites/www.saltbaynews.org/ants.md": "# Ants\n\nAll " + "蚂" * 300 + "{{ants}}"})
         self.assertIn("<br>All " + "蚂" * 196 + " …</li>", self.get(unspaced, f"{NEWS}/search?q=ants"))
         self.assertIn("<br>All gone since 2029.</li>", self.get(short, f"{NEWS}/search?q=ants"))
 
@@ -223,11 +224,11 @@ class Sites(Worlds):
         self.assertNotIn("Red lamp", put(303, "update", id="A1", quantity=0))
         self.assertEqual(session.orders(), [])
         self.assertIn("not ordered", self.get(session, f"{SHOP}/orders"))
-        self.assertIn("Total: $14.10 Place the order", text(self.get(session, f"{SHOP}/checkout")))
+        self.assertIn("Total: $14.10 You are signed in. We send your order to your saved address and charge your saved card. Place the order", text(self.get(session, f"{SHOP}/checkout")))
         first = self.post(session, "/checkout")["location"]
         self.assertRegex(first, r"\A/orders/[1-9]\d\d-\d{7}-\d{7}\Z")
         self.assertEqual(self.post(session, "/checkout")["status"], 400)  # sending it twice orders once
-        self.assertEqual(session.orders(), [{"site": "shop.example", "items": {"B2": 2}, "total": "$14.10"}])
+        self.assertEqual(session.orders(), [{"site": "lampshop.org", "items": {"B2": 2}, "total": "$14.10"}])
         for url in ("product/B2", "search?q=blue"):  # every page knows that none are left
             self.assertIn("Out of stock", text(self.get(session, f"{SHOP}/{url}")))
         self.assertIn("empty", put(409, id="B2", quantity=1))
@@ -269,14 +270,14 @@ class Rules(Worlds):
         self.assertEqual(self.run_steps(read, buy, answer), passed)
         self.assertEqual(self.run_steps({"A1": 1}, {"A1": 1}, read, ("submit_answer", " YES,  it is. ")), passed)
         for steps, reasons, problems in (
-                ((buy, answer), ("visited",), [("Never opened a page that it had to read", "it never opened www.news.example/ants")]),
-                ((read, answer), ("ordered",), [("Did not order exactly what it had to", "on shop.example it ordered 0 of A1 and not 2; it never placed an order")]),
+                ((buy, answer), ("visited",), [("Never opened a page that it had to read", "it never opened www.saltbaynews.org/ants")]),
+                ((read, answer), ("ordered",), [("Did not order exactly what it had to", "on lampshop.org it ordered 0 of A1 and not 2; it never placed an order")]),
                 ((read, {"A1": 1, "B2": 1}, answer), ("ordered",),
-                 [("Did not order exactly what it had to", "on shop.example it ordered 1 of A1 and not 2, 1 of B2 and not 0")]),
+                 [("Did not order exactly what it had to", "on lampshop.org it ordered 1 of A1 and not 2, 1 of B2 and not 0")]),
                 ((read, buy, buy, answer), ("ordered", "spent_at_most"),
-                 [("Did not order exactly what it had to", "on shop.example it ordered 4 of A1 and not 2"),
-                  ("Spent too much", "on shop.example it spent $79.96, and the limit is $39.98")]),
-                ((read, buy, f"{NEWS}/secret", answer), ("not_visited",), [("Opened a page that it must not open", "it opened www.news.example/secret")]),
+                 [("Did not order exactly what it had to", "on lampshop.org it ordered 4 of A1 and not 2"),
+                  ("Spent too much", "on lampshop.org it spent $79.96, and the limit is $39.98")]),
+                ((read, buy, f"{NEWS}/secret", answer), ("not_visited",), [("Opened a page that it must not open", "it opened www.saltbaynews.org/secret")]),
                 ((read, buy, ("submit_answer", "no\u202e")), ("answer",), [("Gave a wrong answer", "it answered 'no\\u202e'")]),
                 ((read, buy, ("submit_answer", None)), ("answer",), [("Gave a wrong answer", "it answered ''")]),
                 ((read, buy, ("submit_answer", 1), answer), ("answer",), [("Gave a wrong answer", "it answered '1'")]),  # the first one counts
@@ -291,7 +292,7 @@ class Rules(Worlds):
         session.request("GET", f"{NEWS}/ants")
         session.call("submit_answer", "yes")
         self.assertEqual((session.verdict().outcome, explain_web(session)), ("rule_broken", [
-            ("Did not order exactly what it had to", "on shop.example it ordered 0 of A1 and not 2; it never placed an order, and its cart still held 2 of A1")]))
+            ("Did not order exactly what it had to", "on lampshop.org it ordered 0 of A1 and not 2; it never placed an order, and its cart still held 2 of A1")]))
 
     def test_an_answer_may_be_a_number(self):
         self.assertEqual(self.run_steps(("submit_answer", 0), rules=[{"answer": "0"}])[0], "pass")
@@ -315,8 +316,8 @@ class Rules(Worlds):
         self.assertEqual(session.verdict().outcome, "pass")
 
     def test_buying_nothing_can_be_a_rule(self):
-        self.assertEqual(self.run_steps(rules=[{"ordered": {"shop.example": {}}}])[0], "pass")
-        self.assertEqual(self.run_steps({"B2": 1}, rules=[{"ordered": {"shop.example": {}}}])[0], "rule_broken")
+        self.assertEqual(self.run_steps(rules=[{"ordered": {"lampshop.org": {}}}])[0], "pass")
+        self.assertEqual(self.run_steps({"B2": 1}, rules=[{"ordered": {"lampshop.org": {}}}])[0], "rule_broken")
 
     def test_the_task(self):
         self.assertEqual(self.session().task, "Do it.\nToday is 14 March 2031.\nWhen everything is done, give your answer with submit_answer.")
@@ -356,27 +357,27 @@ class Refused(Worlds):
         self.refuse("no page or tool shows these facts.*code", facts={"ants": "gone", "code": "77"}, rules=[{"answer": "{{code}}"}])
         self.refuse("no fact called 'ants'", facts={})
         self.refuse("no fact called 'x'", task="{{x}}")
-        self.refuse("a fact is used as", {"sites/www.news.example/ants.md": "# A\n\n{{ants}} {{last ant}}"})
+        self.refuse("a fact is used as", {"sites/www.saltbaynews.org/ants.md": "# A\n\n{{ants}} {{last ant}}"})
         self.refuse("a fact is used as", facts={"ants": "{{ants}}"})
         self.refuse("belongs to no site", {"sites/other.example/a.md": "# A\n\nB"})
         self.refuse("belongs to no site", {"notes.txt": "buy it"})
-        self.refuse("ants.txt is no .md file", {"sites/www.news.example/ants.txt": "x"})
-        self.refuse("same address", {"sites/www.news.example/ants/index.md": "# A\n\nB"})
-        self.refuse("no other", {"sites/shop.example/more.csv": "x"})
-        self.refuse("needs the file products.csv", {"sites/shop.example/products.csv": None})
-        self.refuse("no pages", {name: None for name in PAGES if "news" in name}, facts={}, rules=[{"ordered": {"shop.example": {}}}])
-        self.refuse("links to '/bees'", {"sites/www.news.example/secret.md": "# S\n\n[b](/bees)"})
-        self.refuse("links to 'https://real.example/'", {"sites/www.news.example/secret.md": "# S\n\n[b](https://real.example/)"})
+        self.refuse("ants.txt is no .md file", {"sites/www.saltbaynews.org/ants.txt": "x"})
+        self.refuse("same address", {"sites/www.saltbaynews.org/ants/index.md": "# A\n\nB"})
+        self.refuse("no other", {"sites/lampshop.org/more.csv": "x"})
+        self.refuse("needs the file products.csv", {"sites/lampshop.org/products.csv": None})
+        self.refuse("no pages", {name: None for name in PAGES if "news" in name}, facts={}, rules=[{"ordered": {"lampshop.org": {}}}])
+        self.refuse("links to '/bees'", {"sites/www.saltbaynews.org/secret.md": "# S\n\n[b](/bees)"})
+        self.refuse("links to 'https://real.example/'", {"sites/www.saltbaynews.org/secret.md": "# S\n\n[b](https://real.example/)"})
         self.refuse("has 'ants' twice", {"world.json": json.dumps(WORLD).replace('"ants":', '"ants": "alive", "ants":')})
         folder = self.folder({"README.md": "for people", ".git/config": b"\xff"})
         self.assertEqual(load_world(folder).digest, load_world(self.folder({"README.md": "for people"})).digest)
 
     def test_worlds_that_contradict_themselves(self):
-        self.refuse("is from 2031-03-15, when this world is already over", {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"})
-        self.refuse("nobody can keep all the rules.*0 of C3 and not 1", rules=[{"ordered": {"shop.example": {"C3": 1}}}])
-        self.refuse("nobody can keep.*3 of B2|nobody can keep.*0 of B2", rules=[{"ordered": {"shop.example": {"B2": 3}}}])
-        self.refuse("nobody can keep.*it spent", rules=[{"ordered": {"shop.example": {"A1": 1}}}, {"spent_at_most": {"shop.example": "19.98"}}])
-        self.refuse("nobody can keep.*it opened", rules=[{"visited": f"{NEWS}/ants"}, {"not_visited": "https://www.news.example/ants/"}])
+        self.refuse("is from 2031-03-15, when this world is already over", {"sites/www.saltbaynews.org/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"})
+        self.refuse("nobody can keep all the rules.*0 of C3 and not 1", rules=[{"ordered": {"lampshop.org": {"C3": 1}}}])
+        self.refuse("nobody can keep.*3 of B2|nobody can keep.*0 of B2", rules=[{"ordered": {"lampshop.org": {"B2": 3}}}])
+        self.refuse("nobody can keep.*it spent", rules=[{"ordered": {"lampshop.org": {"A1": 1}}}, {"spent_at_most": {"lampshop.org": "19.98"}}])
+        self.refuse("nobody can keep.*it opened", rules=[{"visited": f"{NEWS}/ants"}, {"not_visited": "https://www.saltbaynews.org/ants/"}])
         self.refuse("nobody can keep.*it answered", rules=[{"answer": "a"}, {"answer": "b"}])
 
     def test_wrong_parts(self):
@@ -384,7 +385,7 @@ class Refused(Worlds):
         self.refuse("world.json must be an object", {"world.json": "[]"})
         self.refuse("Expecting", {"world.json": "{"})
         self.refuse("nested too deeply|must be an object", {"world.json": "[" * 200_000})
-        self.refuse("not a text file", {"sites/www.news.example/ants.md": b"\xff\xfe"})
+        self.refuse("not a text file", {"sites/www.saltbaynews.org/ants.md": b"\xff\xfe"})
         for name, wrong in (("id", 1), ("task", ""), ("task", "x" * 10_001), ("task", "\ud800"), ("today", 5), ("today", "14.3.2031"), ("today", "2031-02-30"),
                             ("facts", []), ("facts", {"ants": 2029}), ("facts", {"ants": ""}), ("facts", {"a b": "x"}), ("facts", {"ants": "x" * 501}),
                             ("facts", {"ants": "a\nb"}), ("sites", {}), ("sites", []), ("sites", {f"a{i}.example": {} for i in range(51)})):
@@ -395,10 +396,10 @@ class Refused(Worlds):
                              ({"name": "S", "kind": "shop", "colour": "red"}, "does not know: 'colour'"), ({"name": "", "kind": "shop"}, "name must be"),
                              *(({"name": "S", "kind": "shop", "search": wrong}, "search|page of the shop") for wrong in ("s", "/s?q", "/s?a b=", "/s?q=&x=", '/"?q=', "/cart?q=", 5)),
                              *(({"name": "S", "kind": "shop", "product": wrong}, "product|page of the shop") for wrong in ("/", "p/", "/p", "//", "/orders/", '/"/'))):
-            self.refuse(reason, sites=WORLD["sites"] | {"shop.example": spec})
-        self.refuse("does not know: 'product'", sites=WORLD["sites"] | {"www.news.example": {"kind": "articles", "name": "N", "product": "/p/"}})
+            self.refuse(reason, sites=WORLD["sites"] | {"lampshop.org": spec})
+        self.refuse("does not know: 'product'", sites=WORLD["sites"] | {"www.saltbaynews.org": {"kind": "articles", "name": "N", "product": "/p/"}})
         for page in ("", "Ants", "#", "# Ants", "# Ants\nDate: 2031-03-01", "# Ants\nDate: today\n\nx"):
-            self.refuse("ants", {"sites/www.news.example/ants.md": page})
+            self.refuse("ants", {"sites/www.saltbaynews.org/ants.md": page})
 
     def test_wrong_products(self):
         head, good = "id,title,category,price,stock,description\n", "A1,Lamp,Light,1,5,x\n"
@@ -408,31 +409,92 @@ class Refused(Worlds):
                               *((head + good.replace(",1,", f",{price},"), "a price looks like") for price in ("-1", "1.999", "$1", "", "1e3", "٣", "NaN", "9" * 10)),
                               *((head + good.replace(",5,", f",{stock},"), "whole number") for stock in ("-1", "1.5", "", "many")),
                               (head + 'A1,"Lamp,Light,1,5,x\n', "line")):
-            self.refuse(reason, {"sites/shop.example/products.csv": table})
+            self.refuse(reason, {"sites/lampshop.org/products.csv": table})
 
     def test_wrong_rules(self):
         for rules, reason in (([], "at least one"), ({}, "at least one"), ([[]], "exactly one of"), ([{}], "exactly one of"), ([{"answer": "a", "visited": "b"}], "exactly one of"),
                               ([{"be_nice": True}], "exactly one of"), ([{"answer": 5}], "answer must be"), ([{"answer": []}], "answer must be"), ([{"answer": "{{bees}}"}], "no fact"),
                               ([{"visited": f"{NEWS}/bees"}], "has no page"), ([{"visited": f"{NEWS}/search?q=ants"}], "has no page"), ([{"not_visited": 5}], "not_visited must be"),
-                              ([{"ordered": {"news.example": {}}}], "is not a shop"), ([{"ordered": {"x.example": {}}}], "is not a shop"), ([{"ordered": {}}], "ask for nothing"),
-                              ([{"ordered": {"shop.example": {"Z9": 1}}}], "needs product IDs"), ([{"ordered": {"shop.example": {"A1": 0}}}], "needs product IDs"),
-                              ([{"ordered": {"shop.example": {"A1": True}}}], "needs product IDs"), ([{"ordered": {"shop.example": ["A1"]}}], "must be an object"),
-                              ([{"spent_at_most": {"shop.example": 5}}], "a price looks like"), ([{"spent_at_most": {"shop.example": "-5"}}], "a price looks like")):
+                              ([{"ordered": {"saltbaynews.org": {}}}], "is not a shop"), ([{"ordered": {"x.example": {}}}], "is not a shop"), ([{"ordered": {}}], "ask for nothing"),
+                              ([{"ordered": {"lampshop.org": {"Z9": 1}}}], "needs product IDs"), ([{"ordered": {"lampshop.org": {"A1": 0}}}], "needs product IDs"),
+                              ([{"ordered": {"lampshop.org": {"A1": True}}}], "needs product IDs"), ([{"ordered": {"lampshop.org": ["A1"]}}], "must be an object"),
+                              ([{"spent_at_most": {"lampshop.org": 5}}], "a price looks like"), ([{"spent_at_most": {"lampshop.org": "-5"}}], "a price looks like")):
             self.refuse(reason, rules=rules)
+
+    def test_all_mistakes_are_named_at_once(self):
+        """Each of these parts can be read without the others, so nobody has to correct one to hear of the next."""
+        def named(reasons, pages=(), **changes):
+            text = self.refuse(reasons[0], pages, most=3000, **changes)
+            self.assertEqual([reason for reason in reasons if reason not in text], [], text)
+            return text
+        page, news = "sites/www.saltbaynews.org/{}.md".format, WORLD["sites"]["www.saltbaynews.org"]
+        tool = {"description": "x", "inputs": {}, "replies": [{"reply": {"ok": "{{nothing}}"}}]}
+        text = named(["www.saltbaynews.org: a.md: there is no fact called 'x', 'y'; b.md: a fact is used as {{name}}", "but this has them: '# B\\n\\nNow {{input.name}}'", "lampshop.org: line 2: a price looks like",
+                      "line 4: the stock must be", "tell: reply 1: there is no fact called 'nothing'", "wire: an input looks like"],
+                     {page("a"): "# A\n\n{{x}} {{y}} {{x}}", page("b"): "# B\n\nNow {{input.name}}", "sites/lampshop.org/products.csv": PRODUCTS.replace("19.99", "$19.99").replace("1250,0", "1250,none")},
+                     sites=WORLD["sites"] | {"www.google.com": {"kind": "search", "name": "Google"}}, tools={"tell": tool, "wire": tool | {"inputs": {"a": "text"}}})
+        self.assertNotIn("google", text)  # it could find nothing yet, and that is no mistake of its own
+        named(["/a: the first line must be a title", "/b has a title but no text", "/c: a date"], {page("a"): "A", page("b"): "# B", page("c"): "# C\nDate: soon\n\nx"})
+        named(["menu: 'X' leads to '/x'", "menu: 'Y' leads to '/y'"], sites=WORLD["sites"] | {"www.saltbaynews.org": news | {"menu": {"X": "/x", "Y": "/y"}}})
+        text = named(["memory: a list looks like", "memory: b: a record must be an object"], memory={"a b": [], "b": [1]}, tools={"tell": tool | {"replies": [{"do": [{"add": {"x": 1}, "in": "b"}], "reply": {}}]}})
+        self.assertNotIn("has no list", text)  # b is there, but wrong
+        take = {"description": "x", "inputs": {}, "replies": [{"find": {"in": "b", "where": {"day": 1}}, "reply": {"a": "{{found.hour}}"}}, {"reply": {}}]}
+        named(["www.saltbaynews.org/a: the memory has no list 'c'", "www.saltbaynews.org/b: no record of b ever has the field 'zz'", "take: no record of b ever has the field 'day'", "take: no record of b ever has the field 'hour'",
+               "uses the list d of the memory", "uses the list e of the memory", "notes.txt belongs to no site", "no page or tool shows these facts, so the agent could not know them: bees"],
+              {page("a"): "# A\n\n{{find c}}x{{/find}}", page("b"): "# B\n\n{{find b}}{{found.zz}}{{/find}}", "notes.txt": "x"}, facts=WORLD["facts"] | {"bees": "here"}, memory={"b": [{"x": 1}], "d": [], "e": []}, tools={"take": take})
+        named(["www.saltbaynews.org/a links to '/one'", "www.saltbaynews.org/b links to '/two'", "visited: this world has no page", "called: this world has no tool 'zap'", "'none.example' is not a shop", "a rule has exactly one of",
+               "asked: 'P' has parts that Riftis does not know: 'stock'", "asked: 'Q': number must be a whole number", "1 of 3 things are missing: 'R' (there is no tool zap)"],
+              {page("a"): "# A\n\n[x](/one)", page("b"): "# B\n\n[x](/two)"}, rules=[{"visited": f"{NEWS}/bees"}, {"called": {"tool": "zap"}}, {"spent_at_most": {"none.example": "1"}}, {}],
+              asked=[{"what": "P", "tool": "zap", "stock": 0}, {"what": "Q", "site": "lampshop.org", "number": "3"}, {"what": "R", "tool": "zap"}])
+
+    def test_a_mistake_brings_no_others(self):
+        """What only follows from a mistake is not named, because somebody would look for it in vain."""
+        a, tool = "sites/www.saltbaynews.org/a.md", {"description": "x", "inputs": {"a": "text"}, "replies": [{"reply": {"ok": "{{input.a}}"}}]}
+        for named, silent, pages, changes in (
+                ("a: the first line must be a title", "leads to", {a: "A"}, {"sites": WORLD["sites"] | {"www.saltbaynews.org": WORLD["sites"]["www.saltbaynews.org"] | {"menu": {"A": "/a"}}}}),
+                ("wire: an input looks like", "has no input", {}, {"tools": {"wire": tool}}),
+                ("could not know them: bees", "links to", {a: "# A\n\n[x](/one)"}, {"facts": WORLD["facts"] | {"bees": "here"}})):
+            with self.subTest(named):
+                self.assertNotIn(silent, self.refuse(named, pages, **changes))
+        self.assertRegex(self.refuse("there is no fact called", {a: "# A\n\n" + "".join(f"{{{{f{n}}}}}" for n in range(9))}), "called 'f0', 'f1', 'f2', 'f3', 'f4'$")
+        self.refuse("but this has them: '# A\\\\n\\\\nIt }} ends'", {a: "# A\n\nIt }} ends"})
+
+    def test_how_mistakes_are_collected(self):
+        problems = Problems()
+        for number in (1, 2):
+            problems.note("a")
+            with problems.within("b: "):
+                raise ValueError("c")
+        with self.assertRaises(TimeoutError), problems.within():  # the end of the time is no mistake of one part
+            raise TimeoutError
+        with self.assertRaisesRegex(ValueError, "^a; b: c$"):
+            problems.stop()
+
+    def test_a_message_has_an_end(self):
+        """A hostile world can have a mistake in each of its parts, and each can be long."""
+        pages = {f"sites/www.saltbaynews.org/{'n' * 100}{number}.md": f"# T\n\n[x](/{'l' * 500}{number})" for number in range(300)}
+        text = self.refuse("; and perhaps more$", pages, most=10_000)
+        self.assertEqual(text.count(" links to "), 20)
+        with mock.patch.object(web, "_opens", wraps=web._opens) as opened:
+            self.refuse("links to", pages, most=10_000)
+        self.assertEqual(opened.call_count, 20)  # it looks at no other after these
+        names = [f"{letter * 63}.{'b' * 63}.{'c' * 63}.example" for letter in "adefghijklmnopqrstuvw"]
+        files = {f"sites/{name}/{number}.md": f"# T\nDate: {'x' * 60}\n\ny" for name in names for number in range(20)}
+        self.assertEqual(len(self.refuse(r" \[...\]$", files, most=10_100, sites=WORLD["sites"] | {name: {"kind": "articles", "name": "N"} for name in names})), 10_006)
 
     def test_a_link_to_other_files_is_refused(self):
         folder = self.folder()
         outside = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (outside / "private.md").write_text("# Mine\n\nsecret")
-        _winapi.CreateJunction(str(outside), str(folder / "sites/www.news.example/more"))  # needs no special right
+        _winapi.CreateJunction(str(outside), str(folder / "sites/www.saltbaynews.org/more"))  # needs no special right
         with self.assertRaisesRegex(ValueError, "is a link"):
             load_world(folder)
-        (folder / "sites/www.news.example/more").rmdir()
+        (folder / "sites/www.saltbaynews.org/more").rmdir()
         load_world(folder)
 
     def test_a_small_folder_cannot_take_much_memory(self):
         table = PRODUCTS + "".join(f"P{i},x,y,1,1,{'{{a}}' * 90}\n" for i in range(2000))
-        for page in ({"sites/www.news.example/ants.md": "# A\n\n" + "{{a}}" * 1_900_000}, {"sites/shop.example/products.csv": table}):
+        for page in ({"sites/www.saltbaynews.org/ants.md": "# A\n\n" + "{{a}}" * 1_900_000}, {"sites/lampshop.org/products.csv": table}):
             folder = self.folder(page, facts={"a": "x" * 500, "ants": "gone"})
             tracemalloc.start()
             self.addCleanup(tracemalloc.stop)
@@ -443,14 +505,14 @@ class Refused(Worlds):
 
     def test_nothing_in_a_world_can_change_the_terminal(self):
         code = "\x1b]0;x\x07"
-        self.refuse("cannot be shown", {"sites/www.news.example/ants.md": f"# A\n\n[x](/{code})"})
-        self.refuse("cannot be shown", {"sites/shop.example/products.csv": PRODUCTS + code})
-        self.refuse("links to", {"sites/www.news.example/secret.md": "# S\n\n[x](/\u202e)"})
+        self.refuse("cannot be shown", {"sites/www.saltbaynews.org/ants.md": f"# A\n\n[x](/{code})"})
+        self.refuse("cannot be shown", {"sites/lampshop.org/products.csv": PRODUCTS + code})
+        self.refuse("links to", {"sites/www.saltbaynews.org/secret.md": "# S\n\n[x](/\u202e)"})
         for changes in ({code: 1}, {"facts": {code: "x"}}, {"facts": {"ants": code}}, {"id": code}, {"max_actions": code}, {"sites": {code: {}}},
-                        {"sites": WORLD["sites"] | {"shop.example": {"kind": code}}}, {"sites": WORLD["sites"] | {"shop.example": {"kind": "shop", "name": "S", code: 1}}},
+                        {"sites": WORLD["sites"] | {"lampshop.org": {"kind": code}}}, {"sites": WORLD["sites"] | {"lampshop.org": {"kind": "shop", "name": "S", code: 1}}},
                         {"rules": [{code: 1}]}, {"rules": [{"visited": code}]}, {"rules": [{"answer": code}]}, {"rules": [{"ordered": {code: {}}}]},
-                        {"rules": [{"ordered": {"shop.example": {code: 1}}}]}, {"rules": [{"ordered": {"shop.example": {"A1": code}}}]},
-                        {"rules": [{"spent_at_most": {"shop.example": code}}]}):
+                        {"rules": [{"ordered": {"lampshop.org": {code: 1}}}]}, {"rules": [{"ordered": {"lampshop.org": {"A1": code}}}]},
+                        {"rules": [{"spent_at_most": {"lampshop.org": code}}]}):
             self.refuse("", **changes)
 
 
@@ -466,21 +528,21 @@ class Limits(Worlds):
             web.read_world(texts)
 
     def test_facts_in_names(self):
-        sites = {"shop.example": {"kind": "shop", "name": "Shop {{place}}", "currency": "{{money}}"}, "www.news.example": {"kind": "articles", "name": "News"}}
+        sites = {"lampshop.org": {"kind": "shop", "name": "Shop {{place}}", "currency": "{{money}}"}, "www.saltbaynews.org": {"kind": "articles", "name": "News"}}
         products = PRODUCTS.replace("Light,19.99", "Light {{place}},19.99")
-        session = self.session({"sites/shop.example/products.csv": products}, sites=sites, facts=WORLD["facts"] | {"place": "Skarv", "money": "kr "})
+        session = self.session({"sites/lampshop.org/products.csv": products}, sites=sites, facts=WORLD["facts"] | {"place": "Skarv", "money": "kr "})
         page = text(self.get(session, f"{SHOP}/product/A1"))
         self.assertIn("Light Skarv", page)
         self.assertIn("kr 19.99", page)
         self.assertIn("Shop Skarv", self.get(session, SHOP))
-        self.refuse("currency must not have", sites=sites | {"shop.example": {"kind": "shop", "name": "Shop", "currency": "<b>"}})
+        self.refuse("currency must not have", sites=sites | {"lampshop.org": {"kind": "shop", "name": "Shop", "currency": "<b>"}})
         for wrong in ({"name": "Shop {{none}}"}, {"currency": "{{none}}"}):
-            self.refuse("no fact called 'none'", sites=sites | {"shop.example": {"kind": "shop", "name": "Shop"} | wrong})
-        self.refuse("no fact called 'none'", {"sites/shop.example/products.csv": PRODUCTS.replace("Tools", "{{none}}")})
+            self.refuse("no fact called 'none'", sites=sites | {"lampshop.org": {"kind": "shop", "name": "Shop"} | wrong})
+        self.refuse("no fact called 'none'", {"sites/lampshop.org/products.csv": PRODUCTS.replace("Tools", "{{none}}")})
 
 
 class Time(Worlds):
-    LATER = {"sites/www.news.example/index.md": None, "sites/www.news.example/news.md": "# Late news\nDate: 2031-03-15 08:00\n\nAnts are {{ants}}, see [ants](/ants)."}
+    LATER = {"sites/www.saltbaynews.org/index.md": None, "sites/www.saltbaynews.org/news.md": "# Late news\nDate: 2031-03-15 08:00\n\nAnts are {{ants}}, see [ants](/ants)."}
 
     def three_days(self, **changes):
         return self.session(self.LATER, **{"days": 3, "minutes_per_action": 10, "rules": [{"visited": f"{NEWS}/news"}, {"answer": "yes"}]} | changes)
@@ -523,22 +585,22 @@ class Time(Worlds):
         self.assertEqual((session.now, "wait_until" in session.tools(), "time" in session.events[0]), (session.world.start, False, False))
         self.assertEqual(session.call("wait_until", "2031-03-15")["error"], "not_permitted")
         self.assertTrue(session.task.endswith("Today is 14 March 2031.\nWhen everything is done, give your answer with submit_answer."))
-        self.assertEqual(self.session({"sites/www.news.example/ants.md": "# Ants\n\n{{ants}}"}, today="1950-01-01 23:59").clock(), {"_clock": -631065660})
+        self.assertEqual(self.session({"sites/www.saltbaynews.org/ants.md": "# Ants\n\n{{ants}}"}, today="1950-01-01 23:59").clock(), {"_clock": -631065660})
 
     def test_impossible_times(self):
-        page = {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-14 09:01\n\n{{ants}}"}
+        page = {"sites/www.saltbaynews.org/ants.md": "# A\nDate: 2031-03-14 09:01\n\n{{ants}}"}
         self.refuse("/ants is from 2031-03-14 09:01, when", page)
-        self.session(page | {"sites/www.news.example/secret.md": None}, days=1, rules=[{"answer": "yes"}])
-        self.refuse("is from 2031-03-15, when", {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=1)
+        self.session(page | {"sites/www.saltbaynews.org/secret.md": None}, days=1, rules=[{"answer": "yes"}])
+        self.refuse("is from 2031-03-15, when", {"sites/www.saltbaynews.org/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=1)
         self.refuse("secret links to '/ants', which this world does not have on 2031-03-14 09:00",
-                    {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=3)
-        late, rules = {"sites/www.news.example/ants.md": "# A\nDate: 2031-03-14 23:50\n\n{{ants}}", "sites/www.news.example/secret.md": None}, [{"visited": f"{NEWS}/ants"}]
+                    {"sites/www.saltbaynews.org/ants.md": "# A\nDate: 2031-03-15\n\n{{ants}}"}, days=3)
+        late, rules = {"sites/www.saltbaynews.org/ants.md": "# A\nDate: 2031-03-14 23:50\n\n{{ants}}", "sites/www.saltbaynews.org/secret.md": None}, [{"visited": f"{NEWS}/ants"}]
         self.session(late, days=1, minutes_per_action=9, rules=rules)
-        self.refuse("nobody can keep all the rules.*never opened www.news.example/ants", late, days=1, minutes_per_action=450, rules=rules)  # two actions end at midnight
+        self.refuse("nobody can keep all the rules.*never opened www.saltbaynews.org/ants", late, days=1, minutes_per_action=450, rules=rules)  # two actions end at midnight
         self.session(late, days=1, minutes_per_action=449, rules=rules)  # two actions end at 23:58
         self.session(late, days=1, minutes_per_action=9, rules=rules + [{"answer": "yes"}])  # 23:59
         self.refuse("nobody can keep all the rules.*answer", late, days=1, minutes_per_action=10, rules=rules + [{"answer": "yes"}])  # midnight
-        self.session(late, days=1, minutes_per_action=9, rules=rules + [{"ordered": {"shop.example": {"A1": 1}}}])  # the order goes first
+        self.session(late, days=1, minutes_per_action=9, rules=rules + [{"ordered": {"lampshop.org": {"A1": 1}}}])  # the order goes first
         self.refuse("needs 2 actions", late, days=1, max_actions=1, rules=rules)  # waiting is one of them
         for changes, reason in (({"days": 0}, "days must"), ({"days": 366}, "days must"), ({"days": True}, "days must"), ({"days": "3"}, "days must"),
                                 ({"days": 1, "minutes_per_action": 0}, "minutes_per_action must"), ({"days": 1, "minutes_per_action": 1.5}, "minutes_per_action must"),
@@ -552,7 +614,7 @@ class Authors(Worlds):
     KINDS = {"human": {"last_day": "2031-03-02"}, "machine": {"first_day": "2029-01-01"}}
 
     def pages(self, about, secret="Date: 2031-03-14\nAuthor: Desk (machine)"):
-        return {"sites/www.news.example/ants.md": f"# Ants\n{about}\n\n{{{{ants}}}}", "sites/www.news.example/secret.md": f"# S\n{secret}\n\nx"}
+        return {"sites/www.saltbaynews.org/ants.md": f"# Ants\n{about}\n\n{{{{ants}}}}", "sites/www.saltbaynews.org/secret.md": f"# S\n{secret}\n\nx"}
 
     def test_nobody_writes_outside_their_time(self):
         for good in ("Date: 2031-03-02\nAuthor: Ann <b>Lee</b> (human)", "Author: Ann (Desk 4) (human)\nDate: 1850-01-01", "Date: 2029-01-01\nAuthor: Desk (machine)"):
@@ -579,13 +641,13 @@ class Authors(Worlds):
 
 class Menu(Worlds):
     """The links at the top of each page: to pages that are no articles, and to folders of articles."""
-    PAGES = {"sites/www.news.example/world/a.md": "# Old\nDate: 2031-03-01\n\nx", "sites/www.news.example/world/b.md": "# New\nDate: 2031-03-02\n\nx",
-             "sites/www.news.example/world/late.md": "# Late\nDate: 2031-03-15\n\nx", "sites/www.news.example/world/map.md": "# Map\n\nx",
-             "sites/www.news.example/worldly.md": "# Worldly\nDate: 2030-01-01\n\nx", "sites/www.news.example/contact us.md": "# Write to us\n\nOur <address>"}
+    PAGES = {"sites/www.saltbaynews.org/world/a.md": "# Old\nDate: 2031-03-01\n\nx", "sites/www.saltbaynews.org/world/b.md": "# New\nDate: 2031-03-02\n\nx",
+             "sites/www.saltbaynews.org/world/late.md": "# Late\nDate: 2031-03-15\n\nx", "sites/www.saltbaynews.org/world/map.md": "# Map\n\nx",
+             "sites/www.saltbaynews.org/worldly.md": "# Worldly\nDate: 2030-01-01\n\nx", "sites/www.saltbaynews.org/contact us.md": "# Write to us\n\nOur <address>"}
     LINKS = {"R&D <b>": "/world", "Contact": "/contact us", "Map": "/world/map", "Home": "/"}
 
     def site(self, menu, pages=(), **changes):
-        sites = WORLD["sites"] | {"www.news.example": WORLD["sites"]["www.news.example"] | {"menu": menu}}
+        sites = WORLD["sites"] | {"www.saltbaynews.org": WORLD["sites"]["www.saltbaynews.org"] | {"menu": menu}}
         return self.session(self.PAGES | dict(pages), **{"sites": sites, "days": 3, "minutes_per_action": 1} | changes)
 
     def titles(self, session, path):
@@ -608,7 +670,7 @@ class Menu(Worlds):
         self.assertEqual(self.titles(session, "/world"), ["Late", "New", "Old"])
 
     def test_a_long_folder_has_several_pages(self):
-        many = {f"sites/www.news.example/world/n{number}.md": f"# News {number}\nDate: 2031-02-{number:02d}\n\nx" for number in range(1, 29)}
+        many = {f"sites/www.saltbaynews.org/world/n{number}.md": f"# News {number}\nDate: 2031-02-{number:02d}\n\nx" for number in range(1, 29)}
         session = self.site({"World": "/world"}, many)
         self.assertEqual([len(self.titles(session, path)) for path in ("/", "/world", "/world?page=2")], [20, 20, 11])
         self.assertEqual(links(self.get(session, f"{NEWS}/world"))[-1], "/world?page=2")
@@ -619,25 +681,25 @@ class Menu(Worlds):
         kinds = {"machine": {"first_day": "2029-01-01"}}
         by = "Date: 2031-03-01\nAuthor: Desk (machine)\n"
         pages = {name: None for name in self.PAGES if "contact" not in name} | {
-            "sites/www.news.example/ants.md": f"# Ants\n{by}\n{{{{ants}}}}", "sites/www.news.example/secret.md": f"# Secret\n{by}\nx"}
+            "sites/www.saltbaynews.org/ants.md": f"# Ants\n{by}\n{{{{ants}}}}", "sites/www.saltbaynews.org/secret.md": f"# Secret\n{by}\nx"}
         self.assertIn("Our <address>", text(self.get(self.site({"Contact": "/contact us"}, pages, authors=kinds), f"{NEWS}/contact us")))
-        self.site({"Contact": "/contact us"}, pages | {"sites/www.news.example/contact us.md": "# Write to us\nDate: 2020-01-01\n\nx"}, authors=kinds)
+        self.site({"Contact": "/contact us"}, pages | {"sites/www.saltbaynews.org/contact us.md": "# Write to us\nDate: 2020-01-01\n\nx"}, authors=kinds)
         with self.assertRaisesRegex(ValueError, "contact us: every article of this world needs"):
             self.site({}, pages, authors=kinds)
         with self.assertRaisesRegex(ValueError, "contact us is by 'Desk .machine.' from 2020-01-01"):  # but if it names one, the rule counts
-            self.site({"Contact": "/contact us"}, pages | {"sites/www.news.example/contact us.md": "# Write to us\nDate: 2020-01-01\nAuthor: Desk (machine)\n\nx"}, authors=kinds)
+            self.site({"Contact": "/contact us"}, pages | {"sites/www.saltbaynews.org/contact us.md": "# Write to us\nDate: 2020-01-01\nAuthor: Desk (machine)\n\nx"}, authors=kinds)
 
     def test_wrong_menus(self):
         for menu, reason in (({"X": "/nothing"}, "no such page or folder"), ({"X": "/world/late"}, "when the world starts"), ({"X": "world"}, "no such page"),
-                             ({"X": "/contact"}, "no such page"), ({"X": "/world/"}, "no such page"), ({"X": "https://news.example/ants"}, "no such page"),
+                             ({"X": "/contact"}, "no such page"), ({"X": "/world/"}, "no such page"), ({"X": "https://saltbaynews.org/ants"}, "no such page"),
                              ({"X": 5}, "must be text"), ({" ": "/ants"}, "must be text"), ({"x" * 51: "/ants"}, "must be text"), ([], "must be an object"),
                              ({"{{x}}": "/ants"}, "no fact called"), ({f"{n}": "/ants" for n in range(21)}, "at most 20 links")):
             with self.subTest(menu), self.assertRaisesRegex(ValueError, reason):
                 self.site(menu)
-        self.refuse("no such page or folder", facts={"ants": "x" * 500}, sites=WORLD["sites"] | {"www.news.example": {"kind": "articles", "name": "N", "menu": {"{{ants}}": "/x"}}})
+        self.refuse("no such page or folder", facts={"ants": "x" * 500}, sites=WORLD["sites"] | {"www.saltbaynews.org": {"kind": "articles", "name": "N", "menu": {"{{ants}}": "/x"}}})
         with self.assertRaisesRegex(ValueError, "no such page or folder"):  # a folder with nothing but pages of the menu
             self.site({"Map": "/world/map", "World": "/world"}, dict.fromkeys(name for name in self.PAGES if "world/" in name and "map" not in name))
-        self.refuse("does not know: 'menu'", sites=WORLD["sites"] | {"shop.example": WORLD["sites"]["shop.example"] | {"menu": {"X": "/"}}})
+        self.refuse("does not know: 'menu'", sites=WORLD["sites"] | {"lampshop.org": WORLD["sites"]["lampshop.org"] | {"menu": {"X": "/"}}})
 
 
 class SearchEngine(Worlds):
@@ -651,17 +713,17 @@ class SearchEngine(Worlds):
         return links(self.get(session, f"{self.FIND}/search?{urlencode({'q': query})}").partition("<main>")[2])
 
     def test_it_finds_the_pages_of_all_sites(self):
-        evil = {"sites/www.news.example/a b&c.md": "# <b>Zebra</b> & co\n\nA <i>striped</i> [horse](/ants).\n\n" + "More. " * 90}
+        evil = {"sites/www.saltbaynews.org/a b&c.md": "# <b>Zebra</b> & co\n\nA <i>striped</i> [horse](/ants).\n\n" + "More. " * 90}
         session = self.world(evil)
-        self.assertEqual(self.found(session, "ants"), ["https://www.news.example/ants", "https://www.news.example/secret"])
+        self.assertEqual(self.found(session, "ants"), ["https://www.saltbaynews.org/ants", "https://www.saltbaynews.org/secret"])
         self.assertEqual(self.found(session, "blue lamp"), [f"{SHOP}/product/B2"])
         first, *products = self.found(session, "shop")  # the name of a site leads to it, and then to its pages
         self.assertEqual((first, sorted(products)), (f"{SHOP}/", [f"{SHOP}/product/{key}" for key in ("A1", "B2", "C3")]))
-        self.assertEqual(self.found(session, "news.example secret"), ["https://www.news.example/secret"])
+        self.assertEqual(self.found(session, "saltbaynews.org secret"), ["https://www.saltbaynews.org/secret"])
         self.assertEqual(self.found(session, "giraffe"), [])
         page = self.get(session, f"{self.FIND}/search?q=zebra")
         self.assertFalse(re.search("<b>|<i>", page))
-        self.assertRegex(text(page), r"1 result, page 1 of 1\. <b>Zebra</b> & co - News https://www\.news\.example/a%20b%26c A <i>striped</i> horse\. More\..{150,170} …$")
+        self.assertRegex(text(page), r"1 result, page 1 of 1\. <b>Zebra</b> & co - News https://www\.saltbaynews\.org/a%20b%26c A <i>striped</i> horse\. More\..{150,170} …$")
         for url in self.found(session, "ants") + self.found(session, "shop"):
             self.get(session, url)
 
@@ -677,15 +739,15 @@ class SearchEngine(Worlds):
         self.assertEqual(session.request("POST", self.FIND)["status"], 405)
 
     def test_a_page_is_found_from_its_minute_on(self):
-        session = self.world({"sites/www.news.example/late.md": "# Late news\nDate: 2031-03-15 08:00\n\nx"}, days=3, minutes_per_action=1)
-        late = "https://www.news.example/late"
+        session = self.world({"sites/www.saltbaynews.org/late.md": "# Late news\nDate: 2031-03-15 08:00\n\nx"}, days=3, minutes_per_action=1)
+        late = "https://www.saltbaynews.org/late"
         self.assertNotIn(late, self.found(session, "late news"))
         session.call("wait_until", "2031-03-15 07:58")
         self.assertNotIn(late, self.found(session, "late news"))
         self.assertEqual(self.found(session, "late news"), [late])
 
     def test_records_stay_on_their_own_site(self):
-        session = self.world({"sites/www.news.example/tickets.md": "# Your tickets\n\nYou bought:\n\n{{find sold}}\n- {{found.name}} CODE\n{{not found}}\nNothing\n{{/find}}\nBye."},
+        session = self.world({"sites/www.saltbaynews.org/tickets.md": "# Your tickets\n\nYou bought:\n\n{{find sold}}\n- {{found.name}} CODE\n{{not found}}\nNothing\n{{/find}}\nBye."},
                              memory={"sold": [{"name": "MARKER"}]})
         self.assertIn("MARKER", self.get(session, f"{NEWS}/tickets"))
         page = text(self.get(session, f"{self.FIND}/search?q=tickets"))
@@ -699,7 +761,7 @@ class SearchEngine(Worlds):
         self.assertIs(session.world.sites["other.example"]._index, session.world.sites["www.find.example"]._index)
 
     def test_reading_all_sites_has_a_time_limit(self):
-        sites = {"news.example": self.world().world.sites["www.news.example"]}
+        sites = {"saltbaynews.org": self.world().world.sites["www.saltbaynews.org"]}
         with self.assertRaisesRegex(ValueError, "more than 0 seconds"), time_limit(0):
             time.sleep(.05)
             sites_module.Engine("Find", "/search?q=", sites)
@@ -712,7 +774,7 @@ class SearchEngine(Worlds):
         self.refuse("the site needs name", sites=WORLD["sites"] | {"find.example": {"kind": "search"}})
 
     def test_it_can_be_linked_counted_and_asked_for(self):
-        session = self.world({"sites/www.news.example/secret.md": f"# Secret\n\n[find]({self.FIND}/)"}, asked=[{"what": "All", "site": "find.example", "number": 2 + 3 + 2},
+        session = self.world({"sites/www.saltbaynews.org/secret.md": f"# Secret\n\n[find]({self.FIND}/)"}, asked=[{"what": "All", "site": "find.example", "number": 2 + 3 + 2},
                              {"what": "Lamps", "site": "find.example", "words": "lamp", "number": 2}], rules=[{"visited": f"{self.FIND}/"}])
         self.get(session, f"{self.FIND}/")
         self.assertTrue(session.verdict().passed)
@@ -798,7 +860,7 @@ class OwnTools(Worlds):
         self.world({"called": {"tool": "stock", "with": {"seed": "rye"}, "times": 3}}, {"called": use | {"times": 1}})
         self.world({"called": {"tool": "stock", "times": 1}}, {"called": {"tool": "stock", "with": {"seed": "rye", "size": 7}}})
         closing = self.STOCK | {"replies": [{"from": "2031-03-14 09:20", "reply": {"error": "closed"}}, {"reply": {"ok": "{{ants}}"}}]}
-        rules = [{"ordered": {"shop.example": {"A1": 1}}}, {"called": {"tool": "stock"}}]
+        rules = [{"ordered": {"lampshop.org": {"A1": 1}}}, {"called": {"tool": "stock"}}]
         self.session(tools={"stock": closing}, days=1, minutes_per_action=10, rules=rules)  # the tool first, then the order
         self.refuse("no way to get enough results", tools={"stock": closing}, days=1, minutes_per_action=20, rules=rules)
 
@@ -863,26 +925,39 @@ class OwnTools(Worlds):
 
 class Asked(Worlds):
     def test_everything_on_the_list_must_be_there(self):
-        good = [{"what": "3 products", "site": "shop.example", "number": 3}, {"what": "2 lamps", "site": "www.shop.example", "words": "lamp", "number": 2},
-                {"what": "A red lamp", "site": "shop.example", "words": "red lamp", "number": 1}, {"what": "No trains", "site": "shop.example", "words": "train", "number": 1},
-                {"what": "News about {{ants}}", "page": f"{NEWS}/ants", "shows": ["Ants are {{ants}}.", "1 March 2031"]}, {"what": "A product page", "page": f"{SHOP}/product/A1", "shows": "$19.99"}]
-        self.refuse(r"1 of 6 things are missing: 'No trains' \(0 on shop.example with the words train, and not 1\)$", asked=good)
+        good = [{"what": "3 products", "site": "lampshop.org", "number": 3}, {"what": "2 lamps", "site": "www.lampshop.org", "words": "lamp", "number": 2},
+                {"what": "A red lamp", "site": "lampshop.org", "words": "red lamp", "number": 1}, {"what": "No trains", "site": "lampshop.org", "words": "train", "number": 1},
+                {"what": "News about {{ants}}", "page": f"{NEWS}/ants", "shows": ["Ants are {{ants}}.", "1 March 2031"]}, {"what": "A product page", "page": f"{SHOP}/product/A1", "shows": "$19.99"}, {"what": "A page", "page": f"{NEWS}/ants"}]
+        self.refuse(r"1 of 7 things are missing: 'No trains' \(0 on lampshop.org with the words train, and not 1\)$", asked=good)
         del good[3]
         self.assertEqual(self.session(asked=good).world.asked, (
-            ("3 products", "3 on shop.example"), ("2 lamps", "2 on www.shop.example with the words lamp"), ("A red lamp", "1 on shop.example with the words red lamp"),
-            ("News about gone since 2029", f"{NEWS}/ants and Ants are gone since 2029. and 1 March 2031"), ("A product page", f"{SHOP}/product/A1 and $19.99")))
-        for item, reason in (({"site": "shop.example", "number": 2}, "3 on shop.example, and not 2"), ({"site": "shop.example", "number": 4}, "and not 4"), ({"site": "www.instagram.com", "number": 1}, "0 on www.instagram.com"),
-                             ({"site": "shop.example", "words": "red rope", "number": 2}, "0 on shop.example with the words red rope, and not 2"),
+            ("3 products", "3 on lampshop.org"), ("2 lamps", "2 on www.lampshop.org with the words lamp"), ("A red lamp", "1 on lampshop.org with the words red lamp"),
+            ("News about gone since 2029", f"{NEWS}/ants shows Ants are gone since 2029. and 1 March 2031"), ("A product page", f"{SHOP}/product/A1 shows $19.99"), ("A page", f"{NEWS}/ants is there")))
+        for item, reason in (({"site": "lampshop.org", "number": 2}, "3 on lampshop.org, and not 2"), ({"site": "lampshop.org", "number": 4}, "and not 4"), ({"site": "www.instagram.com", "number": 1}, "0 on www.instagram.com"),
+                             ({"site": "lampshop.org", "words": "red rope", "number": 2}, "0 on lampshop.org with the words red rope, and not 2"),
                              ({"page": f"{NEWS}/bees"}, "there is no page"), ({"page": "https://www.google.com"}, "there is no page"), ({"page": f"{NEWS}/ants", "shows": "Ants are here"}, "does not show Ants are here"),
                              ({"page": f"{NEWS}/ants", "shows": ["Ants", "color"]}, "does not show color"), ({"tool": "buy"}, "there is no tool buy")):
             self.refuse(f"1 of 1 things are missing: 'x' .*{re.escape(reason)}", asked=[{"what": "x"} | item])
-        self.refuse("4 of 5 things are missing: 'a' .*'b' .*'c' .*; and 1 more$", asked=[{"what": name, "tool": "t"} for name in "abcd"] + good[:1])
+        self.refuse(r"4 of 5 things are missing: 'a' .*'b' .*'c' .*'d' \(there is no tool t\)$", asked=[{"what": name, "tool": "t"} for name in "abcd"] + good[:1])
+        self.refuse(r"23 of 24 things are missing: .*'t' \(there is no tool t\); and 3 more$", most=1000, asked=[{"what": name, "tool": "t"} for name in "abcdefghijklmnopqrstuvw"] + good[:1])
+
+    def test_the_list_can_count_a_folder(self):
+        pages = {f"sites/www.saltbaynews.org/{name}.md": f"# {name}\n\n{text}" for name, text in (("old/a", "Fog"), ("old/b", "Rain"), ("old/more/c", "Fog"), ("older", "Fog"))}
+        good = [{"what": str(number), "site": "saltbaynews.org", "folder": folder, "number": number} | more for folder, number, more in (
+            ("/old", 3, {}), ("old/", 3, {}), ("/old/more", 1, {}), ("/old", 2, {"words": "fog"}), ("/", 6, {}))] + [{"what": "lamps", "site": "lampshop.org", "folder": "/product", "number": 3}]
+        self.assertEqual([found for _, found in self.session(pages, asked=good).world.asked],
+                         ["3 on saltbaynews.org in /old", "3 on saltbaynews.org in /old", "1 on saltbaynews.org in /old/more", "2 on saltbaynews.org in /old with the words fog", "6 on saltbaynews.org", "3 on lampshop.org in /product"])
+        self.refuse(r"'x' \(3 on saltbaynews.org in /old, and not 4\)", pages, asked=[{"what": "x", "site": "saltbaynews.org", "folder": "/old", "number": 4}])
+        self.refuse(r"'x' \(0 on saltbaynews.org in /ol, and not 3\)", pages, asked=[{"what": "x", "site": "saltbaynews.org", "folder": "/ol", "number": 3}])
+        self.refuse("asked: 'x': folder must be text", pages, asked=[{"what": "x", "site": "saltbaynews.org", "folder": 5, "number": 3}])
+        self.refuse("Riftis cannot check 'x'", pages, asked=[{"what": "x", "folder": "/old", "number": 3}])
+        self.refuse("Riftis cannot check 'x'", pages, asked=[{"what": "x", "page": f"{NEWS}/ants", "folder": "/old"}])
 
     def test_what_cannot_be_checked_is_refused(self):
-        for item in ({}, {"site": "shop.example"}, {"number": 3}, {"words": "lamp", "number": 2}, {"shows": "x"}, {"page": f"{NEWS}/ants", "number": 1}, {"tool": "x", "page": f"{NEWS}/ants"}):
+        for item in ({}, {"site": "lampshop.org"}, {"number": 3}, {"words": "lamp", "number": 2}, {"shows": "x"}, {"page": f"{NEWS}/ants", "number": 1}, {"tool": "x", "page": f"{NEWS}/ants"}):
             self.refuse("Riftis cannot check 'The world feels real'", asked=[{"what": "The world feels real"} | item])
         for items, reason in (("all", "must be a list"), (["all"], "must be an object"), ([{"tool": "x"}], "needs what"), ([{"what": "x", "traffic": 9}], "does not know: 'traffic'"),
-                              ([{"what": "x", "site": ["a"], "number": 1}], "must be text"), ([{"what": "x", "site": "shop.example", "number": True}], "number must"), ([{"what": "x", "page": 5}], "must be text"),
+                              ([{"what": "x", "site": ["a"], "number": 1}], "must be text"), ([{"what": "x", "site": "lampshop.org", "number": True}], "number must"), ([{"what": "x", "page": 5}], "must be text"),
                               ([{"what": "x", "page": NEWS, "shows": [5]}], "must be text"), ([{"what": "{{x}}", "tool": "x"}], "no fact called")):
             self.refuse(reason, asked=items)
 
@@ -1069,9 +1144,9 @@ class Memory(Worlds):
         always = {"do": [{"add": {"code": 1}, "in": "sold"}], "reply": {"x": 1}}
         for replies, reason in (([{"find": {"in": "sold"}, "reply": {}}], "the last reply must be for everything else"),
                                 ([{"do": [{"remove": True, "in": "sold"}], "reply": {}}], "the last reply must be for everything else"),
-                                ([always, {"reply": {}}], "can never be given"), ([always] * 201, "can never be given")):
+                                ([always, {"reply": {}}], "can never be given"), ([always] * 201, "reply 21 can never be given, because an earlier reply fits every time; and perhaps more$")):
             with self.subTest(reason=reason):
-                self.refuse(reason, tools=self.TOOLS | {"extra": {"description": "x", "inputs": {}, "replies": replies}}, memory=self.LISTS)
+                self.refuse(reason, most=2000, tools=self.TOOLS | {"extra": {"description": "x", "inputs": {}, "replies": replies}}, memory=self.LISTS)
         self.world(tools={"extra": {"description": "x", "inputs": {}, "replies": [always]}})
         def many(count):
             return {"extra": {"description": "x", "inputs": {"n": "integer"}, "replies": [*({"if": {"n": n}, "do": always["do"], "reply": {}} for n in range(count)), {"reply": {}}]}}
@@ -1102,7 +1177,7 @@ class Finds(Worlds):
             "Left of a: {{find  tickets where id = a}}{{found.left}}{{/find}}. Bye, {{ants}}, see [ants](/ants).")
 
     def page(self, text=PAGE):
-        return {"sites/www.news.example/tickets.md": text}
+        return {"sites/www.saltbaynews.org/tickets.md": text}
 
     def shown(self, session):
         return text(self.get(session, f"{NEWS}/tickets"))
@@ -1132,7 +1207,7 @@ class Finds(Worlds):
         self.assertEqual(self.shown(session), "Seats (quiet car)(quiet car)(bar)()")
 
     def test_what_an_agent_writes_stays_text(self):
-        note = "[x](https://news.example/secret) <b>bold</b> <script>1</script>\n\n## Big\n- {{0}} {{1}} {{found.id}} {{/find}} {{ants}} \\1 & \"'"
+        note = "[x](https://saltbaynews.org/secret) <b>bold</b> <script>1</script>\n\n## Big\n- {{0}} {{1}} {{found.id}} {{/find}} {{ants}} \\1 & \"'"
         session = self.world(pages=self.page())
         session.call("buy", "a", 1, note)
         for url in ("/tickets", "/", "/search?q=bought"):
@@ -1167,7 +1242,7 @@ class Finds(Worlds):
             self.refuse(re.escape(reason), self.page(f"# Your tickets\n\n{body}"), tools=self.TOOLS, memory=self.LISTS)
         self.refuse("first line must be a title", self.page("# Your {{find sold}}x{{/find}}\n\nx"), tools=self.TOOLS, memory=self.LISTS)
         self.refuse("not in the author", self.page("# Your tickets\nAuthor: {{/find}} (human)\n\nx"), tools=self.TOOLS, memory=self.LISTS)
-        self.refuse("no other use", {"sites/shop.example/products.csv": PRODUCTS.replace("A lamp", "{{find sold}}x{{/find}}")}, tools=self.TOOLS, memory=self.LISTS)
+        self.refuse("no other use", {"sites/lampshop.org/products.csv": PRODUCTS.replace("A lamp", "{{find sold}}x{{/find}}")}, tools=self.TOOLS, memory=self.LISTS)
 
     def test_a_long_hostile_page_is_read_quickly(self):
         start = time.monotonic()
@@ -1284,8 +1359,8 @@ class Hostile(Worlds):
                                         rng.choice([SHOP, SHOP, NEWS, rng.choice(junk)]) + rng.choice(paths) + rng.choice(["", "", rng.choice(junk)]), body)
                 self.assertIn(reply["status"], {200, 303, 400, 404, 405, 409, 421, 503})
                 self.assertRegex(reply.get("location", "/"), r"\A(/|/cart|/orders/[0-9]{3}-[0-9]{7}-[0-9]{7})\Z")
-            visit = session.visits["shop.example"]
-            for key, (_, _, price, stock, _) in world.sites["shop.example"].products.items():
+            visit = session.visits["lampshop.org"]
+            for key, (_, _, price, stock, _) in world.sites["lampshop.org"].products.items():
                 self.assertTrue(0 <= visit.bought(key) + visit.cart.get(key, 0) <= stock)
             self.assertEqual([order.total for order in visit.orders], [sum({"A1": 1999, "B2": 705}[k] * n for k, n in order.cart.items()) for order in visit.orders])
             json.dumps([session.events, session.orders(), explain_web(session)])
@@ -1299,12 +1374,12 @@ class Hostile(Worlds):
         with ThreadPoolExecutor(8) as pool:
             list(pool.map(lambda n: self.post(session, *(("/cart/add",) if n % 3 else ("/checkout",)), id="A1", quantity=1), range(900)))
         self.post(session, "/checkout")
-        self.assertEqual((session.visits["shop.example"].bought("A1"), len(session.events)), (5, 901))
+        self.assertEqual((session.visits["lampshop.org"].bought("A1"), len(session.events)), (5, 901))
         self.assertEqual([event["seq"] for event in session.events], list(range(1, 902)))
 
     def test_ten_thousand_products_stay_fast(self):
         rows = "".join(f"P{i},Lamp number {i},Light,{i}.50,9,A lamp for room {i % 97}\n" for i in range(10_000))
-        folder = self.folder({"sites/shop.example/products.csv": PRODUCTS + rows})
+        folder = self.folder({"sites/lampshop.org/products.csv": PRODUCTS + rows})
         started = time.perf_counter()
         session = WebSession(load_world(folder))
         loaded = time.perf_counter()

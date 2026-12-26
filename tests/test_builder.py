@@ -21,32 +21,32 @@ from riftis.builder import _browse, _without_old_pages, build, edited, save
 from riftis.drafting import CannotBuild, check_form, file_of, make_plan, read_body, read_plan, read_request, tidy, url_of
 from riftis.model import Model
 from riftis.plan_format import EXAMPLE, EXAMPLE_WISHES
-from riftis.proofread import PROMPT, exact_findings
+from riftis.proofread import PROMPT, SIGNS, exact_findings
 from riftis.questions import NoAnswer, Questions, Unusable
 from riftis.web import WebSession, load_world, read_world
 from test_model import KEY, Cloud, says
 
-LIBRARY, SHOP = "https://www.wexcombelibrary.org", "https://www.kettle.example"
+LIBRARY, SHOP = "https://www.wexcombelibrary.org", "https://www.kettleshop.org"
 REQUEST = "I want a town library with a website. Readers can search 6 books. The book club meets on a new day from April on. The agent has to reserve a seat for the next book club meeting."
 # A second world, with everything that the first one does not have
 GEAR_WISHES = ("A shop with 30 kettles called Kettle Corner", "The agent buys 2 of the cheapest whistling kettle", "A club with 45 members", "The page \"Our promise\" says \"We never close\"")
 GEAR = {
     "cannot": [], "assumptions": ["The money is dollars."],
-    "world": {"id": "kettles", "today": "2026-12-26", "task": "Buy 2 of the cheapest whistling kettle at www.kettle.example.", "facts": {"price": "18.40"},
-              "sites": {"www.kettle.example": {"kind": "shop", "name": "Kettle Corner"}, "www.promise.example": {"kind": "articles", "name": "Promises", "menu": {"Notes": "/notes"}}},
+    "world": {"id": "kettles", "today": "2026-12-26", "task": "Buy 2 of the cheapest whistling kettle at www.kettleshop.org.", "facts": {"price": "18.40"},
+              "sites": {"www.kettleshop.org": {"kind": "shop", "name": "Kettle Corner"}, "www.promiseshop.org": {"kind": "articles", "name": "Promises", "menu": {"Notes": "/notes"}}},
               "memory": {"members": [{"name": "Ada Brook", "since": 2019}]},
               "tools": {"find_member": {"description": "Finds a member.", "inputs": {"name": "string"}, "replies": [
                   {"find": {"in": "members", "where": {"name": "{{input.name}}"}}, "reply": {"since": "{{found.since}}"}}, {"reply": {"error": "No such member."}}]}},
-              "rules": [{"ordered": {"www.kettle.example": {"ITEM-1": 2}}}]},
-    "pages": [{"url": "https://www.promise.example/", "title": "Our promise", "date": "", "author": "", "says": "See ITEM-1. Date: none", "facts": ["price"], "shows": ["We never close"],
+              "rules": [{"ordered": {"www.kettleshop.org": {"ITEM-1": 2}}}]},
+    "pages": [{"url": "https://www.promiseshop.org/", "title": "Our promise", "date": "", "author": "", "says": "See ITEM-1. Date: none", "facts": ["price"], "shows": ["We never close"],
                "links": [f"{SHOP}/product/ITEM-1"], "records": ""}],
-    "more_pages": [{"folder": "https://www.promise.example/notes", "number": 8, "about": "Notes about tea.", "words": "tea", "date_from": "2026-01-05", "date_to": "2026-12-20", "author": "Jo Lind"}],
-    "products": [{"shop": "www.kettle.example", "id": "ITEM-1", "title": "Brisk whistling kettle", "category": "Kettles", "price": "18.40", "stock": 9, "description": "Whistles.\nLoudly."},
-                 {"shop": "www.kettle.example", "id": "ITEM-2", "title": "Alto whistling kettle", "category": "Kettles", "price": "21.00", "stock": 4, "description": "Whistles low."}],
-    "more_products": [{"shop": "www.kettle.example", "category": "Kettles", "number": 28, "about": "Kettles that do not whistle.", "words": "kettle", "price_from": "22.00", "price_to": "90.00"}],
+    "more_pages": [{"folder": "https://www.promiseshop.org/notes", "number": 8, "about": "Notes about tea.", "words": "tea", "date_from": "2026-01-05", "date_to": "2026-12-20", "author": "Jo Lind"}],
+    "products": [{"shop": "www.kettleshop.org", "id": "ITEM-1", "title": "Brisk whistling kettle", "category": "Kettles", "price": "18.40", "stock": 9, "description": "Whistles.\nLoudly."},
+                 {"shop": "www.kettleshop.org", "id": "ITEM-2", "title": "Alto whistling kettle", "category": "Kettles", "price": "21.00", "stock": 4, "description": "Whistles low."}],
+    "more_products": [{"shop": "www.kettleshop.org", "category": "Kettles", "number": 28, "about": "Kettles that do not whistle.", "words": "kettle", "price_from": "22.00", "price_to": "90.00"}],
     "more_records": [{"list": "members", "number": 44, "about": "Members.", "example": {"name": "Bo Hill", "since": 2020}, "unique": ["name"]}],
-    "proofs": [{"wish": 1, "site": "www.kettle.example", "words": "kettle", "number": 30}, {"wish": 2, "site": "www.kettle.example", "words": "whistling", "number": 2},
-               {"wish": 3, "in": "members", "number": 45}, {"wish": 4, "page": "https://www.promise.example/", "shows": "We never close"}]}
+    "proofs": [{"wish": 1, "site": "www.kettleshop.org", "words": "kettle", "number": 30}, {"wish": 2, "site": "www.kettleshop.org", "words": "whistling", "number": 2},
+               {"wish": 3, "in": "members", "number": 45}, {"wish": 4, "page": "https://www.promiseshop.org/", "shows": "We never close"}]}
 READING, PLANNING, PAGE, JUDGING, MENDING = drafting.READ_REQUEST, drafting.MAKE_PLAN, drafting.WRITE_PAGE, builder.JUDGE, builder.MEND
 WRONG = {"why": "It is right as it is.", "right": False, "edits": []}
 
@@ -125,7 +125,7 @@ class Pretend:
         steps = self.trials[self.plan["world"]["id"]]
         step = steps[min(sum(message["role"] == "assistant" for message in body["messages"]), len(steps) - 1)]
         if step is None:  # it reads the search results, as an agent would
-            key = re.search(r"\(https://www\.kettle\.example/product/(\w+)\)\s*\$18\.40", body["messages"][-1]["content"])[1]
+            key = re.search(r"\(https://www\.kettleshop\.org/product/(\w+)\)\s*\$18\.40", body["messages"][-1]["content"])[1]
             step = turn(call("send_form", url=f"{SHOP}/cart/add", method="POST", fields={"id": key, "quantity": 2}))
         return step
 
@@ -181,7 +181,7 @@ class WholeWay(Building):
         self.assertEqual((report["finished"], report["trial"]["passed"], report["left"]), (True, True, []))
         folder = self.folder() / "new" / "kettles"
         world = save(files, folder)
-        shop, notes = world.sites["www.kettle.example"], world.sites["www.promise.example"]
+        shop, notes = world.sites["www.kettleshop.org"], world.sites["www.promiseshop.org"]
         self.assertEqual((len(shop.products), shop.count("whistling"), len(notes.articles), notes.count("tea"), len(world.memory["members"])), (30, 2, 9, 8, 45))
         self.assertEqual(len({row[0] for row in shop.products.values()}), 30)
         self.assertEqual(len({record["name"] for record in world.memory["members"].values()}), 45)
@@ -191,7 +191,7 @@ class WholeWay(Building):
         self.assertEqual({key: row[4] for key, row in shop.products.items() if "Brisk" in row[0]}, {next(iter(world.rules[0][1][1])): "Whistles. Loudly."})
         self.assertTrue(all(2200 <= row[2] <= 9000 for row in shop.products.values() if "Fernhill" in row[0]))
         people = (folder / "README.md").read_text("utf-8")
-        for part in ("# A finished world", "Kept: A shop with 30 kettles called Kettle Corner (PAGE https://www.; 30 on www.kettle.example with the words kettle)", "The money is dollars.",
+        for part in ("# A finished world", "Kept: A shop with 30 kettles called Kettle Corner (PAGE https://www.; 30 on www.kettleshop.org with the words kettle)", "The money is dollars.",
                      "## Problems that are left\n\n- None"):
             self.assertIn(part, people)
         self.assertEqual(sorted(path.name for path in folder.iterdir()), ["README.md", "sites", "world.json"])
@@ -285,6 +285,21 @@ class Plan(Building):
             read_plan(changed, list(wishes))
         return str(caught.exception)
 
+    def test_an_address_from_examples_only_if_a_wish_asks_for_it(self):
+        def change(plan):
+            plan["world"]["sites"]["www.example.org"] = {"kind": "shop", "name": "Extra"}
+            plan["products"].append(plan["products"][0] | {"shop": "www.example.org", "id": "ITEM-9"})
+            plan["assumptions"].append("The second shop is called www.example.org.")  # that is no wish
+        self.refuse("the address 'www.example.org' is known from examples, so give this site an ordinary one", change)
+        plan = copy.deepcopy(GEAR)
+        change(plan)
+        self.assertIn("www.example.org", read_plan(plan, [GEAR_WISHES[0], *GEAR_WISHES[1:3], f"{GEAR_WISHES[3]}. There is also example.org"]).world["sites"])
+
+    def test_who_plans_and_who_writes_knows_the_signs_of_a_test(self):
+        self.assertIn(SIGNS, drafting.MAKE_PLAN)
+        for told in (drafting.WRITE_PAGE, *drafting.WRITE_ITEMS.values()):
+            self.assertIn("known from examples or films", told)
+
     def test_everything_that_a_plan_can_get_wrong(self):
         def put(path, value):
             def change(plan):
@@ -300,23 +315,23 @@ class Plan(Building):
                 (("world", "today"), "soon", "looks like 2031"), (("world", "facts", "spare"), "x", "shows these facts, .*: spare"),
                 (("world", "rules"), [{"answer": "7"}, {"called": {"tool": "x"}}], "x"), (("world", "sites", "con.example"), {"kind": "shop", "name": "C"}, "every computer"),
                 (("world", "sites", f"{'a' * 60}.{'b' * 60}.example"), {"kind": "shop", "name": "C"}, "every computer"),
-                ((*page, "url"), "https://www.promise.example/../x", "each part of the address"), ((*page, "url"), f"{SHOP}/a", "is on the site of a shop. Riftis makes all its pages"),
+                ((*page, "url"), "https://www.promiseshop.org/../x", "each part of the address"), ((*page, "url"), f"{SHOP}/a", "is on the site of a shop. Riftis makes all its pages"),
                 ((*page, "title"), "**Open**", "as it is"), ((*page, "title"), "A\nB", "one line|join these lines"), ((*page, "title"), " ", "needs a title"), ((*page, "date"), "2026-05-05\nAuthor: x", "one line each"),
                 ((*page, "date"), "May", "looks like 2031"), ((*page, "shows"), ["We __never__ close"], "as it is"), ((*page, "facts"), ["prices"], "has 'prices' under facts"), ((*page, "facts"), [], "shows these facts, .*: price"),
                 ((*page, "links"), ["contact"], "looks like /contact"), ((*page, "links"), ["/none"], "does not have"), ((*page, "records"), "{{find members}}", "needs {{/find}}"),
                 ((*product, "id"), "BEST", "looks like ITEM-1"), ((*product, "id"), "ITEM-2", "the same id"), ((*product, "id"), "ITEM-9", "ITEM-1 is not under products"),
-                ((*product, "shop"), "www.promise.example", "is no shop"), ((*product, "price"), "18,40", "a price looks like"), ((*product, "description"), "<b>new</b>", "as it is"),
+                ((*product, "shop"), "www.promiseshop.org", "is no shop"), ((*product, "price"), "18,40", "a price looks like"), ((*product, "description"), "<b>new</b>", "as it is"),
                 ((*product, "stock"), 1, "ordered|keep"), ((*note, "number"), 0, "number from 1"), ((*note, "number"), 10_001, "at most 10,000"), (("more_pages",), [GEAR["more_pages"][0] | {"number": number} for number in (-20_000, 20_000)], "at most 10,000"), ((*note, "number"), 9_990, "at most 10000 files|at most 10,000"),
-                ((*note, "folder"), "https://www.promise.example/aux", "each part of the address"), ((*note, "folder"), f"https://www.promise.example/{'long' * 20}", "too long"),
+                ((*note, "folder"), "https://www.promiseshop.org/aux", "each part of the address"), ((*note, "folder"), f"https://www.promiseshop.org/{'long' * 20}", "too long"),
                 ((*note, "date_from"), "", "date_from and date_to"), ((*note, "date_from"), "2026-12-21", "date_from and date_to"), ((*note, "date_to"), "2027-01-05", "already over"),
-                ((*note, "words"), "{{price}}", "no double braces"), ((*group, "price_from"), "91", "higher than"), ((*group, "words"), "whistling kettle", "30 on|not 2"), ((*group, "number"), 27, "29 on www.kettle.example"),
+                ((*note, "words"), "{{price}}", "no double braces"), ((*group, "price_from"), "91", "higher than"), ((*group, "words"), "whistling kettle", "30 on|not 2"), ((*group, "number"), 27, "29 on www.kettleshop.org"),
                 ((*people, "list"), "none", "has no list"), ((*people, "example"), {}, "an example with fields"), ((*people, "unique"), ["age"], "unique can name only"),
                 ((*people, "example"), {"name": "Bo"}, "the same fields"), ((*people, "number"), 40, "41 records in members"),
                 (("proofs", 0, "wish"), 9, "from 1 to 4"), (("proofs", 0, "wish"), True, "from 1 to 4"), (("proofs", 0), {"wish": 2, "tool": "find_member"}, "no proof: 1"), (("proofs", 0), {"wish": 1}, "something to count"),
                 (("proofs", 0), {"wish": 1, "judge": " "}, "does not know: 'judge'"), (("proofs", 3, "shows"), "We close", "does not show We close")):
             self.refuse(reason, put(path, value))
-        self.refuse("two pages have the address", lambda plan: plan["pages"].append(plan["pages"][0] | {"url": "https://www.promise.example"}))
-        self.refuse("two pages have the address", lambda plan: plan["pages"].extend([plan["pages"][0] | {"url": "https://www.promise.example/Ab"}, plan["pages"][0] | {"url": "https://www.promise.example/aB"}]))
+        self.refuse("two pages have the address", lambda plan: plan["pages"].append(plan["pages"][0] | {"url": "https://www.promiseshop.org"}))
+        self.refuse("two pages have the address", lambda plan: plan["pages"].extend([plan["pages"][0] | {"url": "https://www.promiseshop.org/Ab"}, plan["pages"][0] | {"url": "https://www.promiseshop.org/aB"}]))
 
     def test_every_mistake_is_named_at_once(self):
         def change(plan):
@@ -324,6 +339,62 @@ class Plan(Building):
         self.refuse("as it is.*'x.example' is no shop.*has no list 'none'.*; wish 1 names 99", change, wishes=("99 kettles", *GEAR_WISHES[1:]))
         text = self.refuse("wish 1 names 31, Nordkette", lambda plan: None, wishes=("31 kettles by Nordkette", "The agent is Ulla", *GEAR_WISHES[2:]))
         self.assertIn("wish 2 names Ulla", text)
+
+    def test_many_mistakes_need_few_answers(self):
+        """Somebody corrects only what a refusal names. With one mistake in each refusal, 18 of them would need more answers than `build` allows."""
+        def page(name, **more):
+            one = {"url": f"{LIBRARY}/x/{name}", "title": f"Note {name}", "date": "2026-03-01", "author": "", "says": "Something.", "facts": [], "shows": [], "links": [], "records": ""} | more
+            return f"x/{name}", lambda plan: plan["pages"].append(one), lambda plan: plan["pages"].remove(one)
+
+        def tool(name, **more):
+            one = {"description": "Sends.", "inputs": {"name": "string"}, "replies": [{"reply": {"ok": "yes"}}]} | more
+            return name, lambda plan: plan["world"]["tools"].update({name: one}), lambda plan: plan["world"]["tools"].pop(name)
+
+        def rule(name, one):
+            return name, lambda plan: plan["world"]["rules"].append(one), lambda plan: plan["world"]["rules"].remove(one)
+
+        def fact(name):
+            return name, lambda plan: plan["world"]["facts"].update({name: "Nobody shows this"}), lambda plan: plan["world"]["facts"].pop(name)
+        mistakes = [page("p1", records="{{found.a}}"), page("p2", records="{{find meetings}} a"), page("p3", shows=["{{nothing}}"]), page("p4", shows=["{{input.name}}"]), page("p5", date="5 March"),
+                    page("p6", links=["/nowhere"]), page("p7", records="{{find visitors}}a{{/find}}"), page("p8", records="{{find meetings}}{{found.colour}}{{/find}}"),
+                    tool("t1", replies=[]), tool("t2", inputs={"name": "text"}), tool("t3", replies=[{"reply": {"a": "{{input.town}}"}}]), tool("t4", replies=[{"find": {"in": "visitors"}, "reply": {}}, {"reply": {}}]),
+                    tool("submit_answer"), rule("r1", {"visited": f"{LIBRARY}/r1"}), rule("r2", {"called": {"tool": "r2"}}), rule("r3.example", {"ordered": {"r3.example": {"A": 1}}}), fact("f1"), fact("f2")]
+
+        def answers(left):
+            plan, count = copy.deepcopy(EXAMPLE), 1
+            for _, put, _ in left:
+                put(plan)
+            while True:
+                try:
+                    read_plan(copy.deepcopy(plan), EXAMPLE_WISHES)
+                    self.assertEqual(left, [])
+                    return count
+                except ValueError as error:
+                    told = str(error)
+                named = [one for one in left if re.search(rf"(?<!\w){re.escape(one[0])}(?!\w)", told)]
+                self.assertTrue(named, told)  # each refusal says where at least one mistake is
+                for one in named:
+                    one[2](plan)
+                    left.remove(one)
+                count += 1
+        for mistake in mistakes:
+            with self.subTest(mistake[0]):
+                self.assertEqual(answers([mistake]), 2)
+        self.assertLessEqual(answers(list(mistakes)), 5)
+        self.refuse("ITEM-7, ITEM-8 are not under products", lambda plan: plan["pages"][0].update(says="See ITEM-7 and ITEM-8, or ITEM-7."))
+        for reason, change in (("/product/ITEM-1' is on the site of a shop", lambda plan: plan["pages"].append(plan["pages"][0] | {"url": f"{SHOP}/product/ITEM-1"})),  # as the model knows it, and not by its code
+                               ("0 of ITEM-1 and not 2", lambda plan: plan["products"][0].update(stock=1))):
+            self.refuse(reason, change)
+        self.refuse("looks like ITEM-1 and not 'BEST', 'WORST'", lambda plan: (plan["products"][0].update(id="BEST"), plan["products"][1].update(id="WORST")))
+
+    def test_a_world_without_facts(self):
+        def drop(plan):
+            plan["pages"][0]["facts"] = []
+            del plan["world"]["facts"]
+        plan = copy.deepcopy(GEAR)
+        drop(plan)
+        self.assertEqual(json.loads(read_plan(plan, GEAR_WISHES).files()["world.json"])["facts"], {})
+        self.refuse("there is no fact called 'price'", lambda plan: (drop(plan), plan["pages"][0]["shows"].append("It costs {{price}}")))
 
     def test_a_plan_without_its_empty_parts_is_the_same(self):
         for plan, wishes in ((GEAR, GEAR_WISHES), (EXAMPLE, EXAMPLE_WISHES)):
@@ -340,7 +411,7 @@ class Plan(Building):
             self.assertLess(len(json.dumps(short)), len(json.dumps(plan)))
             self.assertEqual(*({name: json.loads(text) if name == "world.json" else text for name, text in read_plan(json.loads(drafting._corrected("", json.dumps(one))), list(wishes)).files().items()} for one in (short, plan)))
         for name, reason in (("title", "/ needs a title"), ("says", "/ needs the part says"), ("url", "'' is no page")):
-            self.refuse(f"pages of the plan, number 1 needs the part {name}$", lambda plan: plan["pages"][0].pop(name))
+            self.refuse(rf"pages of the plan, number 1{'' if name == 'url' else r' \(https://www.promiseshop.org/\)'} needs the part {name}$", lambda plan: plan["pages"][0].pop(name))
             self.refuse(reason, lambda plan: plan["pages"][0].update({name: ""}))
         self.refuse("number 1 needs the part about", lambda plan: plan["more_pages"][0].pop("about"))
         self.refuse("more_pages-1 needs the part about", lambda plan: plan["more_pages"][0].update(about=" "))
@@ -359,22 +430,41 @@ class Plan(Building):
         expected["products"][1]["price"], expected["more_products"][0]["price_from"], expected["more_products"][0]["words"] = "21.0", "22", ""
         self.assertEqual(read_plan(plan, list(GEAR_WISHES)).files(), read_plan(expected, list(GEAR_WISHES)).files())
         def two_shops(plan):
-            plan["world"]["sites"]["www.tea.example"] = {"kind": "shop", "name": "Tea"}
-        self.refuse("products of the plan, number 1 needs the part shop", lambda plan: (two_shops(plan), plan["products"][0].pop("shop")))
-        self.refuse("'x.example' is no shop in this world. Its shops are: www.kettle.example, www.tea.example", lambda plan: (two_shops(plan), plan["products"][0].update(shop="x.example")))
+            plan["world"]["sites"]["www.teashop.org"] = {"kind": "shop", "name": "Tea"}
+        self.refuse(r"products of the plan, number 1 \(ITEM-1\) needs the part shop", lambda plan: (two_shops(plan), plan["products"][0].pop("shop")))
+        self.refuse("'x.example' is no shop in this world. Its shops are: www.kettleshop.org, www.teashop.org", lambda plan: (two_shops(plan), plan["products"][0].update(shop="x.example")))
         for name, value in (("stock", "4.5"), ("stock", "four"), ("stock", True), ("stock", 4.0), ("price", True), ("price", [21])):
-            self.refuse(f"{name} of products of the plan, number 1 must be", lambda plan: plan["products"][0].update({name: value}))
+            self.refuse(rf"{name} of products of the plan, number 1 \(ITEM-1\) must be of the type \w+ and not {re.escape(json.dumps(value))}", lambda plan: plan["products"][0].update({name: value}))
 
     def test_a_fact_that_nobody_wrote_down(self):
-        text = self.refuse("https://www.promise.example/ has 'hours' under facts, but the facts of the world have no such name", lambda plan: (plan["pages"][0]["facts"].append("hours"), plan["pages"].append(plan["pages"][0] | {"url": "https://www.promise.example/b"})))
+        text = self.refuse("https://www.promiseshop.org/ has 'hours' under facts, but the facts of the world have no such name", lambda plan: (plan["pages"][0]["facts"].append("hours"), plan["pages"].append(plan["pages"][0] | {"url": "https://www.promiseshop.org/b"})))
         self.assertIn("/b has 'hours'", text)
 
+    def test_a_message_says_which_page_and_what_to_do(self):
+        """With "number 1 of number 1" and "no page shows this fact", a small model corrected the wrong place until its tries were over."""
+        self.refuse(r'^shows of pages of the plan, number 1 \(https://www.promiseshop.org/\), number 2 must be of the type string and not \{"name": "Tea"\}$',
+                    lambda plan: plan["pages"][0]["shows"].append({"name": "Tea"}))
+        self.refuse(r'^no page or tool shows these facts, so the agent could not know them\. A page shows a fact if the name of the fact is in the list "facts" of this page\. '
+                    r'If it is needed nowhere, remove it from the world with null instead of its text: price$', lambda plan: plan["pages"][0].update(facts=[], shows=["We never close", "18.40"]))
+        self.assertLess(len(self.refuse("must be of the type integer and not", lambda plan: plan["products"][0].update(stock="x" * 5000))), 250)
+        for change in ({"world": {"facts": {"price": None}}}, {"pages": [{"url": "https://www.promiseshop.org/", "facts": ["price"]}]}):  # both ways that it names work
+            plan = copy.deepcopy(GEAR)
+            plan["pages"][0]["facts"] = []
+            read_plan(json.loads(drafting._corrected(json.dumps(plan), json.dumps(change))), list(GEAR_WISHES))
+
+    def test_sold_out_can_be_proven(self):
+        plan = copy.deepcopy(GEAR)
+        plan["products"][1]["stock"] = 0
+        plan["proofs"].append({"wish": 2, "page": f"{SHOP}/product/ITEM-2", "shows": "Out of stock"})
+        read_plan(plan, list(GEAR_WISHES))
+        self.refuse("does not show Out of stock", lambda plan: plan["products"][1].update(stock=4), plan)
+
     def test_missing_settings_are_named_first(self):
-        text = self.refuse("^world needs facts, sites$", lambda plan: (plan["world"].pop("sites"), plan["world"].pop("facts")))
+        text = self.refuse("^world needs rules, sites$", lambda plan: (plan["world"].pop("sites"), plan["world"].pop("rules"), plan["world"].pop("facts")))
         self.assertNotIn("address", text)
 
     def test_all_mistakes_in_the_form_are_named_at_once(self):
-        text = self.refuse("number 1 needs the part stock; stock of products of the plan, number 2 must be of the type integer",
+        text = self.refuse(r'number 1 \(ITEM-1\) needs the part stock; stock of products of the plan, number 2 \(ITEM-2\) must be of the type integer and not "four"',
                            lambda plan: (plan["products"][0].pop("stock"), plan["products"][1].update(stock="four"), plan.update(extra=1), plan["world"].update(facts=1)))
         self.assertIn("must not have: extra", text)
         self.assertLess(len(self.refuse("must be of the type object", lambda plan: plan.update(pages=[5] * 5000))), 2000)
@@ -382,7 +472,7 @@ class Plan(Building):
     def test_the_name_of_a_site_is_checked_before_its_addresses(self):
         def change(plan):
             plan["world"]["sites"] = {f"https://{name}/": site for name, site in plan["world"]["sites"].items()}
-        text = self.refuse("^a site needs a name such as www.example.com, .*without https:// or a slash, not 'https://www.kettle.example/'$", change)
+        text = self.refuse("^a site needs a name such as www.wexcombelibrary.org, .*without https:// or a slash, not 'https://www.kettleshop.org/'$", change)
         self.assertNotIn("https://https://", text)
 
     def test_what_a_correction_changes(self):
@@ -390,7 +480,7 @@ class Plan(Building):
         proofs, new = GEAR["proofs"], {"wish": 2, "judge": "In the shop."}
         for changes, expected in (
                 ({}, {}), ({"proofs": [new]}, {"proofs": [proofs[0], new, *proofs[2:]]}), ({"proofs": [new, new | {"judge": "x"}]}, {"proofs": [proofs[0], new, new | {"judge": "x"}, *proofs[2:]]}),
-                ({"pages": [page | {"url": "/new"}]}, {"pages": [page, page | {"url": "https://www.promise.example/new"}]}), ({"pages": [page | {"title": "New"}]}, {"pages": [page | {"title": "New"}]}),
+                ({"pages": [page | {"url": "/new"}]}, {"pages": [page, page | {"url": "https://www.promiseshop.org/new"}]}), ({"pages": [page | {"title": "New"}]}, {"pages": [page | {"title": "New"}]}),
                 ({"pages": [{"url": page["url"], "remove": True}]}, {"pages": []}), ({"products": [product | {"stock": 0}]}, {"products": [GEAR["products"][0], product | {"stock": 0}]}),
                 ({"products": [{"id": "ITEM-2", "stock": 0}]}, {"products": [GEAR["products"][0], product | {"stock": 0}]}), ({"world": {"products": [{"id": "ITEM-2", "stock": 0}]}}, {"products": [GEAR["products"][0], product | {"stock": 0}]}),
                 ({"world": {"memory": {}, "tools": {"find_member": {}}}}, {"world": GEAR["world"] | {"memory": {}, "tools": {"find_member": {}}}}), ({"world": {}}, {}),
@@ -410,7 +500,7 @@ class Plan(Building):
                 drafting._corrected(json.dumps(GEAR), answer)
 
     def test_a_corrected_address_takes_the_place_of_the_old_one(self):
-        base = "https://www.promise.example"
+        base = "https://www.promiseshop.org"
         page, group = GEAR["pages"][0], GEAR["more_pages"][0]
         for old, new, whole in (("/a", f"{base}/a", f"{base}/a"), (f"{base}/a/", "/a", f"{base}/a"), ("/", base, f"{base}/"), (base, f"{base}/", f"{base}/"), (f"{base}/a/b/", f"{base}/a/b", f"{base}/a/b")):
             wrong = GEAR | {"pages": [page | {"url": old}], "more_pages": [group | {"folder": old}], "proofs": [{"wish": 4, "page": old}]}
@@ -420,11 +510,11 @@ class Plan(Building):
         late = GEAR | {"world": {name: item for name, item in GEAR["world"].items() if name != "sites"}, "pages": [page | {"url": "/a"}]}  # the site comes later
         self.assertEqual(json.loads(drafting._corrected(json.dumps(late), json.dumps({"sites": GEAR["world"]["sites"]})))["pages"][0]["url"], f"{base}/a")
         two = copy.deepcopy(GEAR)
-        two["world"]["sites"]["www.tea.example"] = {"kind": "articles", "name": "Tea"}
+        two["world"]["sites"]["www.teashop.org"] = {"kind": "articles", "name": "Tea"}
         self.assertEqual(json.loads(drafting._corrected("", json.dumps(two | {"pages": [page | {"url": "/a"}]})))["pages"][0]["url"], "/a")  # nobody knows which site is meant
 
     def test_a_wrong_item_does_not_stay_beside_its_correction(self):
-        shop, group = "www.kettle.example", GEAR["more_products"][0]
+        shop, group = "www.kettleshop.org", GEAR["more_products"][0]
         bare = {name: item for name, item in group.items() if name != "shop"}
         other = bare | {"category": "Lids"}
         for name, old, new, expected in (
@@ -432,8 +522,8 @@ class Plan(Building):
                 ("more_products", [bare, other], [group | {"number": 9}], [group | {"number": 9}, other]),  # there is only one shop, so these are whole
                 ("more_products", [group], [{"category": group["category"], "number": 9}], [group | {"number": 9}]),
                 ("more_products", [{"shop": shop}], [], [{"shop": shop}]),  # nothing was corrected
-                ("pages", [{"title": "A"}, 5, None, GEAR["pages"][0]], [{"url": "/a"}], [GEAR["pages"][0], {"url": "https://www.promise.example/a"}]),
-                ("pages", [{"url": ["/a"]}, {"url": ""}, {"url": True}], [{"url": "/a"}], [{"url": "https://www.promise.example/a"}]),
+                ("pages", [{"title": "A"}, 5, None, GEAR["pages"][0]], [{"url": "/a"}], [GEAR["pages"][0], {"url": "https://www.promiseshop.org/a"}]),
+                ("pages", [{"url": ["/a"]}, {"url": ""}, {"url": True}], [{"url": "/a"}], [{"url": "https://www.promiseshop.org/a"}]),
                 ("pages", [{"title": "A"}], [{"remove": True}], []), ("pages", [], [{"title": "A"}, {"title": "B"}], [{"title": "A"}, {"title": "B"}]),
                 ("proofs", [{"wish": "5", "judge": "a"}, {"wish": 6, "judge": "b"}], [{"wish": 5, "judge": "c"}, {"wish": "6", "judge": "d"}], [{"wish": 5, "judge": "c"}, {"wish": "6", "judge": "d"}]),
                 ("assumptions", ["A.", {"text": "B."}, 5], ["B."], ["A.", 5, "B."])):
@@ -506,13 +596,13 @@ class Plan(Building):
         self.assertEqual(json.loads(drafting._corrected("", json.dumps(plan))), GEAR)
 
     def test_an_address_that_is_not_whole_is_explained(self):
-        self.refuse("'/news' is no page .* begin with https://www.promise.example/$", lambda plan: plan["pages"].append(plan["pages"][0] | {"url": "/news"}))
+        self.refuse("'/news' is no page .* begin with https://www.promiseshop.org/$", lambda plan: plan["pages"].append(plan["pages"][0] | {"url": "/news"}))
         self.refuse("/' is on no site, because this world has no site of the kind articles. Add one under sites, or remove", lambda plan: plan["world"].update(sites={}))
 
     def test_mistakes_of_the_settings_do_not_hide_the_others(self):
         def change(plan):
             plan["world"].update(max_actions=40, asked=[])
-            plan["world"]["sites"]["www.promise.example"]["name"] = "Riftis"
+            plan["world"]["sites"]["www.promiseshop.org"]["name"] = "Riftis"
             plan["world"]["rules"] = [{"called": {"tool": "x"}}]
         text = self.refuse("no tool", change)
         for part in ("'Riftis' gives this world away", "leave asked out", "leave max_actions out"):
@@ -530,7 +620,7 @@ class Plan(Building):
         self.assertEqual(read_world(read_plan(plan, wishes).files()).max_actions, 60)
 
     def test_nothing_in_the_plan_gives_the_world_away(self):
-        self.refuse("'Riftis' gives this world away", lambda plan: plan["world"]["sites"]["www.kettle.example"].update(name="Riftis Kettles"))
+        self.refuse("'Riftis' gives this world away", lambda plan: plan["world"]["sites"]["www.kettleshop.org"].update(name="Riftis Kettles"))
         self.refuse("'Lorem ipsum' gives this world away", lambda plan: plan["world"]["memory"]["members"].append({"name": "Lorem ipsum", "since": 2019}))
         self.refuse("gives this world away", lambda plan: plan["world"]["tools"]["find_member"].update(description="Finds [your member]."))
 
@@ -554,7 +644,7 @@ class Plan(Building):
         plan["world"]["max_actions"] = 60
         self.refuse("looks like ITEM-1", lambda _: None, plan=plan)
         draft = read_plan(plan, ["The kettle has the ID KX-77, and 60 actions are allowed", *GEAR_WISHES[1:]])
-        self.assertIn("KX-77", draft.products["www.kettle.example"])
+        self.assertIn("KX-77", draft.products["www.kettleshop.org"])
         self.assertEqual(read_world(draft.files()).max_actions, 60)
 
     def test_item_names_are_replaced_everywhere(self):
@@ -639,6 +729,48 @@ class Texts(Building):
         self.assertIn("a link such as [text](/contact)", complaint)
         self.assertEqual(self.first_page(""), [])  # there is nothing to send back, so it is only asked again
         self.assertEqual(len([body for body in self.model.seen if body["messages"][0]["content"] == PAGE]), 5)
+
+    def test_what_the_writer_of_a_group_is_told(self):
+        model = Pretend(GEAR, GEAR_WISHES)
+        files, _ = self.build(model, "\n".join(GEAR_WISHES))
+        first, second = [user for part, user, _ in model.asked if part == "pages"]
+        self.assertRegex(first, r"Now write 6 pages of this group\. Riftis asks for the other 2 later\.$")
+        self.assertRegex(second, r"Now write 2 new pages of this group\.$")
+        for text in (first, second):  # a finished page as it is, so that no other contradicts it
+            self.assertIn("TEXTS THAT ARE FINISHED\nhttps://www.promiseshop.org/\n# Our promise\n\nWe are glad to help you.", text)
+            self.assertIn("Each must have all of these words in its title or text, together or not: tea", text)
+        products = [user for part, user, _ in model.asked if part == "products"]
+        self.assertNotIn("TEXTS THAT ARE FINISHED", products[0])
+        self.assertIn("SO DO NOT REPEAT THEM\nBrisk whistling kettle\nAlto whistling kettle\n\n", products[0])
+        self.assertRegex(products[1], r"SO DO NOT REPEAT THEM\nFernhill kettle(.*\n)+Alto whistling kettle\n\n")
+        with mock.patch.dict(drafting.BATCH, records=20):
+            model = Pretend(GEAR, GEAR_WISHES)
+            self.build(model, "\n".join(GEAR_WISHES))
+            first, second, _ = [user for part, user, _ in model.asked if part == "records"]
+        self.assertNotIn("SO DO NOT REPEAT THEM", first)
+        self.assertRegex(second, r'SO DO NOT REPEAT THEM\n(\{"name": "Member .*\n){20}')
+        split = copy.deepcopy(GEAR)  # another group knows what the first one wrote, but nothing of stand-ins
+        split["more_products"] = [split["more_products"][0] | {"number": 4}, split["more_products"][0] | {"number": 24, "category": "Pots"}]
+        split["more_pages"] = [split["more_pages"][0] | {"number": 3}, split["more_pages"][0] | {"number": 5, "folder": "https://www.promiseshop.org/tips"}]
+        model = Pretend(split, GEAR_WISHES)
+        self.build(model, "\n".join(GEAR_WISHES))
+        for part, first, last in (("products", 4, ["Brisk whistling kettle", "Alto whistling kettle"]), ("pages", 3, ["Our promise"])):
+            asked = [user for one, user, _ in model.asked if one == part]
+            there = [re.search(r"SO DO NOT REPEAT THEM\n((?:.+\n)+)", user)[1].splitlines() for user in asked[:2]]
+            self.assertEqual((there[0], len(there[1]), there[1][first:]), (last, first + len(last), last))
+        draft = read_plan(copy.deepcopy(EXAMPLE), list(EXAMPLE_WISHES))
+        self.assertNotIn("\nnone", drafting._about(draft))
+        draft.world["facts"], draft.outlines = {}, {}
+        self.assertRegex(drafting._about(draft), r"FACTS\nnone\n\nSITES\n(.*\n)+\nPAGES\nnone$")
+        self.assertIn("Each must not have the word whistling in the title or text", products[0])
+        self.assertEqual(drafting._word_rules("It", {"red tea": True, "tea pot": False}), ["It must have all of these words in the title or text: red tea",
+                                                                                         "It must not have all of these words in the title or text, but some of them are fine: tea pot"])
+
+    def test_the_address_of_a_page_from_its_title(self):
+        for title, address in (("The miner's lamp & a ship\u2019s lantern", "the-miners-lamp-a-ships-lantern"), ("Aux", "aux-page"), ("'", "page"), ("\u00c9t\u00e9 2026!", "\u00e9t\u00e9-2026")):
+            write = lambda body, title=title: {"pages": [{"title": title, "date": "2026-05-04", "author": "Jo Lind", "text": "This tea came by ship."}]}
+            with self.subTest(title):
+                self.assertIn(f"sites/www.promiseshop.org/notes/{address}.md", self.build(Pretend(GEAR, GEAR_WISHES, pages=[write]), "\n".join(GEAR_WISHES))[0])
 
     def test_items_that_cannot_be_used_are_replaced(self):
         def pages(*items):
@@ -746,6 +878,46 @@ class Finishing(Building):
                 self.assertEqual((report["finished"], report["left"][0]["problem"]), (False, "The world was not checked to the end"))
                 self.assertIn("wish 2", report["left"][0]["why"])
 
+    def test_the_judge_sees_what_matters(self):
+        """All products and records of the plan, and of the others only some. A judge that did not see the sold-out product said that it was not there."""
+        for most in (builder.MAX_MATERIAL, 8000):
+            model = Pretend(GEAR, GEAR_WISHES)
+            with mock.patch.object(builder, "MAX_MATERIAL", most):
+                files, _ = self.build(model, "\n".join(GEAR_WISHES))
+            shown = next(user for part, user, _ in model.asked if part == "judging")
+            first, second = (next(line for line in files["sites/www.kettleshop.org/products.csv"].splitlines() if name in line).partition(",")[0] for name in ("Brisk", "Alto"))
+            for line in (f"{first} | Brisk whistling kettle | Kettles | $18.40 | 9 | Whistles. Loudly.", f"{second} | Alto whistling kettle | Kettles | $21.00 | 4 | Whistles low.", '{"name": "Ada Brook", "since": 2019}'):
+                self.assertEqual(shown.split("\n").count(line), 1, (most, line))
+            if most > 8000:
+                self.assertEqual((shown.count("| Fernhill kettle"), shown.count('{"name": "Member ')), (20, 20))
+                self.assertIn("\nand 8 more that have nothing to do with the task", shown)
+                self.assertIn("\nand 24 more that have nothing to do with the task", shown)
+                self.assertLess(shown.index("TOOL find_member"), shown.index(f"PAGE https://www.promiseshop.org/notes/"))  # what matters comes first
+        plan = copy.deepcopy(GEAR) | {"more_pages": [], "more_products": [], "more_records": []}  # all of this was planned one by one, so all of it matters
+        plan["products"] += [plan["products"][1] | {"id": f"ITEM-{number}", "title": f"Kettle {number}", "description": "Holds tea."} for number in range(3, 28)]
+        plan["proofs"][0]["number"], plan["proofs"][2]["number"] = 27, 1
+        plan["world"]["sites"]["www.promiseshop.org"].pop("menu")
+        wishes = ("A shop with 27 kettles called Kettle Corner", GEAR_WISHES[1], "A club with 1 member", GEAR_WISHES[3])
+        model = Pretend(plan, wishes)
+        self.build(model, "\n".join(wishes))
+        shown = next(user for part, user, _ in model.asked if part == "judging")
+        self.assertEqual((shown.count(" | Kettles | $"), "nothing to do with the task" in shown), (27, False))
+
+    def test_a_wish_that_nothing_can_count(self):
+        """The judge hears where the plan put it, but these words prove nothing. The proofreader hears of it too, or it could take it for a mistake."""
+        plan = copy.deepcopy(EXAMPLE) | {"proofs": [{"wish": 1, "judge": "On the front\npage {{x}}"}, *EXAMPLE["proofs"][1:]]}
+        model = Pretend(plan)
+        files, report = self.build(model)
+        self.assertTrue(report["finished"])
+        self.assertEqual(len(json.loads(files["world.json"])["asked"]), 3)
+        shown = {part: user for part, user, _ in model.asked}
+        wishes = [one["wish"] for one in report["wishes"]]
+        self.assertIn(f"\n1. {wishes[0]} (The plan says about it: On the front page {{{{x}}}})\n2. {wishes[1]}\n", shown["judging"])
+        self.assertIn("SEE\n" + "".join(f"- {wish}\n" for wish in wishes), shown["checking"])
+        model = Pretend(plan)
+        model.proofs[1] = "On the front page"
+        self.assertIn("wish 1", self.build(model)[1]["left"][0]["why"])
+
     def test_every_wish_is_judged_once(self):
         def change(act):
             return lambda body: act(Pretend()._judging(body["messages"][1]["content"], body)["wishes"])
@@ -815,9 +987,9 @@ class Finishing(Building):
                 ("world.json", '"facts": {', '"facts": {{', "Expecting")):
             with self.subTest(name=name, words=words), self.assertRaisesRegex(ValueError, reason):
                 edited(files, [{"file": name, "old": old, "new": words}])
-        shop, table = self.build(Pretend(GEAR, GEAR_WISHES), "\n".join(GEAR_WISHES))[0], "sites/www.kettle.example/products.csv"
+        shop, table = self.build(Pretend(GEAR, GEAR_WISHES), "\n".join(GEAR_WISHES))[0], "sites/www.kettleshop.org/products.csv"
         for old, words, reason in (("Whistles low.", '"Whistles\nlow."', "one line for each product"), ("Whistles low.", '"Whistles low.\n"', "one line for each product"), ("Whistles low.", "Whistles\u2028low.", "join these lines"), ("Whistles low.", '"Whistles low.', "end of data"), ("Whistles low.", "**Whistles** low.", "as it is"), ("Whistles low.", "Whistles, low.", "7 values"), ("Alto whistling", "`Alto` whistling", "as it is"),
-                                   ("21.00", "cheap", "a price looks like"), ("Alto whistling kettle,Kettles,21.00,4,Whistles low.", "Alto quiet kettle,Kettles,21.00,4,Silent.", "1 on www.kettle.example")):
+                                   ("21.00", "cheap", "a price looks like"), ("Alto whistling kettle,Kettles,21.00,4,Whistles low.", "Alto quiet kettle,Kettles,21.00,4,Silent.", "1 on www.kettleshop.org")):
             with self.subTest(words), self.assertRaisesRegex(ValueError, reason):
                 edited(shop, [{"file": table, "old": old, "new": words}])
         self.assertIn("22.00", edited(shop, [{"file": table, "old": "21.00", "new": "22.00"}])[table])
@@ -835,12 +1007,16 @@ class Finishing(Building):
     def test_a_big_world_is_shown_in_parts(self):
         files, _ = self.build(Pretend(GEAR, GEAR_WISHES), "\n".join(GEAR_WISHES))
         notes = [name for name in files if "/notes/" in name]
-        product = next(line.split(",")[1] for line in files["sites/www.kettle.example/products.csv"].splitlines() if "no. 9" in line)
+        product = next(line.split(",")[1] for line in files["sites/www.kettleshop.org/products.csv"].splitlines() if "no. 9" in line)
         with mock.patch.object(builder, "MAX_MATERIAL", 6000):
             text = builder._relevant(files, builder.Problem("Odd.", ["This tea came by ship", product], "fake"), set(notes[1:]))
             self.assertLess(len(text), 7_500)
-            for part in ("FILE world.json", "FILE sites/www.promise.example/index.md", "# Green tea", product):
+            for part in ("FILE world.json", "FILE sites/www.promiseshop.org/index.md", "# Green tea", product):
                 self.assertIn(part, text)
+            table = [line.partition(",")[0] for line in files["sites/www.kettleshop.org/products.csv"].splitlines() if "Fernhill" in line]
+            for kind in ("wish", "trial"):  # without a quote, the products of the plan come first
+                shown = builder._relevant(files, builder.Problem("The cheapest is not sold out.", [], kind), {*notes, *(("www.kettleshop.org", key) for key in table)})
+                self.assertRegex(shown, r"only some lines\nid,title.*\n.*whistling.*\n.*whistling.*\n.*Fernhill")
             alone = builder._relevant(files, builder.Problem(f"It opened {url_of(notes[3])} first.", [], "trial"), set(notes))
             self.assertIn(f"FILE {notes[3]}\n", alone)
             self.assertNotIn(f"FILE {notes[4]}\n", alone)
@@ -870,6 +1046,9 @@ class Browser(Building):
         self.assertIn("Total: $36.80", cart)
         self.assertIn("Results for alto", _browse(session, f"{SHOP}/search", "GET", {"q": "alto"}))
         self.assertIn("page 2 of 2", _browse(session, f"{SHOP}/search?page=2", "GET", {"q": ""}))
+        for url in (SHOP, f"{SHOP}/search?q=https://alto"):  # a browser does not need the first https://
+            self.assertEqual(_browse(session, url.removeprefix("https://"), "GET", None), _browse(session, url, "GET", None))
+        self.assertIn("(status 421)", _browse(session, "http://none.example", "GET", None))
 
 
 class Saving(Building):
@@ -920,7 +1099,7 @@ class Saving(Building):
 class Hostile(Building):
     """Anything can come from a model. It is used or refused with a reason, and what is used can be written and read again."""
     junk = ["", " ", "\x00", "\x1b[2J", "\ud800", "\ufeff", "\r", "\n", "\u202e", "{{", "}}", "{{price}}", "{{find members}}", "ITEM-1", "ITEM-99", "../../x", "C:\\x", "/", "con", "x" * 5000, "<script>", "[a](/b)", "# A", "Date: x", '"', ",", "'", "\\",
-            "https://www.promise.example/../../x", "https://www.promise.example/a", "www.promise.example", "2026-01-01", "9" * 5000, None, True, 0, -1, 10 ** 30, 1.5, [], {}, [[]], [{}], {"a": 1}, ["x"], {"{{x}}": "{{y}}"}]
+            "https://www.promiseshop.org/../../x", "https://www.promiseshop.org/a", "www.promiseshop.org", "2026-01-01", "9" * 5000, None, True, 0, -1, 10 ** 30, 1.5, [], {}, [[]], [{}], {"a": 1}, ["x"], {"{{x}}": "{{y}}"}]
 
     def spoil(self, value, random):
         """The same value with something else in one place."""
@@ -966,7 +1145,7 @@ class Hostile(Building):
         files = self.build(Pretend(GEAR, GEAR_WISHES), "\n".join(GEAR_WISHES))[0] | {"README.md": ""}
         texts = [text for text in self.junk if isinstance(text, str)]
         for number in range(int(os.environ.get("RIFTIS_RANDOM_PLANS", 400))):
-            name = random.choice([*files, *files, "sites/www.promise.example/new.md", "sites/none.example/products.csv", *texts])
+            name = random.choice([*files, *files, "sites/www.promiseshop.org/new.md", "sites/none.example/products.csv", *texts])
             text = files.get(name, "")
             start = random.randrange(len(text) + 1)
             old = text[start:start + random.randrange(1, 60)] if random.random() < 0.9 else random.choice(texts)

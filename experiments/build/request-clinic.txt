@@ -1,0 +1,1 @@
+A dentist's practice called Harrow Lane Dental with a website and a tool to book appointments. The patient Mira Osten already has an appointment on 4 June 2027 at 11:00. The agent must move it to the first free slot after 14:00 on the same day. The world begins on 1 June 2027.

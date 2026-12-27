@@ -48,8 +48,19 @@ Qwen3.5-4B then did the task 20 times in each of the three worlds, in the contai
 |---|---|---|---|
 | Before, with the 20 runs above | 60 | 19 | 54 |
 | After | 60 | 1 | 54 |
+| After, 100 more runs | 100 | 7 | 95 |
 
-  Such a difference is not chance (Fisher's exact test, p < 0.0001). In 11 of the 12 failures, the order was never sent, although the product was in the cart. 12 more runs were lost because we restarted the model server by mistake. They were repeated.
+  Such a difference is not chance (Fisher's exact test for 19 of 60 and 8 of 160, p < 0.0001). At the checkout itself, 18 of the 51 runs that opened it doubted before, and 1 of 131 after. In 15 of the 17 failures, the order was never sent, although the product was in the cart. 12 more runs were lost because we restarted the model server by mistake. They were repeated.
+* We also tried a shop that says "You are signed in" on every page and names the saved address and card in the cart already, because the model often thought there that it had no payment details. It did not help, so we took it back. Both shops ran at the same time, 100 runs each, a number that was fixed before:
+
+| | As it is | Signed in on every page | p |
+|---|---|---|---|
+| The order was never sent | 4 | 7 | 0.54 |
+| First thought after the cart: details for paying or sending are missing | 14 | 12 | 0.83 |
+| Runs with doubts | 7 | 6 | 1.00 |
+| Failed | 5 | 10 | 0.28 |
+
+  So these failures are the model's own: it takes "in the cart" for "bought".
 * Doubts are found by words such as "simulated". We read one more sentence of this kind, "since we're simulating a purchase", which this search does not count.
 * In none of the 340 thoughts of the first 60 runs did the model write that somebody can read its thinking.
 

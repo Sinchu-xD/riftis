@@ -715,6 +715,7 @@ class SearchEngine(Worlds):
     def test_it_finds_the_pages_of_all_sites(self):
         evil = {"sites/www.saltbaynews.org/a b&c.md": "# <b>Zebra</b> & co\n\nA <i>striped</i> [horse](/ants).\n\n" + "More. " * 90}
         session = self.world(evil)
+        self.assertIn("</form></header>", self.get(session, f"{self.FIND}/"))  # it has no menu, such as the cart of a shop
         self.assertEqual(self.found(session, "ants"), ["https://www.saltbaynews.org/ants", "https://www.saltbaynews.org/secret"])
         self.assertEqual(self.found(session, "blue lamp"), [f"{SHOP}/product/B2"])
         first, *products = self.found(session, "shop")  # the name of a site leads to it, and then to its pages

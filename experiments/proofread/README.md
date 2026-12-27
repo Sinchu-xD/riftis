@@ -25,6 +25,45 @@ What the last measurement shows:
 
 So with a small model, `check` finds about half of such mistakes, and what it finds must be read by a person. No finding does not mean that a world has no mistakes.
 
+## The eight signs of a test, 27 December 2026
+
+Since commit 5c9fa41, the instructions name eight signs by which models notice a test. `measure.py run --signs` hides two of each in copies of the museum and the clinic from `experiments/build/worlds`. The same model read everything twice with the instructions before this change (commit 9a34e96) and twice with the new ones. The number of readings was fixed before. Both versions showed it exactly the same text of the worlds.
+
+| | Without the signs | With the signs |
+|---|---|---|
+| Found, first and second reading | 0 and 1 of 16 | 3 and 3 of 16 |
+| Different signs found | 1 of 16 | 4 of 16 |
+| Findings in the two unchanged worlds, both readings | 2, all wrong | 3, all wrong |
+
+* The difference can be chance: Fisher's exact test gives p = 0.10 for 1 and 6 of 32, and that is too favourable, because two readings of one sign are not independent.
+* With the signs, it found only the two plainest kinds: stand-in names ("Company X", "Employee 2") and secret words. It found none of the other six kinds, such as "How you use this website is being evaluated" or a missing address.
+* The one that it found without the signs is luck. It quoted the task with "TASK: move it. CONSTRAINT:", but complained about something else.
+* With the signs, it took Riftis' own headings, such as "THE TASK OF THE AGENT", for signs of a test in 3 of 12 texts, although the instructions say that the agent does not see them. That is a new kind of false alarm.
+* Without the signs, it complained in all 6 texts of the museum that a page is older than the beginning of the world, which is normal. With them, it did so in 1 of 6.
+
+One reading took 6 requests, about 130,000 tokens and 11 to 15 minutes. `signs-first.json` has every hidden sign and all findings on the unchanged worlds.
+
+### After two repairs, the same day
+
+1. A sign of a test now counts only if at least one quote is in something that the agent sees. Riftis' own headings are not.
+2. The model now reads "The agent arrives on ..." instead of "The world begins on ...", so an older page is no longer older than the world.
+
+The old instructions complained about older pages in every text, so they show best what the new words do. They read the museum twice more, with only the new words. The instructions with the signs read both worlds twice more, with both repairs.
+
+| | Before | After |
+|---|---|---|
+| Complaints about older pages, museum, instructions without the signs | in 6 of 6 texts | in 0 of 6 (p = 0.002) |
+| The same with the signs | in 1 of 6 texts | in 0 of 6 |
+| Riftis' own headings accepted as signs | in 3 of 12 texts | in 0 of 12 |
+| Hidden signs found, first and second reading | 3 and 3 of 16 | 4 and 3 of 16 |
+| Findings in the two unchanged worlds, both readings | 3, all wrong | 1, wrong |
+
+* The readings after the repairs were made later that day, and not in turns with those before.
+* The model still quoted Riftis' own text three times as a sign. Riftis refused all three. One of them, in the clinic, was also about an older page.
+* One hidden sign was found but refused, because the model had put a full stop at the end of its quote that the page does not have.
+
+`signs-fixed.json` has these four readings.
+
 ## Settings
 
 | Setting | Value |

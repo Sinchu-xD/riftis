@@ -12,7 +12,7 @@ from pathlib import Path
 from .builder import build, save
 from .core import load_scenario
 from .drafting import CannotBuild
-from .explain import doubts, explain, explain_web
+from .explain import doubts, explain, explain_web, last_message
 from .model import MAX_CALLS, MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .proofread import NotRead, exact_findings, read_with, tokens_for
@@ -254,7 +254,7 @@ def main():
                                  "doubts": [{"call": number, "text": text} for number, text in doubts(model.calls)]}}
     found = (explain_web if websites else explain)(session, log or "", model.calls if model else ())
     result = {"verdict": asdict(session.verdict()), "problems": [{"problem": problem, "detail": detail} for problem, detail in found],
-              "events": session.events}
+              "last_message": last_message(session, model.calls if model else ()), "events": session.events}
     if websites:
         del result["verdict"]["excess_paise"]  # only for the price worlds
         report = {"world": world.id, "digest": world.digest, "max_actions": session.max_actions,

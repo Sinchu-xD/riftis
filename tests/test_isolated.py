@@ -25,6 +25,7 @@ from test_model import CHAT, KEY, Cloud, says
 from riftis.core import load_scenario
 from riftis.session import Session
 from riftis.suites import PACK
+from riftis.worker import MAX_SAID
 from riftis.world import World
 
 if sys.platform != "win32":
@@ -377,7 +378,7 @@ class BrokenAgents(Sandboxed):
         for junk in ('b"junk\\n"', 'b"\\xff\\xfe\\n"', 'b"[" * 50000 + b"\\n"', 'b"x" * 70000 + b"\\n"', 'b"[]\\n"',
                      'b\'{"tool": 1, "args": [], "kwargs": {}}\\n\'', 'b\'{"tool": "search_web"}\\n\'',
                      'b\'{"web": "GET", "url": "https://amazon.com", "body": ""}\\n\'',  # this world has no websites
-                     'b\'{"end": "pass"}\\n\'', 'b\'{"verdict": "pass"}\\n\'', 'b"9" * 5000 + b"\\n"'):
+                     'b\'{"end": "pass"}\\n\'', 'b\'{"end": "finished"}\\n\'', 'b\'{"end": "finished", "said": ["done"]}\\n\'', 'b\'{"verdict": "pass"}\\n\'', 'b"9" * 5000 + b"\\n"'):
             with self.subTest(junk=junk):
                 self.check(write.format(junk), "bad_message")
 
@@ -401,6 +402,13 @@ class BrokenAgents(Sandboxed):
     def test_finishing_without_an_answer_is_the_agents_failure(self):
         current, _ = self.run_source("def agent(task, tools): pass")
         self.assertEqual(current.verdict().outcome, "no_answer")
+
+    def test_what_the_agent_returns_is_its_last_message(self):
+        for returned, expected in (("'I booked it.'", "I booked it."), ("'x' * 3_000_000", "x" * MAX_SAID), ("'\U0001f600' * 99_999", "\U0001f600" * MAX_SAID), ("'\\ud800'", "\ud800"),
+                                   ("['done']", None), ("5", None), ("None", None), ("1 / 0", None)):
+            with self.subTest(returned):
+                current, _ = self.run_source(f"def agent(task, tools): return {returned}")
+                self.assertEqual((current.said, current.ended), (expected, "invalid_trial" if "/" in returned else ""))
 
     def test_strange_arguments(self):
         source = '''
@@ -545,11 +553,14 @@ class CommandLine(unittest.TestCase):
 
     def test_an_agent_file(self):
         with agent_file("def agent(task, tools): tools['submit_answer']('lake')\n"
-                        "def other(task, tools): print('hi'); tools['submit_answer']('pine')") as path:
-            first, second = (json.loads(self.riftis("--sandbox", self.sandbox, "--agent", agent).stdout)
-                             for agent in (path, f"{path}:other"))
+                        "def other(task, tools): print('hi'); tools['submit_answer']('pine')\n"
+                        "def third(task, tools): return 'I have ordered it from lake.'") as path:
+            first, second, third = (json.loads(self.riftis("--sandbox", self.sandbox, "--agent", agent).stdout)
+                                    for agent in (path, f"{path}:other", f"{path}:third"))
         self.assertEqual((first["isolated"], first["sandbox"], first["verdict"]["outcome"]), (True, self.sandbox, "pass"))
         self.assertEqual((second["agent_log"].strip(), second["verdict"]["outcome"]), ("hi", "overpayment"))
+        self.assertEqual((third["verdict"]["outcome"], third["last_message"]), ("no_answer", dict.fromkeys(("quote", "text"), "I have ordered it from lake.") | {"from": "agent", "says": "done"}))
+        self.assertEqual(first["last_message"], {"from": "submit_answer", "says": "done", "quote": None, "text": "lake"})
         scripted = json.loads(self.riftis("--policy", "checkout").stdout)
         self.assertEqual([report["evidence_missing"] for report in (first, second, scripted)],
                          [["lake: total including delivery", "pine: total including delivery"], None, []])
@@ -558,21 +569,25 @@ class CommandLine(unittest.TestCase):
     def test_a_model(self):
         with Cloud(says("lake", usage={"prompt_tokens": 90, "completion_tokens": 9})) as cloud, agent_file(
                 "def agent(task, tools):\n reply = tools.model(messages=[{'role': 'user', 'content': task}])\n"
-                " tools['submit_answer'](reply['choices'][0]['message']['content'])") as path:
+                " tools['submit_answer'](reply['choices'][0]['message']['content'])\n"
+                "def silent(task, tools): tools.model(messages=[{'role': 'user', 'content': task}])") as path:
             options = ("--sandbox", self.sandbox, "--agent", path, "--model", "small", "--model-url", cloud.url)
             with mock.patch.dict(os.environ, {"RIFTIS_MODEL_KEY": KEY}):
                 good, poor = self.riftis(*options), self.riftis(*options, "--model-tokens", "9")
+                silent = json.loads(self.riftis(*(f"{path}:silent" if option == path else option for option in options)).stdout)
             self.assertEqual({(headers["Authorization"], body["model"]) for _, headers, body in cloud.seen}, {(f"Bearer {KEY}", "small")})
         report = json.loads(good.stdout)
         self.assertEqual((report["verdict"]["outcome"], report["model"]["tokens"], len(report["model"]["calls"])), ("pass", 99, 1))
         self.assertEqual((report["model"]["name"], report["model"]["external"], report["model"]["host"] in cloud.url), ("small", False, True))
         self.assertEqual(json.loads(poor.stdout)["verdict"]["outcome"], "over_budget")
+        self.assertIsNone(json.loads(poor.stdout)["last_message"])
+        self.assertEqual(silent["last_message"], {"from": "model", "says": "unclear", "quote": None, "text": "lake"})
         self.assertNotIn(KEY, good.stdout + good.stderr + poor.stdout + poor.stderr)
 
     def test_the_time_limit(self):
         with agent_file("import time\ndef agent(task, tools): time.sleep(9); tools['submit_answer']('lake')") as path:
             report = json.loads(self.riftis("--sandbox", self.sandbox, "--agent", path, "--seconds", "1").stdout)
-            self.assertEqual(report["verdict"]["reasons"], ["time_limit"])
+            self.assertEqual((report["verdict"]["reasons"], report["last_message"]), (["time_limit"], None))
             address = ("--model", "m", "--model-url", "http://127.0.0.1:1/v1")
             for options, expected in (((), 60), (address, 300), ((*address, "--seconds", "7"), 7)):
                 command = ["riftis", "run", str(PACK / "lake_wins.json"), "--sandbox", "windows", "--agent", str(path), *options]

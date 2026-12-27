@@ -20,6 +20,7 @@ A page that is hard to read is only one way in which a web agent can fail. Infor
 - **Time that passes.** News reaches each site at its own moment, sources disagree for a while, and deadlines pass while the agent acts.
 - **Verdicts from facts.** A run is scored against the true state of the world, not by the opinion of another model.
 - **Repeated trials.** Riftis reports how reliable an agent is, compares two versions of it, and groups their failures.
+- **Words beside facts.** If an agent reports success although the task failed, the report shows its words next to what really happened.
 - **Isolation.** Agents run in a sandbox without access to the internet, your files or your credentials.
 
 Riftis provides the environment, not the agent. It runs agents written in Python and can connect them to a language model through the common interfaces of OpenAI and Anthropic.

@@ -81,7 +81,8 @@ def _serve(session, worker, model, deadline, late):
                     return "time_limit"
                 if not _send(worker, {"status": status, "body": reply}):
                     return "worker_stopped"
-            case {"end": "finished"}:
+            case {"end": "finished", "said": str() | None as said}:
+                session.said = said
                 return None
             case {"end": "agent_crashed"}:
                 return "agent_crashed"

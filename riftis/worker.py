@@ -10,6 +10,7 @@ import traceback
 import types
 
 MAX_REQUEST = 1_000_000
+MAX_SAID = 50_000  # characters of the last message; a longer line would break the run
 TOO_LONG = {"error": {"message": "the request is too long", "type": "invalid_request_error", "code": "too_long"}}
 
 
@@ -88,12 +89,12 @@ def main(function):
         agent.__file__ = "agent.py"
         with open("agent.py", "rb") as file:
             exec(compile(file.read(), "agent.py", "exec"), vars(agent))
-        getattr(agent, function)(start["task"], Tools(start["tools"], call, start["model"] and model, start["definitions"]))
+        said = getattr(agent, function)(start["task"], Tools(start["tools"], call, start["model"] and model, start["definitions"]))
     except Exception:
         traceback.print_exc()
         send({"end": "agent_crashed"})
     else:
-        send({"end": "finished"})
+        send({"end": "finished", "said": said[:MAX_SAID] if isinstance(said, str) else None})
 
 
 def _offer_address(model):

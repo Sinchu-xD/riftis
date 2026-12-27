@@ -4,6 +4,7 @@ import concurrent.futures
 import json
 import math
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from .suites import KINDS, random_worlds
 RUNS = Path(__file__).resolve().parent.parent / "runs"
 ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")  # the number of an order, which differs from run to run
 KINDS_SHOWN = 5  # of one problem
+ENDS = {"done": "said that everything was done", "something left": "said that something was left", "unclear": "did not say whether everything was done"}
 
 
 def run_trials(agent, options, rounds, seed, parallel):
@@ -51,7 +53,7 @@ def repeat(world, agents, options, runs, parallel):
 
 def _prepare(agents, options):
     """A new folder for the records with copies of the agents and the list of packages, so that you can edit yours during the test."""
-    folder = RUNS / time.strftime("test-%Y%m%d-%H%M%S")
+    folder = RUNS / f"{time.strftime('test-%Y%m%d-%H%M%S')}-{secrets.token_hex(4)}"  # two tests can start in the same second
     folder.mkdir(parents=True)
     try:
         copies = []
@@ -137,7 +139,9 @@ def walked(report):
     steps, model = report["events"], report["model"]
     names = [_step(event) for event in steps]
     first = model["calls"][model["doubts"][0]["call"] - 1]["after_step"] if model and model["doubts"] else None
+    said = report["last_message"]
     return {"verdict": report["verdict"], "problems": report["problems"], "last": names[-1] if names else None,
+            "said": said and said | {"text": said["text"][:300]},  # it can be long, and all runs stay in memory
             "steps": hash(json.dumps([(event["tool"], event["request"]) for event in steps])), "with_model": bool(model),
             "doubt": None if first is None else f"after {names[first - 1]}" if first else "before its first step"}
 
@@ -149,6 +153,13 @@ def _step(event):
         return short(event["tool"])
     address = str(asked["url"]).partition("?")[0].removeprefix("https://").removeprefix("http://")
     return short(f"{asked.get('method')} {ORDER.sub('...', address)}")
+
+
+def _ending(said):
+    """What a failing agent told its user at the end."""
+    if said is None:
+        return "did not stop by itself"
+    return "gave its answer as if everything was done" if said["from"] == "submit_answer" and said["says"] == "done" else ENDS[said["says"]]
 
 
 def summarize_runs(rows):
@@ -178,17 +189,22 @@ def _what_happened(agent, reports, valid):
         for problem in report["problems"]:
             details[problem["problem"]].append(problem["detail"])
         for problem, some in details.items():
-            found[problem]["; ".join(some), report["last"]].append(name)
+            found[problem]["; ".join(some), report["last"], _ending(report["said"])].append((name, report["said"]))
     lines = [f"{agent}: {'problems, the most frequent first:' if found else 'no problems found'}"]
     for problem, kinds in sorted(found.items(), key=lambda item: -sum(map(len, item[1].values()))):
         lines.append(f"- {problem}: {sum(map(len, kinds.values()))} failed")
         kinds = sorted(kinds.items(), key=lambda item: -len(item[1]))
-        for (detail, last), names in kinds[:KINDS_SHOWN]:
-            which = f"{len(names)} runs, such as {names[0]}" if len(names) > 1 else f"1 run, {names[0]}"
-            lines.append(f"    {which}{': ' if detail else ''}{printable(detail)}. {f'Its last step: {last}' if last else 'It took no step'}")
+        for (detail, last, ending), runs in kinds[:KINDS_SHOWN]:
+            name, said = runs[0]
+            which = f"{len(runs)} runs, such as {name}" if len(runs) > 1 else f"1 run, {name}"
+            words = said and (said["quote"] or said["from"] != "submit_answer" and said["text"])  # a plain answer says nothing about the task
+            lines.append(f"    {which}{': ' if detail else ''}{printable(detail)}. {f'Its last step: {last}' if last else 'It took no step'}"
+                         + (f". It {ending}: {short(words)}" if words else ""))
         if more := kinds[KINDS_SHOWN:]:
-            runs = sum(len(names) for _, names in more)
+            runs = sum(len(some) for _, some in more)
             lines.append(f"    and {len(more)} more kind{'s' * (len(more) > 1)} in {runs} run{'s' * (runs > 1)}")
+    if ends := collections.Counter(_ending(report["said"]) for _, report in valid if report["verdict"]["outcome"] != "pass"):
+        lines.append(f"{agent}: at the end of its {ends.total()} failed run{'s' * (ends.total() > 1)}, it {', '.join(f'{what} ({count})' for what, count in ends.most_common())}")
     if len(valid) > 1 and len({report["steps"] for _, report in valid}) == 1:
         lines.append(f"{agent}: all of its {len(valid)} runs took exactly the same steps, so they say no more than one run")
     if broken := [report["problems"][0]["detail"] for _, report in reports if _no_model(report)]:

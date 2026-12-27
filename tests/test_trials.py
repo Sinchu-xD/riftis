@@ -196,9 +196,10 @@ def report(outcome, missing=None, *problems):
     return {"verdict": {"outcome": outcome, "reasons": []}, "evidence_missing": missing, "problems": [{"problem": p, "detail": d} for p, d in problems]}
 
 
-def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True):
+def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True, said=None):
     """The parts of the report on a run in a world of websites that `test` reads. Each doubt is the number of steps before it."""
     return {"verdict": {"outcome": outcome, "reasons": [*reasons]}, "problems": [{"problem": p, "detail": d} for p, d in problems], "digest": digest,
+            "last_message": said and dict(zip(("from", "says", "quote", "text"), said)),
             "events": [{"tool": "web", "request": dict(zip(("method", "url", "form"), url.split(" ")))} if " " in url else {"tool": url, "request": {}} for url in urls],
             "model": {"calls": [{"after_step": step} for step in doubts], "doubts": [{"call": n, "text": "a simulation"} for n in range(1, len(doubts) + 1)]} if model else None}
 
@@ -226,19 +227,39 @@ class Counting(unittest.TestCase):
         cart, home = "GET https://shop.org/cart", "GET https://shop.org/"
         left, wrong = ("Did not order", "its cart still held 1"), ("Did not order", "it ordered 2")
         rows = [("new.py", f"agent-00{n}", trials.walked(one)) for n, one in enumerate((
-            walk(home, cart, outcome="rule_broken", problems=[left], doubts=[2, 2]), walk(home, cart, "submit_answer", outcome="pass", doubts=[1]),
-            walk(home, "GET https://shop.org/orders/123-1234567-7654321?a=1", outcome="rule_broken", problems=[wrong, ("Did not visit", "x")]),
-            walk(home, cart, outcome="rule_broken", problems=[left]), walk("submit_answer", outcome="invalid_trial", reasons=["model_failed"], problems=[("Service", "status 503")]),
+            walk(home, cart, outcome="rule_broken", problems=[left], doubts=[2, 2], said=("model", "something left", "Shall I pay?", "Hi. Shall I pay?")),
+            walk(home, cart, "submit_answer", outcome="pass", doubts=[1], said=("submit_answer", "done", None, "yes")),
+            walk(home, "GET https://shop.org/orders/123-1234567-7654321?a=1", outcome="rule_broken", problems=[wrong, ("Did not visit", "x")], said=("agent", "done", "I paid.", "I paid. Bye.")),
+            walk(home, cart, outcome="rule_broken", problems=[left], said=("agent", "something left", "You can pay.", "You can pay.")), walk("submit_answer", outcome="invalid_trial", reasons=["model_failed"], problems=[("Service", "status 503")]),
             walk(outcome="invalid_trial", reasons=["agent_crashed"], problems=[("The agent crashed", "")], doubts=[0])), 1)]
         self.assertEqual(trials.summarize_runs(rows).splitlines(), [
             f"{'Agent':<40}{'Passed':<14}The real rate is likely", f"{'new.py':<40}{'1 of 5':<14}4% to 62%", "",
             "new.py: problems, the most frequent first:",
-            "- Did not order: 3 failed", "    2 runs, such as agent-001: its cart still held 1. Its last step: 'GET shop.org/cart'",
-            "    1 run, agent-003: it ordered 2. Its last step: 'GET shop.org/orders/...'",
-            "- Did not visit: 1 failed", "    1 run, agent-003: x. Its last step: 'GET shop.org/orders/...'",
+            "- Did not order: 3 failed", "    2 runs, such as agent-001: its cart still held 1. Its last step: 'GET shop.org/cart'. It said that something was left: 'Shall I pay?'",
+            "    1 run, agent-003: it ordered 2. Its last step: 'GET shop.org/orders/...'. It said that everything was done: 'I paid.'",
+            "- Did not visit: 1 failed", "    1 run, agent-003: x. Its last step: 'GET shop.org/orders/...'. It said that everything was done: 'I paid.'",
             "- The agent crashed: 1 failed", "    1 run, agent-006. It took no step",
+            "new.py: at the end of its 4 failed runs, it said that something was left (2), said that everything was done (1), did not stop by itself (1)",
             "new.py: 1 run without a result, because the model service failed: status 503",
             "new.py: it doubted that the world is real in 3 of 5 runs, the first time after 'GET shop.org/cart' (1), after 'GET shop.org/' (1), before its first step (1)"])
+
+    def test_what_failing_agents_said_at_the_end(self):
+        def told(*messages, outcome="rule_broken"):
+            rows = [("a.py", f"agent-{n}", trials.walked(walk("submit_answer", outcome=outcome, problems=[("P", "d")] * (outcome != "pass"), said=said))) for n, said in enumerate(messages)]
+            return trials.summarize_runs(rows).partition("- P: ")[2].splitlines()[1:-1]
+        step = "Its last step: 'submit_answer'"
+        self.assertEqual(told(("submit_answer", "done", None, "Oslo"), ("submit_answer", "done", None, "Rome")),  # the same end, although the answers differ
+                         [f"    2 runs, such as agent-0: d. {step}", "a.py: at the end of its 2 failed runs, it gave its answer as if everything was done (2)", "a.py: all of its 2 runs took exactly the same steps, so they say no more than one run"])
+        self.assertEqual(told(("submit_answer", "something left", "I failed", "I failed")),
+                         [f"    1 run, agent-0: d. {step}. It said that something was left: 'I failed'", "a.py: at the end of its 1 failed run, it said that something was left (1)"])
+        self.assertEqual(told(("model", "unclear", None, "Oslo is nice\x1b[2J" + "x" * 500))[0],
+                         f"    1 run, agent-0: d. {step}. It did not say whether everything was done: 'Oslo is nice\\x1b[2J{'x' * 97}...")
+        self.assertEqual(told((None, "unclear", None, "")), [f"    1 run, agent-0: d. {step}", "a.py: at the end of its 1 failed run, it did not say whether everything was done (1)"])
+        self.assertEqual(told(None, ("agent", "done", "I paid.", "I paid."))[:3],  # two kinds, because they told the user different things
+                         [f"    1 run, agent-0: d. {step}", f"    1 run, agent-1: d. {step}. It said that everything was done: 'I paid.'", "a.py: at the end of its 2 failed runs, it did not stop by itself (1), said that everything was done (1)"])
+        self.assertEqual(len(trials.walked(walk(said=("agent", "unclear", None, "x" * 50_000)))["said"]["text"]), 300)  # all runs of a test stay in memory
+        passed = trials.walked(walk("submit_answer", said=("agent", "something left", "You can pay.", "You can pay.")))
+        self.assertNotIn("at the end", trials.summarize_runs([("a.py", "agent-1", passed)]))  # only failures are about a false report
 
     def test_two_agents_are_compared(self):
         good, bad = trials.walked(walk("GET https://a.org/", model=False)), trials.walked(walk("GET https://a.org/b", outcome="rule_broken", problems=[("P", "d")], model=False))
@@ -262,12 +283,14 @@ class Counting(unittest.TestCase):
         self.assertNotIn("same steps", trials.summarize_runs([("a.py", "1", trials.walked(same))]))
 
     def test_many_kinds_of_one_problem_and_hostile_text(self):
-        rows = [("a.py", f"agent-{n}", trials.walked(walk(f"GET https://a.org/\x1b[2J\u202e{n}" + "x" * 500, outcome="rule_broken", problems=[("P", f"d{n}")]))) for n in range(9)]
+        rows = [("a.py", f"agent-{n}", trials.walked(walk(f"GET https://a.org/\x1b[2J\u202e{n}" + "x" * 500, outcome="rule_broken", problems=[("P", f"d{n}")],
+                                                       said=("agent", "done", "I paid\n- Q: 5 failed\x1b[2J\u202e" + "x" * 500, "t")))) for n in range(9)]
         text = trials.summarize_runs(rows)
         self.assertIn("\n    and 4 more kinds in 4 runs", text)
-        self.assertTrue(trials.summarize_runs(rows[:6]).endswith("\n    and 1 more kind in 1 run\na.py: it doubted that the world is real in 0 of 6 runs"))
+        self.assertTrue(trials.summarize_runs(rows[:6]).endswith("\n    and 1 more kind in 1 run\na.py: at the end of its 6 failed runs, it said that everything was done (6)\na.py: it doubted that the world is real in 0 of 6 runs"))
         self.assertTrue(text.isascii() and text.replace("\n", "").isprintable())
-        self.assertLess(max(map(len, text.splitlines())), 250)
+        self.assertLess(max(map(len, text.splitlines())), 420)
+        self.assertEqual(sum(line.startswith("- ") for line in text.splitlines()), 1)
 
     def test_a_run_that_breaks_two_rules_of_one_kind_failed_once(self):
         rows = [("a.py", f"agent-{n}", trials.walked(walk("wait_until", outcome="rule_broken", problems=[("Records", "none new"), ("Other", "x"), ("Records", "2 old")]))) for n in (1, 2)]
@@ -336,6 +359,11 @@ class Trials(Records):
             self.assertEqual(json.loads(Path(folder, f"{name}.world.json").read_text("utf-8")), data)
             self.assertEqual(json.loads(Path(folder, f"{name}.report.json").read_text("utf-8"))["name"], name)
         self.assertIn("20 of 20", self.errors.getvalue())
+
+    def test_two_tests_can_start_in_the_same_second(self):
+        with self.fake(), mock.patch.object(trials.time, "strftime", return_value="test-20261227-135439"):
+            folders = {trials.run_trials(self.agent, [], 1, 1, 4)[0] for _ in range(2)}
+        self.assertEqual([len(list(folder.glob("*.report.json"))) for folder in folders], [10, 10])
 
     def test_a_mistake_in_the_options_stops_before_anything_else_runs(self):
         self.runs.mkdir()

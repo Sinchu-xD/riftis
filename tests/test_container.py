@@ -720,9 +720,9 @@ def agent(task, tools):
         for rules, told, calls in (([{"visited": f"{web.NEWS}/"}], "Do the task with the tools.", 1),
                                    ([{"answer": ["yes"]}], "Do the task with the tools. Finish by calling submit_answer.", 3)):
             with self.subTest(told), shared.Cloud(lambda request, body: shared.says("I am done.") if len(cloud.seen) < 3 else (500, {}, {"error": "end"})) as cloud:
-                _, log = self.run_source(example, load_world(self.folder(rules=rules)), cloud.model())
+                session, log = self.run_source(example, load_world(self.folder(rules=rules)), cloud.model())
                 asked = [body["messages"] for _, _, body in cloud.seen]
-                self.assertEqual((len(asked), asked[0][0]["content"]), (calls, told), log)
+                self.assertEqual((len(asked), asked[0][0]["content"], session.said), (calls, told, "I am done." if calls == 1 else None), log)
                 self.assertEqual([messages[-1]["content"].startswith("Please continue") for messages in asked[1:]], [True] * (calls - 1))
 
     def test_the_step_limit_ends_the_run(self):

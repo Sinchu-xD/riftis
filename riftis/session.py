@@ -28,6 +28,7 @@ class Run:
         self.events = []
         self.tick = 0
         self.ended = ""  # the reason, once the run is over
+        self.said = None  # what the agent returned at the end, if that was text
         self._answer = None
         self._invalid = None
         self._lock = threading.Lock()
@@ -74,7 +75,8 @@ class Run:
 
     def _submit_answer(self, answer):
         # Anything that is not text is a bad answer, not a missing one.
-        self._answer, self.ended = answer if isinstance(answer, str) else "", "run_ended"
+        self._answer = self.said = answer if isinstance(answer, str) else ""
+        self.ended = "run_ended"
         return {"status": "received"}, {}
 
     def _over(self):

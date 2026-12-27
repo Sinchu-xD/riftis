@@ -98,5 +98,5 @@ def agent(task, tools):
         if not message.get("tool_calls"):
             print("The model said:", message.get("content"))
             if not answers:  # then this is how it says that it is done
-                return
+                return message.get("content")
             messages.append({"role": "user", "content": "Please continue with the tools, and finish with submit_answer."})

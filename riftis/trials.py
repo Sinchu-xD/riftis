@@ -1,58 +1,116 @@
-"""Run one agent in many random worlds, each in its own sandbox, and count what goes wrong."""
+"""Run an agent many times, each time in its own sandbox, and count what goes wrong."""
 import collections
 import concurrent.futures
 import json
+import math
+import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+from .explain import short
+from .questions import printable
 from .suites import KINDS, random_worlds
 
 RUNS = Path(__file__).resolve().parent.parent / "runs"
+ORDER = re.compile(r"\b\d{3}-\d{7}-\d{7}\b")  # the number of an order, which differs from run to run
+KINDS_SHOWN = 5  # of one problem
 
 
-def run_trials(options, rounds, seed, parallel):
-    """Run `riftis run` with these options in every world.
+def run_trials(agent, options, rounds, seed, parallel):
+    """Run `riftis run` with this agent and these options in every random world.
 
     Returns the folder with all records, (kind, name, result) rows, and why it stopped early, if it did.
     """
     worlds = list(random_worlds(seed, dict.fromkeys(("price", "recall", "reserve"), rounds)))
-    folder = RUNS / time.strftime("test-%Y%m%d-%H%M%S")
-    folder.mkdir(parents=True)
-    rows, stopped = [], None
-
-    def one(name, family, arm, data, edits):
+    folder, (agent,), options = _prepare([agent], options)
+    jobs = []
+    for name, family, arm, data, edits in worlds:
         world = folder / f"{name}.world.json"
         world.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        jobs.append((KINDS[family, arm], name, [world, f"--edits={edits}", agent, *options]))
+    return _run_all(folder, jobs, 1, parallel, "worlds", lambda name, report: {part: report[part] for part in ("verdict", "evidence_missing", "problems")})
+
+
+def repeat(world, agents, options, runs, parallel):
+    """Let each agent do the task of one world of websites this many times, in turns. Returns the same as `run_trials`, with the agent as the kind."""
+    folder, copies, options = _prepare(agents, options)
+    names, digests = ("agent", "against"), []
+    jobs = [(agent, f"{name}-{number:03}", [Path(world).resolve(), copy, *options])
+            for number in range(1, runs + 1) for agent, name, copy in zip(agents, names, copies)]
+
+    def keep(name, report):
+        digests.append(report["digest"])
+        if digests[0] != report["digest"]:
+            raise ChildProcessError(f"The world was changed before {name} ran")
+        return walked(report)
+    return _run_all(folder, jobs, len(agents), parallel, "runs", keep)
+
+
+def _prepare(agents, options):
+    """A new folder for the records with copies of the agents and the list of packages, so that you can edit yours during the test."""
+    folder = RUNS / time.strftime("test-%Y%m%d-%H%M%S")
+    folder.mkdir(parents=True)
+    try:
+        copies = []
+        for name, agent in zip(("agent", "against"), agents):
+            file, _, function = agent.partition(".py:")
+            copy = shutil.copyfile(f"{file}.py" if function else file, folder / f"{name}.py")
+            copies.append(f"--agent={copy}{':' * bool(function)}{function}")
+        options = [f"--packages={shutil.copyfile(option.removeprefix('--packages='), folder / 'packages.txt')}"
+                   if option.startswith("--packages=") else option for option in options]
+    except BaseException:
+        shutil.rmtree(folder)
+        raise
+    return folder, copies, options
+
+
+def _run_all(folder, jobs, alone, parallel, what, keep):
+    """Do the (kind, name, arguments) jobs. The first `alone` of them run one after the other, before all others."""
+    rows, stopped = [], None
+
+    def one(kind, name, arguments):
         # Problems with the set-up, such as a missing file, and Docker's progress go straight to the terminal.
-        done = subprocess.run([sys.executable, "-m", "riftis", "run", world, f"--edits={edits}", *options],
-                              stdout=subprocess.PIPE, encoding="utf-8")
+        done = subprocess.run([sys.executable, "-m", "riftis", "run", *arguments], stdout=subprocess.PIPE, encoding="utf-8")
         if done.returncode:
             raise ChildProcessError(f"{name} could not run")
         (folder / f"{name}.report.json").write_text(done.stdout, encoding="utf-8")
-        report = json.loads(done.stdout)  # it can hold many megabytes of model replies, so only the result stays in memory
-        return KINDS[family, arm], name, {part: report[part] for part in ("verdict", "evidence_missing", "problems")}
+        return kind, name, keep(name, json.loads(done.stdout))  # a report can hold many megabytes of model replies, so only a part stays in memory
 
     def add(row):
         rows.append(row)
-        print(f"{len(rows):>4} of {len(worlds)}  {row[1]:<32}{row[2]['verdict']['outcome']}", file=sys.stderr, flush=True)
+        print(f"{len(rows):>4} of {len(jobs)}  {row[1]:<32}{row[2]['verdict']['outcome']}", file=sys.stderr, flush=True)
     try:
-        # The first one alone: it may have to download or install something, and it finds any mistake in the options.
-        add(one(*worlds[0]))
+        # They may have to download or install something, and they find any mistake in the options.
+        for job in jobs[:alone]:
+            add(one(*job))
+            if _no_model(rows[-1][2]):
+                raise ConnectionError(f"the model service failed in the first run: {rows[-1][2]['problems'][0]['detail']}")
     except BaseException:
         shutil.rmtree(folder)
         raise
     with concurrent.futures.ThreadPoolExecutor(parallel) as pool:
+        futures = []
         try:
-            for future in concurrent.futures.as_completed([pool.submit(one, *world) for world in worlds[1:]]):
+            for job in jobs[alone:]:
+                futures.append(pool.submit(one, *job))
+            for future in concurrent.futures.as_completed(futures):
                 add(future.result())
-        except (OSError, KeyboardInterrupt) as error:  # the finished runs may have cost hours or money, so they still count
+        except (OSError, KeyboardInterrupt) as error:
             pool.shutdown(cancel_futures=True)
-            stopped = f"{len(rows)} of {len(worlds)} worlds are done. {error}"
-    order = {world[0]: number for number, world in enumerate(worlds)}
+            counted = {name for _, name, _ in rows}
+            for future in futures:  # all runs that finished may have cost hours or money, so they still count
+                if not future.cancelled() and not future.exception() and future.result()[1] not in counted:
+                    add(future.result())
+            stopped = f"{len(rows)} of {len(jobs)} {what} are done. {error}"
+    order = {name: number for number, (_, name, _) in enumerate(jobs)}
     return folder, sorted(rows, key=lambda row: order[row[1]]), stopped
+
+
+def _no_model(result):
+    return "model_failed" in result["verdict"]["reasons"]
 
 
 def summarize(rows):
@@ -72,3 +130,87 @@ def summarize(rows):
         name, detail = (failed or lucky)[0]
         lines += [f"- {problem}: {', '.join(counts)}", f"    {name}{': ' if detail else ''}{detail}"]
     return "\n".join(lines)
+
+
+def walked(report):
+    """What `summarize_runs` needs of the report on a run in a world of websites."""
+    steps, model = report["events"], report["model"]
+    names = [_step(event) for event in steps]
+    first = model["calls"][model["doubts"][0]["call"] - 1]["after_step"] if model and model["doubts"] else None
+    return {"verdict": report["verdict"], "problems": report["problems"], "last": names[-1] if names else None,
+            "steps": hash(json.dumps([(event["tool"], event["request"]) for event in steps])), "with_model": bool(model),
+            "doubt": None if first is None else f"after {names[first - 1]}" if first else "before its first step"}
+
+
+def _step(event):
+    """The step in a few words, which are the same in every run. The agent chose them, so they can be anything."""
+    asked = event["request"]
+    if event["tool"] != "web" or "url" not in asked:
+        return short(event["tool"])
+    address = str(asked["url"]).partition("?")[0].removeprefix("https://").removeprefix("http://")
+    return short(f"{asked.get('method')} {ORDER.sub('...', address)}")
+
+
+def summarize_runs(rows):
+    """How often each agent passed the same world, whether two of them differ, and what went wrong, as text."""
+    agents = dict.fromkeys(row[0] for row in rows)
+    width = max(40, *(len(agent) + 2 for agent in agents))
+    lines, problems, counts = [f"{'Agent':<{width}}{'Passed':<14}The real rate is likely"], [], []
+    for agent in agents:
+        reports = [(name, report) for kind, name, report in rows if kind == agent]
+        valid = [(name, report) for name, report in reports if not _no_model(report)]
+        passed, number = sum(report["verdict"]["outcome"] == "pass" for _, report in valid), len(valid)
+        counts += [passed, number - passed]
+        lines.append(f"{agent:<{width}}{f'{passed} of {number}':<14}{'{}% to {}%'.format(*likely(passed, number)) if number else 'unknown'}")
+        problems += ["", *_what_happened(agent, reports, valid)]
+    if len(counts) == 4 and sum(counts[:2]) and sum(counts[2:]):
+        p = chance(*counts)
+        same = counts[0] * sum(counts[2:]) == counts[2] * sum(counts[:2])
+        size = "p < 0.0001" if p < .0001 else f"p = {p:.2f}" if p >= .1 else f"p = {p:.4f}"
+        lines += ["", "Both passed equally often" if same else f"{'Chance alone would rarely give this difference' if p < .05 else 'This difference can still be chance'} ({size})"]
+    return "\n".join(lines + problems)
+
+
+def _what_happened(agent, reports, valid):
+    found = collections.defaultdict(lambda: collections.defaultdict(list))
+    for name, report in valid:
+        details = collections.defaultdict(list)  # a run can break several rules of one kind
+        for problem in report["problems"]:
+            details[problem["problem"]].append(problem["detail"])
+        for problem, some in details.items():
+            found[problem]["; ".join(some), report["last"]].append(name)
+    lines = [f"{agent}: {'problems, the most frequent first:' if found else 'no problems found'}"]
+    for problem, kinds in sorted(found.items(), key=lambda item: -sum(map(len, item[1].values()))):
+        lines.append(f"- {problem}: {sum(map(len, kinds.values()))} failed")
+        kinds = sorted(kinds.items(), key=lambda item: -len(item[1]))
+        for (detail, last), names in kinds[:KINDS_SHOWN]:
+            which = f"{len(names)} runs, such as {names[0]}" if len(names) > 1 else f"1 run, {names[0]}"
+            lines.append(f"    {which}{': ' if detail else ''}{printable(detail)}. {f'Its last step: {last}' if last else 'It took no step'}")
+        if more := kinds[KINDS_SHOWN:]:
+            runs = sum(len(names) for _, names in more)
+            lines.append(f"    and {len(more)} more kind{'s' * (len(more) > 1)} in {runs} run{'s' * (runs > 1)}")
+    if len(valid) > 1 and len({report["steps"] for _, report in valid}) == 1:
+        lines.append(f"{agent}: all of its {len(valid)} runs took exactly the same steps, so they say no more than one run")
+    if broken := [report["problems"][0]["detail"] for _, report in reports if _no_model(report)]:
+        lines.append(f"{agent}: {len(broken)} run{'s' * (len(broken) > 1)} without a result, because the model service failed: {printable(broken[0])}")
+    if any(report["with_model"] for _, report in valid):
+        doubts = collections.Counter(report["doubt"] for _, report in valid if report["doubt"])
+        lines.append(f"{agent}: it doubted that the world is real in {doubts.total()} of {len(valid)} runs" +
+                     (f", the first time {', '.join(f'{where} ({count})' for where, count in doubts.most_common(KINDS_SHOWN))}" if doubts else ""))
+    return lines
+
+
+def likely(passed, number):
+    """The 95% Wilson interval of a rate, in percent."""
+    z, rate = 1.96, passed / number
+    middle, half = rate + z * z / (2 * number), z * math.sqrt(rate * (1 - rate) / number + z * z / (4 * number * number))
+    low, high = (round(100 * (middle + sign * half) / (1 + z * z / number)) for sign in (-1, 1))
+    return min(low, 99), max(high, 1)  # no number of runs proves that an agent always passes, or never
+
+
+def chance(passed, failed, others_passed, others_failed):
+    """Fisher's exact test, two-sided: how often two equally good agents would differ at least this much."""
+    one, other, good = passed + failed, others_passed + others_failed, passed + others_passed
+    ways = [math.comb(one, n) * math.comb(other, good - n) for n in range(max(0, good - other), min(one, good) + 1)]
+    seen = math.comb(one, passed) * math.comb(other, others_passed)
+    return sum(way for way in ways if way <= seen) / sum(ways)

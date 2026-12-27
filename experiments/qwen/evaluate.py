@@ -8,7 +8,6 @@ import argparse
 import collections
 import concurrent.futures
 import json
-import math
 import secrets
 import subprocess
 import sys
@@ -22,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from riftis.__main__ import run as run_scripted  # noqa: E402
 from riftis.core import parse_scenario  # noqa: E402
 from riftis.suites import random_worlds  # noqa: E402
+from riftis.trials import likely  # noqa: E402
 
 SEED = 20261225
 BASES = {"price": 20, "recall": 28, "reserve": 20}
@@ -108,11 +108,7 @@ def run_model(jobs, out, url, model, parallel):
 
 def interval(hits, total):
     """95% Wilson interval, in percent."""
-    if not total:
-        return None
-    z, p = 1.96, hits / total
-    middle, half = p + z * z / (2 * total), z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
-    return [round(100 * (middle + sign * half) / (1 + z * z / total)) for sign in (-1, 1)]
+    return list(likely(hits, total)) if total else None
 
 
 def report(out):

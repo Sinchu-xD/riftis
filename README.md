@@ -19,7 +19,7 @@ A page that is hard to read is only one way in which a web agent can fail. Infor
 - **A familiar web.** Agents open sites by their real addresses with ordinary web requests, and can use tools that belong to the world. All content is invented.
 - **Time that passes.** News reaches each site at its own moment, sources disagree for a while, and deadlines pass while the agent acts.
 - **Verdicts from facts.** A run is scored against the true state of the world, not by the opinion of another model.
-- **Many trials.** Riftis runs an agent in many random worlds, reports how often it is right, and groups its failures.
+- **Repeated trials.** Riftis reports how reliable an agent is, compares two versions of it, and groups their failures.
 - **Isolation.** Agents run in a sandbox without access to the internet, your files or your credentials.
 
 Riftis provides the environment, not the agent. It runs agents written in Python and can connect them to a language model through the common interfaces of OpenAI and Anthropic.
@@ -31,9 +31,10 @@ Riftis needs Python 3.15 and, to run your own agents, [Docker](https://www.docke
 ```
 python -m riftis demo
 python -m riftis run packs/web/no_humans --agent examples/web_agent.py
+python -m riftis test packs/web/no_humans --agent examples/web_agent.py --runs 10
 ```
 
-The first command shows two scripted agents in a small shopping world. The second lets an example agent use a world of three websites. `python -m riftis --help` lists all commands.
+The first command shows two scripted agents in a small shopping world. The second lets an example agent use a world of three websites, and the third repeats its task and reports how reliable it is. `python -m riftis --help` lists all commands.
 
 ## Selected findings
 

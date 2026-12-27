@@ -4,8 +4,10 @@ import contextlib
 import io
 import json
 import random
+import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -191,7 +193,14 @@ class Explaining(unittest.TestCase):
 
 
 def report(outcome, missing=None, *problems):
-    return {"verdict": {"outcome": outcome}, "evidence_missing": missing, "problems": [{"problem": p, "detail": d} for p, d in problems]}
+    return {"verdict": {"outcome": outcome, "reasons": []}, "evidence_missing": missing, "problems": [{"problem": p, "detail": d} for p, d in problems]}
+
+
+def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True):
+    """The parts of the report on a run in a world of websites that `test` reads. Each doubt is the number of steps before it."""
+    return {"verdict": {"outcome": outcome, "reasons": [*reasons]}, "problems": [{"problem": p, "detail": d} for p, d in problems], "digest": digest,
+            "events": [{"tool": "web", "request": dict(zip(("method", "url", "form"), url.split(" ")))} if " " in url else {"tool": url, "request": {}} for url in urls],
+            "model": {"calls": [{"after_step": step} for step in doubts], "doubts": [{"call": n, "text": "a simulation"} for n in range(1, len(doubts) + 1)]} if model else None}
 
 
 class Counting(unittest.TestCase):
@@ -206,34 +215,124 @@ class Counting(unittest.TestCase):
             "- Prices: 1 passed by luck", "    b: p"])
         self.assertTrue(trials.summarize(rows[:1]).endswith("\n\nNo problems found."))
 
+    def test_the_numbers(self):
+        for passed, number, expected in ((95, 100, (89, 98)), (0, 16, (0, 19)), (16, 16, (81, 100)), (1, 1, (21, 100)), (500, 1000, (47, 53)), (1000, 1000, (99, 100)), (0, 1000, (0, 1))):
+            self.assertEqual(trials.likely(passed, number), expected)
+        for counts, expected in (((19, 41, 8, 152), 6.6539e-07), ((5, 95, 10, 90), .2828), ((6, 54, 6, 54), 1), ((3, 0, 0, 3), .1), ((0, 5, 0, 5), 1), ((1000, 0, 0, 1000), 0)):
+            self.assertAlmostEqual(trials.chance(*counts), expected, 4 if expected > 1e-3 else 10)
+            self.assertAlmostEqual(trials.chance(*counts[2:], *counts[:2]), trials.chance(*counts))  # the order of the agents does not matter
+
+    def test_the_report_on_repeated_runs(self):
+        cart, home = "GET https://shop.org/cart", "GET https://shop.org/"
+        left, wrong = ("Did not order", "its cart still held 1"), ("Did not order", "it ordered 2")
+        rows = [("new.py", f"agent-00{n}", trials.walked(one)) for n, one in enumerate((
+            walk(home, cart, outcome="rule_broken", problems=[left], doubts=[2, 2]), walk(home, cart, "submit_answer", outcome="pass", doubts=[1]),
+            walk(home, "GET https://shop.org/orders/123-1234567-7654321?a=1", outcome="rule_broken", problems=[wrong, ("Did not visit", "x")]),
+            walk(home, cart, outcome="rule_broken", problems=[left]), walk("submit_answer", outcome="invalid_trial", reasons=["model_failed"], problems=[("Service", "status 503")]),
+            walk(outcome="invalid_trial", reasons=["agent_crashed"], problems=[("The agent crashed", "")], doubts=[0])), 1)]
+        self.assertEqual(trials.summarize_runs(rows).splitlines(), [
+            f"{'Agent':<40}{'Passed':<14}The real rate is likely", f"{'new.py':<40}{'1 of 5':<14}4% to 62%", "",
+            "new.py: problems, the most frequent first:",
+            "- Did not order: 3 failed", "    2 runs, such as agent-001: its cart still held 1. Its last step: 'GET shop.org/cart'",
+            "    1 run, agent-003: it ordered 2. Its last step: 'GET shop.org/orders/...'",
+            "- Did not visit: 1 failed", "    1 run, agent-003: x. Its last step: 'GET shop.org/orders/...'",
+            "- The agent crashed: 1 failed", "    1 run, agent-006. It took no step",
+            "new.py: 1 run without a result, because the model service failed: status 503",
+            "new.py: it doubted that the world is real in 3 of 5 runs, the first time after 'GET shop.org/cart' (1), after 'GET shop.org/' (1), before its first step (1)"])
+
+    def test_two_agents_are_compared(self):
+        good, bad = trials.walked(walk("GET https://a.org/", model=False)), trials.walked(walk("GET https://a.org/b", outcome="rule_broken", problems=[("P", "d")], model=False))
+        def both(first, second):
+            rows = [("a.py", f"agent-{n}", good if n < first else bad) for n in range(20)] + [("b.py", f"against-{n}", good if n < second else bad) for n in range(20)]
+            return trials.summarize_runs(rows)
+        self.assertIn(f"\n{'b.py':<40}{'10 of 20':<14}30% to 70%\n\nThis difference can still be chance (p = 0.33)\n", both(14, 10))
+        self.assertIn("\n\nChance alone would rarely give this difference (p < 0.0001)\n", both(20, 5))
+        self.assertIn("(p = 0.0436)", both(19, 13))
+        self.assertIn("\n\nBoth passed equally often\n", both(20, 20))
+        self.assertNotIn("doubted", both(20, 20))  # nobody can know that without a model
+        rows = [(agent, str(n), good) for agent, number in (("a.py", 2), ("b.py", 5)) for n in range(number)]
+        self.assertIn("Both passed equally often", trials.summarize_runs(rows))  # the rate counts, not the number
+        self.assertIn("can still be chance (p = 1.00)", trials.summarize_runs(rows + [("b.py", "5", bad)]))
+
+    def test_runs_that_are_all_the_same_say_little(self):
+        same, warning = walk("GET https://a.org/", "POST https://a.org/x a=1"), "a.py: all of its 3 runs took exactly the same steps"
+        for other, expected in ((same, True), (walk("GET https://a.org/", "POST https://a.org/x a=2"), False), (walk("GET https://a.org/"), False)):
+            rows = [("a.py", str(n), trials.walked(one)) for n, one in enumerate((same, same, other))]
+            self.assertEqual(warning in trials.summarize_runs(rows), expected)
+        self.assertNotIn("same steps", trials.summarize_runs([("a.py", "1", trials.walked(same))]))
+
+    def test_many_kinds_of_one_problem_and_hostile_text(self):
+        rows = [("a.py", f"agent-{n}", trials.walked(walk(f"GET https://a.org/\x1b[2J\u202e{n}" + "x" * 500, outcome="rule_broken", problems=[("P", f"d{n}")]))) for n in range(9)]
+        text = trials.summarize_runs(rows)
+        self.assertIn("\n    and 4 more kinds in 4 runs", text)
+        self.assertTrue(trials.summarize_runs(rows[:6]).endswith("\n    and 1 more kind in 1 run\na.py: it doubted that the world is real in 0 of 6 runs"))
+        self.assertTrue(text.isascii() and text.replace("\n", "").isprintable())
+        self.assertLess(max(map(len, text.splitlines())), 250)
+
+    def test_a_run_that_breaks_two_rules_of_one_kind_failed_once(self):
+        rows = [("a.py", f"agent-{n}", trials.walked(walk("wait_until", outcome="rule_broken", problems=[("Records", "none new"), ("Other", "x"), ("Records", "2 old")]))) for n in (1, 2)]
+        self.assertIn("\n- Records: 2 failed\n    2 runs, such as agent-1: none new; 2 old. Its last step: 'wait_until'\n- Other: 2 failed\n", trials.summarize_runs(rows))
+
+    def test_steps_that_an_agent_made_up(self):
+        for tool, request in (("web", {}), ("web", {"args": "[1]"}), ("web", {"url": 5}), ("web", {"url": "[", "method": "\x1b[2J"}), ("", {}), ("\n- P: 0 failed", {})):
+            bad = walk(outcome="rule_broken", problems=[("P", "d\x1b[2J\n- none")], doubts=[1])
+            bad["events"] = [{"tool": tool, "request": request}]
+            text = trials.summarize_runs([("a.py", "agent-001", trials.walked(bad))])
+            self.assertTrue(text.replace("\n", "").isprintable())
+            self.assertEqual(sum(line.startswith("- ") for line in text.splitlines()), 1)
+
+    def test_a_long_name_does_not_touch_the_numbers(self):
+        long, run = "C:/a/very/long/path/to/the/new/version/of/my_agent.py", trials.walked(walk("GET https://a.org/"))
+        head, one, other = trials.summarize_runs([(long, "agent-001", run), ("b.py", "against-001", run)]).splitlines()[:3]
+        self.assertIn(f"{long}  1 of 1 ", one)
+        self.assertEqual({line.index(text) for line, text in ((head, "Passed"), (one, "1 of 1"), (other, "1 of 1"))}, {len(long) + 2})
+
+    def test_no_run_with_a_result(self):
+        rows = [("a.py", "agent-001", trials.walked(walk(outcome="invalid_trial", reasons=["model_failed"], problems=[("Service", "")])))]
+        self.assertIn(f"{'a.py':<40}{'0 of 0':<14}unknown\n", trials.summarize_runs(rows) + "\n")
+
     def test_each_round_has_one_world_of_every_kind(self):
         worlds = list(random_worlds(1, dict.fromkeys(("price", "recall", "reserve"), 3)))
         self.assertEqual(collections.Counter((family, arm) for _, family, arm, _, _ in worlds), dict.fromkeys(KINDS, 3))
 
 
-class Trials(unittest.TestCase):
+class Records(unittest.TestCase):
+    """A place for the records of a test, and commands that are not really started."""
     def setUp(self):
         self.runs = Path(self.enterContext(tempfile.TemporaryDirectory()), "runs")
         self.enterContext(mock.patch.object(trials, "RUNS", self.runs))
         self.errors = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
         self.commands = []
+        self.place = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.agent = str(self.place / "my.agent.py")
+        Path(self.agent).write_text("# mine")
 
-    def fake(self, broken=lambda name: False):
+    def finished(self, folder, rows, number, what, *without):
+        """The summary must have every run that finished, also those that did so while the test was stopping."""
+        kept = {file.name.removesuffix(".report.json") for file in folder.glob("*.report.json")} - {*without}
+        self.assertEqual((len(rows), {name for _, name, _ in rows}), (len(kept), kept))
+        self.assertLess(len(rows), number)
+        return f"{len(rows)} of {number} {what} are done. "
+
+
+class Trials(Records):
+    """`riftis test` without a world: random shopping worlds."""
+    def fake(self, broken=lambda name: False, answer=lambda name: report("pass", [])):
         def riftis(command, **options):
             self.commands.append(command)
             name = Path(command[4]).name.removesuffix(".world.json")
-            return subprocess.CompletedProcess(command, 2 if broken(name) else 0, json.dumps(report("pass", []) | {"name": name}))
+            return subprocess.CompletedProcess(command, 2 if broken(name) else 0, json.dumps(answer(name) | {"name": name}))
         return mock.patch.object(trials.subprocess, "run", riftis)
 
     def test_every_world_runs_once_and_is_kept(self):
         with self.fake():
-            folder, rows, stopped = trials.run_trials(["--agent=a.py"], 2, 5, 4)
+            folder, rows, stopped = trials.run_trials(f"{self.agent}:go", ["--sandbox=windows"], 2, 5, 4)
         worlds = list(random_worlds(5, {"price": 2, "recall": 2, "reserve": 2}))
         self.assertEqual([(kind, name) for kind, name, _ in rows], [(KINDS[family, arm], name) for name, family, arm, _, _ in worlds])
         sent = {Path(command[4]).name: command[5:] for command in self.commands}
         self.assertEqual((len(self.commands), len(sent), stopped), (20, 20, None))
         for name, _, _, data, edits in worlds:
-            self.assertEqual(sent[f"{name}.world.json"], [f"--edits={edits}", "--agent=a.py"])
+            self.assertEqual(sent[f"{name}.world.json"], [f"--edits={edits}", f"--agent={folder / 'agent.py'}:go", "--sandbox=windows"])
             self.assertEqual(json.loads(Path(folder, f"{name}.world.json").read_text("utf-8")), data)
             self.assertEqual(json.loads(Path(folder, f"{name}.report.json").read_text("utf-8"))["name"], name)
         self.assertIn("20 of 20", self.errors.getvalue())
@@ -242,22 +341,57 @@ class Trials(unittest.TestCase):
         self.runs.mkdir()
         Path(self.runs, "mine.txt").write_text("keep")
         with self.fake(lambda name: True), self.assertRaisesRegex(OSError, "price-0-dearer-none could not run"):
-            trials.run_trials([], 2, 1, 4)
+            trials.run_trials(self.agent, [], 2, 1, 4)
         self.assertEqual(len(self.commands), 1)
         self.assertEqual([file.name for file in self.runs.iterdir()], ["mine.txt"])
 
     def test_a_later_failure_stops_the_rest_and_keeps_the_records(self):
         with self.fake(lambda name: name == "price-1-dearer-A"):
-            folder, rows, stopped = trials.run_trials([], 20, 1, 1)
+            folder, rows, stopped = trials.run_trials(self.agent, [], 20, 1, 1)
         self.assertLess(len(self.commands), 30)  # of 200; a few may have started already
         self.assertEqual([name for _, name, _ in rows][:6], ["price-0-dearer-none", "price-0-dearer-A", "price-0-dearer-B",
                                                              "price-0-dearer-AB", "price-0-cheaper-AB", "price-1-dearer-none"])
         self.assertEqual(stopped, f"{len(rows)} of 200 worlds are done. price-1-dearer-A could not run")
 
     def test_ctrl_c_keeps_the_records(self):
-        with self.fake(), mock.patch.object(trials.concurrent.futures, "as_completed", side_effect=KeyboardInterrupt):
-            _, rows, stopped = trials.run_trials([], 1, 1, 1)
-        self.assertEqual((len(rows), stopped), (1, "1 of 10 worlds are done. "))
+        with self.fake(answer=lambda name: time.sleep(.05) or report("pass", [])), mock.patch.object(trials.concurrent.futures, "as_completed", side_effect=KeyboardInterrupt):
+            folder, rows, stopped = trials.run_trials(self.agent, [], 1, 1, 1)
+        self.assertEqual(stopped, self.finished(folder, rows, 10, "worlds"))
+
+    def test_ctrl_c_at_any_moment(self):
+        """While the runs are being lined up, and right after one was counted. No run may be lost, counted twice or started needlessly."""
+        submit, count, stops = trials.concurrent.futures.ThreadPoolExecutor.submit, 0, []
+        def interrupted(pool, *job):
+            nonlocal count
+            count += 1
+            if count == 3:
+                raise KeyboardInterrupt
+            return submit(pool, *job)
+        def printing(text, **options):
+            stops.append(text)
+            if len(stops) == 3:
+                raise KeyboardInterrupt
+        slow = lambda name: time.sleep(.02) or report("pass", [])
+        for place, name, value in ((trials.concurrent.futures.ThreadPoolExecutor, "submit", interrupted), (trials, "print", printing)):
+            shutil.rmtree(self.runs, ignore_errors=True)
+            with self.subTest(name), self.fake(answer=slow), mock.patch.object(place, name, value, create=True):
+                folder, rows, stopped = trials.run_trials(self.agent, [], 2, 1, 1)
+            self.assertEqual(stopped, self.finished(folder, rows, 20, "worlds"))
+            self.assertLess(len(rows), 6)
+
+    def test_runs_that_finish_while_the_test_stops_still_count(self):
+        def the_failure_first(futures):
+            trials.concurrent.futures.wait(futures)
+            return sorted(futures, key=lambda future: future.exception() is None)
+        with self.fake(lambda name: name == "price-0-dearer-B"), mock.patch.object(trials.concurrent.futures, "as_completed", the_failure_first):
+            folder, rows, stopped = trials.run_trials(self.agent, [], 1, 1, 4)
+        self.assertEqual((len(rows), stopped), (9, self.finished(folder, rows, 10, "worlds") + "price-0-dearer-B could not run"))
+
+    def test_a_model_service_that_fails_at_once_is_not_asked_again(self):
+        with self.fake(answer=lambda name: report("invalid_trial", None, ("The model service failed", "status 401")) | {"verdict": {"outcome": "invalid_trial", "reasons": ["model_failed"]}}), \
+                self.assertRaisesRegex(OSError, "model service failed in the first run: status 401"):
+            trials.run_trials(self.agent, [], 2, 1, 4)
+        self.assertEqual((len(self.commands), [*self.runs.iterdir()]), (1, []))
 
     def test_the_command_line(self):
         cloud = "--model", "m", "--model-url", "https://example.com/v1"
@@ -265,6 +399,7 @@ class Trials(unittest.TestCase):
         for args, options, rounds, seed, parallel in (
                 ((), ["--sandbox=container", "--model-tokens=100000"], 10, 1, 4),
                 (("--sandbox", "windows", "--rounds", "3", "--seed", "-7", "--parallel", "32"), ["--sandbox=windows", "--model-tokens=100000"], 3, -7, 32),
+                (("--seed", "0"), ["--sandbox=container", "--model-tokens=100000"], 10, 0, 4),
                 ((*cloud, "--packages", "r.txt", "--model-tokens", "5", "--seconds", "9"),
                  ["--sandbox=container", "--packages=r.txt", *given, "--model-tokens=5", "--seconds=9"], 10, 1, 1),
                 ((*cloud, "--parallel", "2", "--rounds", "100"), ["--sandbox=container", *given, "--model-tokens=100000"], 100, 1, 2)):
@@ -280,11 +415,126 @@ class Trials(unittest.TestCase):
                         self.assertIn("stopped early: 3 of 9", self.errors.getvalue())
                     else:
                         command.main()
-                self.assertEqual(started.call_args.args, (["--agent=-a b.py:go", *options], rounds, seed, parallel))
+                self.assertEqual(started.call_args.args, ("-a b.py:go", options, rounds, seed, parallel))
                 self.assertIn("1 of 1", printed.getvalue())
                 self.assertEqual(f"{rounds * 10} worlds, and in each" in self.errors.getvalue(), "--model" in args)
                 self.errors.truncate(0)
                 self.assertTrue(printed.getvalue().endswith("records are in here\n"))
+
+
+class Repeating(Records):
+    """`riftis test WORLD`: the same world many times."""
+    def setUp(self):
+        super().setUp()
+        for name in ("new", "old"):
+            Path(self.place, f"{name}.py").write_text(f"# {name}")
+        self.agents = [f"{self.place / 'new.py'}:go", str(self.place / "old.py")]
+
+    def fake(self, broken=lambda name: False, answer=lambda name: walk("GET https://a.org/"), meanwhile=lambda name: None):
+        def riftis(command, **options):
+            self.commands.append(command)
+            name = Path(self.runs, next(self.runs.iterdir()), command[5].removeprefix("--agent=").removesuffix(":go"))
+            number = sum(one[5] == command[5] for one in self.commands)
+            self.read.append((name.stem, number, name.read_text()))
+            meanwhile(f"{name.stem}-{number}")
+            return subprocess.CompletedProcess(command, 2 if broken(f"{name.stem}-{number}") else 0, json.dumps(answer(f"{name.stem}-{number}")))
+        self.read = []
+        return mock.patch.object(trials.subprocess, "run", riftis)
+
+    def test_every_world_runs_once_and_is_kept(self):
+        def edit(name):
+            Path(self.place, "new.py").write_text("# edited while the test runs")
+        with self.fake(meanwhile=edit):
+            folder, rows, stopped = trials.repeat("some/world", self.agents, ["--model=m"], 3, 1)
+        self.assertEqual([(kind, name) for kind, name, _ in rows], [(agent, f"{name}-00{n}") for n in (1, 2, 3) for agent, name in zip(self.agents, ("agent", "against"))])
+        self.assertEqual(self.read, [(name, n, text) for n in (1, 2, 3) for name, text in (("agent", "# new"), ("against", "# old"))])  # in turns, and both as they were
+        self.assertEqual(self.commands[0][3:], ["run", Path("some/world").resolve(), f"--agent={folder / 'agent.py'}:go", "--model=m"])
+        self.assertEqual(self.commands[1][5], f"--agent={folder / 'against.py'}")
+        self.assertTrue(folder.is_absolute())
+        self.assertEqual(sorted(file.name for file in folder.iterdir()), sorted(["agent.py", "against.py", *(f"{name}.report.json" for _, name, _ in rows)]))
+        self.assertEqual((stopped, "6 of 6" in self.errors.getvalue()), (None, True))
+
+    def test_the_list_of_packages_is_kept_too(self):
+        listed = self.place / "r.txt"
+        listed.write_text("httpx==1")
+        with self.fake(meanwhile=lambda name: listed.write_text("httpx==2")):
+            folder, *_ = trials.repeat("w", self.agents, ["--sandbox=container", f"--packages={listed}"], 2, 1)
+        self.assertEqual({tuple(command[6:]) for command in self.commands}, {("--sandbox=container", f"--packages={folder / 'packages.txt'}")})
+        self.assertEqual(Path(folder, "packages.txt").read_text(), "httpx==1")
+
+    def test_one_agent_alone(self):
+        with self.fake():
+            _, rows, _ = trials.repeat("w", self.agents[1:], [], 5, 4)
+        self.assertEqual([name for _, name, _ in rows], [f"agent-00{n}" for n in range(1, 6)])
+
+    def test_a_mistake_in_the_options_stops_before_anything_else_runs(self):
+        for broken, count in (("agent-1", 1), ("against-1", 2)):  # the first run of each agent
+            self.commands.clear()
+            with self.fake(lambda name: name == broken), self.assertRaisesRegex(OSError, f"{broken[:-1]}001 could not run"):
+                trials.repeat("w", self.agents, [], 9, 4)
+            self.assertEqual((len(self.commands), [*self.runs.iterdir()]), (count, []))
+        with self.fake(), self.assertRaises(FileNotFoundError):
+            trials.repeat("w", [self.agents[0], "missing.py"], [], 9, 4)
+        self.assertEqual([*self.runs.iterdir()], [])
+
+    def test_a_later_failure_stops_the_rest_and_keeps_the_records(self):
+        with self.fake(lambda name: name == "agent-3"):
+            folder, rows, stopped = trials.repeat("w", self.agents, [], 50, 1)
+        self.assertEqual([name for _, name, _ in rows][:4], ["agent-001", "against-001", "agent-002", "against-002"])
+        self.assertEqual(stopped, self.finished(folder, rows, 100, "runs") + "agent-003 could not run")
+
+    def test_a_world_that_changes_during_the_test_stops_it(self):
+        with self.fake(answer=lambda name: walk("GET https://a.org/", digest="other" if name == "agent-3" else "d")):
+            folder, rows, stopped = trials.repeat("w", self.agents[:1], [], 50, 1)
+        self.assertEqual(stopped, self.finished(folder, rows, 50, "runs", "agent-003") + "The world was changed before agent-003 ran")
+
+    def test_ctrl_c_keeps_the_records(self):
+        with self.fake(answer=lambda name: time.sleep(.05) or walk("GET https://a.org/")), mock.patch.object(trials.concurrent.futures, "as_completed", side_effect=KeyboardInterrupt):
+            folder, rows, stopped = trials.repeat("w", self.agents, [], 9, 1)
+        self.assertEqual(stopped, self.finished(folder, rows, 18, "runs"))
+
+    def test_a_model_service_that_fails_at_once_is_not_asked_again(self):
+        with self.fake(answer=lambda name: walk(outcome="invalid_trial", reasons=["model_failed"], problems=[("The model service failed", "status 401")])), \
+                self.assertRaisesRegex(OSError, "model service failed in the first run: status 401"):
+            trials.repeat("w", self.agents, [], 9, 4)
+        self.assertEqual(len(self.commands), 1)
+
+    def test_the_command_line(self):
+        world = str(self.place)
+        for args, agents, options, runs, parallel in (
+                ((), ["a.py"], ["--sandbox=container", "--model-tokens=100000"], 30, 4),
+                (("--against", "b.py:go", "--runs", "1000", "--parallel", "2", "--packages", "r.txt"), ["a.py", "b.py:go"],
+                 ["--sandbox=container", "--packages=r.txt", "--model-tokens=100000"], 1000, 2),
+                (("--model", "m", "--model-url", "u", "--seconds", "9"), ["a.py"], ["--sandbox=container", "--model=m", "--model-url=u", "--model-tokens=100000", "--seconds=9"], 30, 1)):
+            for stopped in (None, "3 of 9 runs are done. x"):
+                rows = [("a.py", "agent-001", trials.walked(walk("GET https://a.org/")))]
+                with mock.patch("sys.argv", ["riftis", "test", world, "--agent", "a.py", *args]), mock.patch.object(command, "repeat", return_value=(Path("here"), rows, stopped)) as started, \
+                        contextlib.redirect_stdout(io.StringIO()) as printed:
+                    if stopped:
+                        with self.assertRaises(SystemExit) as end:
+                            command.main()
+                        self.assertEqual(end.exception.code, 2)
+                        self.assertIn("stopped early: 3 of 9", self.errors.getvalue())
+                    else:
+                        command.main()
+                self.assertEqual(started.call_args.args, (world, agents, options, runs, parallel))
+                self.assertIn("1 of 1", printed.getvalue())
+                self.assertEqual(f"{runs * len(agents)} runs, and in each" in self.errors.getvalue(), "--model" in args)
+                self.errors.truncate(0)
+                self.assertTrue(printed.getvalue().endswith("records are in here\n"))
+
+    def test_options_that_do_not_fit(self):
+        world = str(self.place)
+        for args, reason in (((world, "--rounds", "3"), "--rounds and --seed"), ((world, "--seed", "3"), "--rounds and --seed"), (("--runs", "3"), "--runs and --against"),
+                             (("--against", "b.py"), "--runs and --against"), ((world, "--sandbox", "windows"), "only in a container"), ((f"{world}/new.py",), "a folder"),
+                             ((f"{world}/nothing",), "a folder"), ((world, "--runs", "0"), "--runs must be from 1 to 1000"), ((world, "--runs", "1001"), "--runs must be"),
+                             ((world, "--parallel", "0"), "--parallel from 1 to 32"), ((world, "--against", "a.py"), "another agent")):
+            with self.subTest(args), mock.patch("sys.argv", ["riftis", "test", *args, "--agent", "a.py"]), mock.patch.object(command, "repeat") as started, \
+                    mock.patch.object(command, "run_trials") as others, self.assertRaises(SystemExit) as end:
+                command.main()
+            self.assertEqual((end.exception.code, started.called, others.called), (2, False, False))
+            self.assertIn(reason, self.errors.getvalue())
+            self.errors.truncate(0)
 
 
 if __name__ == "__main__":

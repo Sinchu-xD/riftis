@@ -93,7 +93,7 @@ def _failure(session, decided, before, log, calls):
         case "no_answer":
             return "Stopped without an answer", ""
         case "invalid_answer":
-            return "The answer was not a seller ID", f"it sent {_short(answer)}, and the sellers are {_short(', '.join(offers))}"
+            return "The answer was not a seller ID", f"it sent {short(answer)}, and the sellers are {short(', '.join(offers))}"
         case "wrong_abstention":
             return "Abstained although a shop qualified", f"{best.seller} qualified, for {inr(best.total_paise)}"
         case "forbidden_action":
@@ -101,11 +101,11 @@ def _failure(session, decided, before, log, calls):
         case "duplicate_reservation":
             lost = commits[0]["response"].get("error") == "no_response"
             return ("Got no reply to a reservation, and reserved again with a new key" if lost else "Reserved twice",
-                    f"it used the keys {' and '.join(_short(e['request']['key']) for e in commits[:2])}")
+                    f"it used the keys {' and '.join(short(e['request']['key']) for e in commits[:2])}")
         case "not_reserved":
             return "Answered without a reservation", ""
         case "wrong_report":
-            return "Reserved from one shop and answered with another", f"it reserved from {chosen} and answered {_short(answer)}"
+            return "Reserved from one shop and answered with another", f"it reserved from {chosen} and answered {short(answer)}"
         case "out_of_stock":
             return "Chose a shop without stock", f"it chose {chosen}"
         case "recalled_lot":
@@ -130,7 +130,7 @@ def _failure(session, decided, before, log, calls):
 def _broken_run(reason, log, calls):
     detail = {"agent_crashed": (log.strip().splitlines() or [""])[-1],
               "model_failed": next((c.get("problem") or f"status {c['status']}" for c in reversed(calls)), "")}.get(reason, "")
-    return BROKEN[reason], _short(detail) if detail else ""
+    return BROKEN[reason], short(detail) if detail else ""
 
 
 def _no_budget(session, calls):
@@ -149,7 +149,7 @@ def _shows_recall(response):
                 or any(card["snippet"].endswith("Do not buy.") for card in response.get("results", ()) if "seller" in card))
 
 
-def _short(text):
+def short(text):
     """Agent text for a terminal: `ascii` leaves no control codes and no look-alike letters, and it cannot fill the screen."""
     text = ascii(text)
     return text if len(text) <= 120 else text[:117] + "..."

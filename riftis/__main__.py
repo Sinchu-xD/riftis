@@ -19,7 +19,7 @@ from .proofread import NotRead, exact_findings, read_with, tokens_for
 from .questions import NoAnswer, Questions, printable
 from .session import Session
 from .suites import PACK, load_solvable, recall_suite
-from .trials import RUNS, run_trials, summarize
+from .trials import RUNS, repeat, run_trials, summarize, summarize_runs
 from .web import WebSession, load_world
 from .world import World, inr
 
@@ -64,17 +64,36 @@ def reserve():
 
 def test(parser, args):
     parallel = args.parallel if args.parallel is not None else 1 if args.model else 4
-    if not (1 <= args.rounds <= 100 and 1 <= parallel <= 32):
-        parser.error("--rounds must be from 1 to 100, and --parallel from 1 to 32")
-    names = ("agent", "sandbox", "packages", "model", "model_url", "model_tokens", "seconds")
+    rounds, runs = 10 if args.rounds is None else args.rounds, 30 if args.runs is None else args.runs
+    if args.world is None and (args.runs, args.against) != (None, None):
+        parser.error("--runs and --against need a world of websites")
+    if args.world is not None and (args.rounds, args.seed) != (None, None):
+        parser.error("--rounds and --seed are only for the random shopping worlds. Use --runs with a world of websites")
+    if args.world is not None and not Path(args.world).is_dir():
+        parser.error(f"{args.world} is not a folder with a world of websites")
+    if args.world is not None and args.sandbox == "windows":
+        parser.error("a world of websites works only in a container")
+    if args.agent == args.against:
+        parser.error("--against needs another agent")
+    if not (1 <= rounds <= 100 and 1 <= runs <= 1000 and 1 <= parallel <= 32):
+        parser.error("--rounds must be from 1 to 100, --runs must be from 1 to 1000, and --parallel from 1 to 32")
+    names = ("sandbox", "packages", "model", "model_url", "model_tokens", "seconds")
     options = [f"--{name.replace('_', '-')}={getattr(args, name)}" for name in names if getattr(args, name) is not None]
+    agents = [args.agent, args.against] if args.against else [args.agent]
     if args.model:
-        print(f"{10 * args.rounds} worlds, and in each the agent may use about {args.model_tokens:,} tokens", file=sys.stderr)
+        print(f"{f'{10 * rounds} worlds' if args.world is None else f'{runs * len(agents)} runs'}, and in each the agent may use about "
+              f"{args.model_tokens:,} tokens", file=sys.stderr)
     try:
-        folder, rows, stopped = run_trials(options, args.rounds, args.seed, parallel)
+        if args.world is None:
+            folder, rows, stopped = run_trials(args.agent, options, rounds, 1 if args.seed is None else args.seed, parallel)
+        else:
+            folder, rows, stopped = repeat(args.world, agents, options, runs, parallel)
     except OSError as error:
         parser.exit(2, f"riftis: stopped: {error}\n")
-    print(f"\n{summarize(rows)}\n\nThe worlds and full records are in {folder}")
+    if args.world is None:
+        print(f"\n{summarize(rows)}\n\nThe worlds and full records are in {folder}")
+    else:
+        print(f"\n{summarize_runs(rows)}\n\nThe agents and full records are in {folder}")
     if stopped:
         parser.exit(2, f"riftis: stopped early: {stopped}\n")
 
@@ -171,11 +190,14 @@ def main():
     who.add_argument("--policy", choices=[*STATIC, *TIMED, *RESERVE], help="a scripted agent")
     who.add_argument("--agent", metavar="FILE.py[:FUNCTION]", help=agent)
     one.add_argument("--ranking", choices=("natural", "pinned"), help="default: pinned")
-    many = commands.add_parser("test", parents=[shared], help="run your agent in many random worlds and say what goes wrong")
+    many = commands.add_parser("test", parents=[shared], help="run your agent many times and say what goes wrong")
     many.set_defaults(policy=None)
+    many.add_argument("world", nargs="?", help="the folder of a world of websites, to repeat its task (default: random shopping worlds)")
     many.add_argument("--agent", metavar="FILE.py[:FUNCTION]", required=True, help=agent)
-    many.add_argument("--rounds", type=int, default=10, metavar="N", help="each round is 10 worlds (default: 10 rounds)")
-    many.add_argument("--seed", type=int, default=1, metavar="N", help="another number gives other worlds (default: 1)")
+    many.add_argument("--against", metavar="FILE.py[:FUNCTION]", help="another agent, or another version of yours, to compare it with in the same world")
+    many.add_argument("--runs", type=int, metavar="N", help="how often each agent does the task of the world (default: 30)")
+    many.add_argument("--rounds", type=int, metavar="N", help="of 10 random shopping worlds each (default: 10 rounds)")
+    many.add_argument("--seed", type=int, metavar="N", help="another number gives other shopping worlds (default: 1)")
     many.add_argument("--parallel", type=int, metavar="N", help="runs at the same time: 4, or 1 with a model")
     proof = commands.add_parser("check", parents=[models()], help="look for mistakes in a world of websites before an agent enters it")
     proof.add_argument("world", help="the folder of the world")

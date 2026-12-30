@@ -25,12 +25,12 @@ Start Docker and run all tests once before you change anything. The first run do
 python -W error -m unittest discover -s tests
 ```
 
-**All tests run only on Windows at the moment.** On Linux, `test_web`, `test_random_worlds`, `test_proofread` and `test_container` cannot be loaded, `test_isolated` is skipped, and one test in `test_builder` fails. Nobody has tried macOS yet. This belongs to [issue 9](https://github.com/priyansh1210/riftis/issues/9).
+**All tests run only on Windows at the moment.** On Linux, `test_web`, `test_random_worlds`, `test_proofread` and `test_container` cannot be loaded, `test_isolated` is skipped, and one test in `test_builder` fails. Nobody has tried macOS yet. This is [issue 12](https://github.com/priyansh1210/riftis/issues/12).
 
 ## 2. Choose your work from the issues
 
-1. Open the [list of issues](https://github.com/priyansh1210/riftis/issues) and take one that is assigned to nobody.
-2. Write a comment in it: what you want to do, and how we will see that it is finished. Many issues are only one sentence long, so agree on this first. For anything that takes more than a day, wait for the answer of the owner.
+1. Open the [list of issues](https://github.com/priyansh1210/riftis/issues) and take one that is assigned to nobody. Each says how things are now, what we want, when it is finished and where to start. The label `good first issue` marks the smaller ones, and `ask first` those that need a decision of the owner before any work begins.
+2. Write a comment in it: how you want to do it, and whether you would change what "finished" means. For anything that takes more than a day, wait for the answer of the owner.
 3. Assign the issue to yourself, or ask the owner to do it. Work on one issue at a time.
 4. If you find another problem on the way, open a new issue for it. If you stop, say so in the issue and remove yourself, so that it is free again.
 

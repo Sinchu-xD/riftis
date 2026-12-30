@@ -158,3 +158,4 @@ The owner reads and merges it. Answer comments with new commits on the same bran
 | `packs/` | Finished worlds |
 | `examples/` | Example agents |
 | `experiments/` | Studies, each with its method, results and limits |
+| `docs/` | The [full guide](docs/guide.md): the commands, how a world is written, and the known limits |

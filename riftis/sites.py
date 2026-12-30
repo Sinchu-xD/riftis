@@ -3,6 +3,7 @@ import csv
 import hashlib
 import html
 import io
+import itertools
 import json
 import re
 import sqlite3
@@ -20,13 +21,17 @@ PER_PAGE = 20
 MAX_PRODUCTS = 100_000
 COLUMNS = ["id", "title", "category", "price", "stock", "description"]
 MAX_PAGE, MAX_FINDS, MAX_FOUND = 10_000_000, 10, 50  # characters of a page, its finds and its marks such as {{found.seats}}
+MAX_TABLE_FINDS = 4  # on a page with a |
 # What a page can hold to show the records of the tools: {{find bookings where seats = 2}} ... {{not found}} ... {{/find}}
 ON_PAGE = re.compile(r"\{\{\s*(find [^{}\n]*+|found\.\w+|not found|/find)\s*\}\}")
+ROW = re.compile(r"^[ \t]*\|.*$", re.M)  # a line of a table
+UNDER_HEADS = re.compile(r"^[ \t]*\|(?:[ \t]*-+[ \t]*\|)+[ \t]*$", re.M)  # such as |---|---|
 LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()]+|/[^\s()]*)\)")
 STYLE = ("body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:0 1rem;color:#1c2430}"
          "header{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;border-bottom:2px solid #2b6777;padding:1rem 0}"
          "header a:first-child{font-size:1.4rem;font-weight:700}a{color:#2b6777}li{margin:.6rem 0}"
-         ".price{font-weight:700}.quiet{color:#5b6673}")
+         ".price{font-weight:700}.quiet{color:#5b6673}"
+         "nav,footer{font-size:.9rem;color:#5b6673}table{border-collapse:collapse}th,td{padding:.3rem .8rem;border-bottom:1px solid #d3dade;text-align:left}")
 
 
 @dataclass
@@ -85,6 +90,8 @@ class Index:
 class Site:
     """What all kinds of sites share. `paths` are the pages that search can find."""
     menu = ""  # the links at the top of every page
+    frame = {}  # what else is on every page: its "top" and "bottom", as text
+    _above = _below = ""  # the same as HTML
     sections = {}  # address of a list of pages: its title
 
     def __init__(self, name, search, paths, index):
@@ -123,12 +130,17 @@ class Site:
     def page(self, title, body, status=200):
         return Reply(status, title, f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{html.escape(title if title == self.name else f"{title} - {self.name}")}</title><style>{STYLE}</style></head>
-<body><header><a href="/">{html.escape(self.name)}</a>
+<body>{self._above}<header><a href="/">{html.escape(self.name)}</a>
 <form action="{self.search_path}"><input name="{self._field}" aria-label="Search"> <button>Search</button></form>{self.menu}</header>
 <main><h1>{html.escape(title)}</h1>
 {body}
-</main></body></html>
+</main>{self._below}</body></html>
 """)
+
+    def set_frame(self, frame):
+        """Show these texts on every page, as real sites do with their notices, menus and links at the bottom."""
+        self.frame = frame
+        self._above, self._below = (f"\n<{tag}>\n{_render(frame[part])}\n</{tag}>\n" if part in frame else "" for part, tag in (("top", "nav"), ("bottom", "footer")))
 
     def link(self, query, page=1):
         return html.escape(f"{self.search_path}?{urlencode({self._field: query} | ({'page': page} if page > 1 else {}))}")
@@ -540,6 +552,18 @@ def _article(text, path, end, authors, in_menu):
     article = Article(first[2:].strip(), when, day, about.get("Author", ""), _parts(body.strip(), path))
     if ON_PAGE.search(article.author) or any("{{" in link for _, link in LINK.findall(article.outline)):
         raise ValueError(f"{path}: a record can stand in the text, but not in the author or in the address of a link")
+    if "|" in article.outline:  # it can begin a line, and so a table, only when there are no records
+        finds = sum(isinstance(part, Find) for part in article.parts)
+        if finds > MAX_TABLE_FINDS:
+            raise ValueError(f"{path}: a page with a table or another | has at most {MAX_TABLE_FINDS} finds")
+        try:
+            # Every mix of none, one and two records, so that the page is right with any number of them during a run.
+            for numbers in itertools.product((0, 1, 2), repeat=finds):
+                check_time()
+                left = iter(numbers)
+                _render("".join(part if isinstance(part, str) else "{{0}}".join(part.each[::2]) * next(left) or part.none for part in article.parts))
+        except ValueError as error:
+            raise ValueError(f"{path}: {error}") from None
     return article
 
 
@@ -572,6 +596,7 @@ def long_date(day):
 
 
 def _plain(text):
+    text = ROW.sub(lambda row: row[0].replace("|", " "), UNDER_HEADS.sub("", text))
     return " ".join(LINK.sub(r"\1", re.sub(r"(?m)^(## |- )", "", text)).split())
 
 
@@ -582,11 +607,17 @@ def _shorten(text):
 
 
 def _render(text):
-    """Paragraphs, headings (## ), lists (- ) and links. Everything else is shown as it was written."""
+    """Paragraphs, headings (## ), lists (- ), tables (|) and links. Everything else is shown as it was written.
+
+    Raises ValueError if a table is not right.
+    """
     parts = []
     text = re.sub(r"(?m)^(## .*)$", r"\n\1\n", text)  # a heading ends where its line ends
     for block in re.split(r"\n\s*\n", text.strip()):
-        block = LINK.sub(r'<a href="\2">\1</a>', html.escape(block.strip()))
+        if ROW.search(block):
+            parts.append(table(block))
+            continue
+        block = _with_links(block.strip())
         lines = block.splitlines()
         if block.startswith("## ") and len(lines) == 1:
             parts.append(f"<h2>{block[3:]}</h2>")
@@ -595,3 +626,20 @@ def _render(text):
         else:
             parts.append(f"<p>{block}</p>")
     return "\n".join(parts)
+
+
+def _with_links(text):
+    return LINK.sub(r'<a href="\2">\1</a>', html.escape(text))
+
+
+def table(text):
+    """The HTML of a table: a line with the heads of the columns, a line such as |---|---|, then the rows."""
+    lines = [line.strip() for line in text.strip().splitlines()]
+    rows = [[cell.strip() for cell in line[1:-1].split("|")] for line in lines]
+    if (len(lines) < 2 or not UNDER_HEADS.fullmatch(lines[1]) or len({len(row) for row in rows}) > 1
+            or not all(len(line) > 1 and line[0] == line[-1] == "|" for line in lines) or any("|" in link[0] for link in LINK.finditer(text))):
+        raise ValueError("a table has an empty line before and after it, a second line such as |---|---|, and in every line the same number of |, "
+                         f"which begins and ends it and stands nowhere else. This is not right: {text.strip()[:200]!r}")
+    # Each cell has its own line, as on most real pages. Programs that take only the text of a page would else join two numbers.
+    return "<table>\n" + "\n".join("<tr>\n" + "\n".join(f"<{tag}>{_with_links(cell)}</{tag}>" for cell in row) + "\n</tr>"
+                                   for tag, row in [("th", rows[0]), *(("td", row) for row in rows[2:])]) + "\n</table>"

@@ -53,7 +53,7 @@ Riftis is a research prototype.
 
 - Results have not yet been compared with the behaviour of agents on real websites.
 - Only one small, local language model has been evaluated systematically. Cloud services and agents that control a graphical browser have not been tested.
-- The simulated sites are simpler than real ones. They have no scripts, pictures or user accounts, and a determined agent can discover that the web is simulated.
+- The simulated sites are simpler than real ones. They have no scripts, pictures or user accounts, and a determined agent can discover that the web is simulated. Notices and menus that stand on every page must be written by hand, because `build` does not make them.
 - A world built by a language model can contain mistakes. Automatic checks find some of them, so review a world before relying on it.
 - The sandbox has not been reviewed by outside experts and is not meant for malicious software. The container has been tested only with Docker Desktop on Windows.
 

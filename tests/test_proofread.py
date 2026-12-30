@@ -54,6 +54,15 @@ class Rules(Proofreading):
                       "31 April", "30 February 2031", "29 February 2031", "Friday 31 June", "0 March"):
             self.assertEqual(self.quotes(pages={NEW: f"# New\n\nIt says {wrong} here."}), [wrong], wrong)
 
+    def test_what_is_on_every_page_is_read_too(self):
+        sites = {name: spec | {"top": "above.md", "bottom": "below.md"} for name, spec in WORLD["sites"].items()}
+        for wrong in ("above.md", "below.md"):
+            for host in sites:
+                pages = {f"sites/{name}/{file}": "Come on Monday 14 March." if (name, file) == (host, wrong) else "Hello." for name in sites for file in ("above.md", "below.md")}
+                self.assertEqual(self.quotes(pages=pages, sites=sites), ["Monday 14 March"])
+                part = "TOP" if wrong == "above.md" else "BOTTOM"
+                self.assertIn((f"{part} of every page of {sites[host]['name']}, https://{host}", ["Come on Monday 14 March."]), parts_of(self.world(pages, sites=sites))[1])
+
     def test_every_place_that_an_agent_can_see(self):
         wrong = "Monday 14 March"
         products = PAGES["sites/lampshop.org/products.csv"]
@@ -246,6 +255,12 @@ class Reading(Proofreading):
         world = self.world(memory={"notes": []}, tools=note)
         for background in ((), {("lampshop.org", "A1")}):
             self.assertEqual([lines for head, lines in parts_of(world, background)[2] if "RECORDS of the list notes" in head], [["none"]])
+
+    def test_what_changes_later_is_read_too(self):
+        note = {"note": {"description": "Notes.", "inputs": {"text": "string"}, "replies": [{"do": [{"add": {"text": "{{input.text}}"}, "in": "notes"}], "reply": {"status": "ok"}}]}}
+        change = {"from": "2031-03-15 10:00", "do": [{"add": {"text": "The harbour is closed."}, "in": "notes"}]}
+        world = self.world(memory={"notes": []}, tools=note, days=3, later=[change])
+        self.assertEqual([[f"- {json.dumps(change | {'do': [{'add': change['do'][0]['add'], 'in': 'notes'}]})}"]], [[line.replace(', "reply": null', "") for line in lines] for head, lines in parts_of(world)[1] if head.startswith("WHAT CHANGES")])
 
     def test_a_shop_alone_is_read_too(self):
         rows = "".join(f"Q{n},Thing{n}x,Light,1,1,{'text ' * 100}\n" for n in range(300))

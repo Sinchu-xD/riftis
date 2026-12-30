@@ -21,7 +21,7 @@ from .own_tools import TAKEN
 from .plan_format import FORMAT
 from .proofread import SAMPLE, _flat
 from .questions import fit, form, list_of, read_json
-from .sites import COLUMNS, LINK, ON_PAGE, Index, _plain, cents, read_time
+from .sites import COLUMNS, LINK, ON_PAGE, ROW, Index, _plain, cents, read_time, table
 from .web import CONTROL, OPTIONS, PARTS, check_host, read_world
 
 MAX_REQUEST, MAX_WISHES, MAX_WISH = 20_000, 200, 400  # characters, wishes, and characters of one
@@ -41,7 +41,7 @@ FACT = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 STEP = re.compile(r"[^\W_](?:[\w.-]*[\w-])?")  # one part of an address, which becomes the name of a file or a folder
 RESERVED = {"con", "prn", "aux", "nul", *(f"{name}{number}" for name in ("com", "lpt") for number in range(1, 10))}  # on Windows
 # What Riftis would show as it is, although the writer meant a form that it does not have.
-UNSHOWN = re.compile(r"\*\*|__|`|~~|^#(?!# \S)|^[*+] |^\|.*\||^[ \t]*>|^-{3,}[ \t]*$|!\[|\]\(|</?[a-zA-Z][^<>]*>|&[a-z]+;"
+UNSHOWN = re.compile(r"\*\*|__|`|~~|^#(?!# \S)|^[*+] |^[ \t]*>|^-{3,}[ \t]*$|!\[|\]\(|</?[a-zA-Z][^<>]*>|&[a-z]+;"
                      r"|(?<![\w*])\*\w[^*\n]*\*|(?<!\w)_\w[^_\n]*_(?!\w)", re.M)
 PLACEHOLDER = re.compile(r"(?i:lorem ipsum|\briftis\b|\[(?:your|insert|name|date)\b[^\[\]\n]*\](?!\())|\bITEM-")
 TEXT, TEXTS, FREE, WHOLE = {"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "object"}, {"type": "integer"}
@@ -89,7 +89,13 @@ happened by its own date."""
 WRITE_PAGE = f"""You write the text of one page of a website. {_WRITING}
 
 The form is plain text: paragraphs of one line each with an empty line between them, headings that begin with "## ", lists in which each line begins with \
-"- ", and links such as [Contact](/contact) to pages that are in the list or that you have to link to. There is nothing else, so no bold text, tables, pictures or HTML. Where the \
+"- ", links such as [Contact](/contact) to pages that are in the list or that you have to link to, and tables with an empty line before and after them, such as
+
+| Ticket | Weekday | Weekend |
+|---|---|---|
+| Adult | 9.50 euros | 11 euros |
+
+Use a table where such a site would have one, for example for prices or opening hours. There is nothing else, so no bold text, pictures or HTML. Where the \
 material has a fact with a name, write its name in double braces, such as {{{{new_day}}}}, and never its value. A part with {{{{find ...}}}} that the text must \
 have stays exactly as it is, also its lines. Make the page as long as such a page \
 usually is, from 40 to 400 words.
@@ -98,7 +104,7 @@ Answer only with the text. Do not write the title, the date or the author, becau
 WRITE_ITEMS = {
     "pages": f"""You write background pages of a website, as many as you are asked for. {_WRITING}
 
-A text has 30 to 150 words in plain paragraphs, with an empty line between them. Lines that begin with "- " make a list. There are no links, headings, bold \
+A text has 30 to 150 words in plain paragraphs, with an empty line between them. Lines that begin with "- " make a list. There are no links, headings, tables, bold \
 text or HTML, and no double braces, so leave out what is under FACTS. Each page needs its own title and says something of its own. The date looks like 2031-03-14. Date and author stay \
 empty if the group has none.
 
@@ -714,17 +720,21 @@ def read_body(answer, title, records=""):
 
 
 def tidy(text):
-    """The same text with an empty line around each list and without breaks inside a point, as many writers do it."""
+    """The same text with an empty line around each list and table and without breaks inside a point, as many writers do it."""
     lines = []
     for line in map(str.rstrip, text.strip().splitlines()):
         before = lines[-1] if lines else ""
         if before.startswith("- ") and line[:1].isspace() and not line.lstrip().startswith("- "):
             lines[-1] += f" {line.strip()}"
             continue
-        if before and line and before.startswith("- ") != line.startswith("- "):
+        if before and line and _form(before) != _form(line):
             lines.append("")
         lines.append(line)
     return "\n".join(lines)
+
+
+def _form(line):
+    return next((mark for mark in ("- ", "|") if line.startswith(mark)), "")
 
 
 def check_form(text):
@@ -734,12 +744,14 @@ def check_form(text):
     if CONTROL.search(text):
         raise ValueError("a text has signs that cannot be shown")
     if found := UNSHOWN.search(plain := LINK.sub(r"[\1]", text)):
-        raise ValueError(f"Riftis would show {found[0][:50]!r} as it is in {plain[max(found.start() - 30, 0):found.end() + 30][:120]!r}, because it knows only paragraphs, lines with ## , lists with - and links such as [Contact](/contact)")
+        raise ValueError(f"Riftis would show {found[0][:50]!r} as it is in {plain[max(found.start() - 30, 0):found.end() + 30][:120]!r}, because it knows only paragraphs, lines with ## , lists with - , tables with | and links such as [Contact](/contact)")
     if found := PLACEHOLDER.search(text):
         raise ValueError(f"{found[0][:50]!r} gives this world away")
     for block in re.split(r"\n\s*\n", re.sub(r"(?m)^(## .*)$", r"\n\1\n", text).strip()):
         lines = block.strip().splitlines()
-        if len(lines) > 1 and not all(line.startswith("- ") for line in lines):
+        if ROW.search(block):
+            table(block)  # it says what is wrong
+        elif len(lines) > 1 and not all(line.startswith("- ") for line in lines):
             raise ValueError(f"a browser would join these lines, so put an empty line between them, or make each one a point that begins with \"- \": {block.strip()[:200]!r}")
 
 

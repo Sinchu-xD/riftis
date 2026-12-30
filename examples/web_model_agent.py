@@ -29,9 +29,9 @@ class Page(HTMLParser):
             self.parts.append(f"\n(form: {method} {urljoin(self.url, attrs.get('action', ''))}\n")
         elif tag == "input":
             self.parts.append(f"\nfield {attrs.get('name')} = {json.dumps(attrs.get('value', ''))}\n")
-        elif tag in ("p", "li", "h1", "h2", "ul", "br", "main", "title"):
+        elif tag in ("p", "li", "h1", "h2", "ul", "br", "main", "title", "tr", "th", "td"):
             self.parts.append("\n- " if tag == "li" else "\n")
-        self.hidden = tag == "style"
+        self.hidden = tag in ("style", "script")
 
     def handle_endtag(self, tag):
         if tag == "a" and self.link:

@@ -101,6 +101,7 @@ def parts_of(world, background=frozenset()):
         if rest or not named:
             lists.append((f"MORE {head}" if named else head, rest or ["none"]))
     for name, site in world.sites.items():
+        texts += [(f"{part.upper()} of every page of {site.name}, https://{name}", text.split("\n")) for part, text in site.frame.items()]
         if isinstance(site, Articles):
             if site.menu_links:
                 texts.append((f"MENU at the top of every page of {site.name}, https://{name}", [f"{label}: {path}" for label, path in site.menu_links.items()]))
@@ -114,6 +115,8 @@ def parts_of(world, background=frozenset()):
     for tool in world.tools.values():
         texts.append((f"TOOL {tool.name}", [tool.description, f"Inputs: {_as_json(tool.types)}", REPLIES,
                                             *(f"- {_as_json(_plain_reply(world, answer))}" for answer in tool.answers)]))
+    if world.later:
+        texts.append(("WHAT CHANGES BY ITSELF. Pages and tools show it from then on", [f"- {_as_json(_plain_reply(world, change) | {'reply': None})}" for change in world.later]))
     for name, records in world.memory.items():
         split(f"RECORDS of the list {name} at the start. The agent sees of them only what the pages and tools show", name, dict(enumerate(map(_as_json, records.values()))))
     return "\n\n".join(about), texts, lists
@@ -138,7 +141,7 @@ def _plain_rule(value):
 def _plain_reply(world, answer):
     steps = [{kind: fields or True, "in": name} | ({"where": where} if where else {}) for kind, name, where, fields in answer.steps]
     parts = {"if": answer.wanted, "from": f"{answer.start:%Y-%m-%d %H:%M}" if answer.start > world.start else None, "times": answer.times,
-             "find": answer.find and {"in": answer.find[0], "where": answer.find[1]}, "do": steps}
+             "find": answer.find and {"in": answer.find[0], "where": answer.find[1]}, "do": steps, "lost": answer.lost}
     return {name: value for name, value in parts.items() if value} | {"reply": answer.reply}
 
 

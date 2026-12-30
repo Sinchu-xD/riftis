@@ -685,16 +685,18 @@ class Names(unittest.TestCase):
 class Texts(Building):
     def test_forms_that_riftis_cannot_show(self):
         for good in ("One.\n\nTwo.", "## Head\nText", "- a\n- b", "See [x](/a_b_c) and [y](https://a.example/__z__).", "5 * 3 * 2 and a_b and 7 < 8 > 6", "Tom & Jerry; R&D", "A - B", "#1 is fine", "The speaker is TBD",
-                     "{{find a}}\n\n- {{found.b}}\n\n{{/find}}", "[1] A note", "3 > 2"):
+                     "{{find a}}\n\n- {{found.b}}\n\n{{/find}}", "[1] A note", "3 > 2",
+                     "Prices:\n\n| Ticket | Price |\n|---|---|\n| Adult | {{fare}} |\n| [Child](/child) | |\n\nPay on board."):
             if not good.startswith("#1"):
                 check_form(good)
-        for bad in ("**a**", "a __b__", "`a`", "```\na\n```", "~~a~~", "# Title", "### Deep", "* a", "+ a", "|a|b|", "> said", "  > said", "a\n\n---\n\nb", "![a](/b)", "[a](b)", "[a](mailto:b)", "[a](/b c)", "<b>a</b>", "<br>", "a &amp; b",
+        for bad in ("**a**", "a __b__", "`a`", "```\na\n```", "~~a~~", "# Title", "### Deep", "* a", "+ a", "|a|b|", "|a|b|\n|1|2|", "|a|b|\n|---|---|\n|1|", "|a|\n|---|\n|**1**|", "Prices:\n|a|\n|---|", "> said", "  > said", "a\n\n---\n\nb", "![a](/b)", "[a](b)", "[a](mailto:b)", "[a](/b c)", "<b>a</b>", "<br>", "a &amp; b",
                     "an *odd* word", "an _odd_ word", "one\ntwo", "- a\nb", "a\n- b", "- a\n  - b", "lorem ipsum", "Made by Riftis", "[your name]", "[Date]", "ITEM-3", "#a"):
             with self.subTest(bad), self.assertRaises(ValueError):
                 check_form(bad)
 
     def test_small_things_are_put_right(self):
-        for text, right in (("Buy:\n- a\n- b\nThen go.", "Buy:\n\n- a\n- b\n\nThen go."), ("- a\n  goes on\n- b", "- a goes on\n- b"), ("a  \r\n\r\nb\n", "a\n\nb"), ("- a\n\n- b", "- a\n\n- b"), ("", "")):
+        for text, right in (("Buy:\n- a\n- b\nThen go.", "Buy:\n\n- a\n- b\n\nThen go."), ("- a\n  goes on\n- b", "- a goes on\n- b"), ("a  \r\n\r\nb\n", "a\n\nb"),
+                            ("Buy:\n| a |\n|---|\n| b |\n- c\nEnd.", "Buy:\n\n| a |\n|---|\n| b |\n\n- c\n\nEnd."), ("- a\n\n- b", "- a\n\n- b"), ("", "")):
             self.assertEqual(tidy(text), right)
             check_form(tidy(text))
         self.assertEqual(read_body("```markdown\n# Tea\nIt is hot.\r\rVery.\n```", "Tea"), "It is hot.\n\nVery.")

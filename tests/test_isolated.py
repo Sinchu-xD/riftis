@@ -31,6 +31,8 @@ from riftis.world import World
 if sys.platform != "win32":
     raise unittest.SkipTest("the sandbox works only on Windows")
 
+import _winapi
+
 from riftis import isolated, sandbox, trials
 from riftis.__main__ import main, run
 from riftis.isolated import run_isolated
@@ -678,15 +680,20 @@ class CleanUp(Sandboxed):
     def test_a_killed_riftis_is_cleaned_up_by_the_next_run(self):
         script = ("import sys, os; sys.path.insert(0, sys.argv[1]); from riftis import sandbox\n"
                   "with sandbox.start(['wait.py'], sys.argv[2]) as worker:\n"
-                  "    print(os.getpid(), flush=True); sys.stdin.read()")
+                  "    print(os.getpid(), int(worker.stdout.readline()), flush=True); sys.stdin.read()")
         with tempfile.TemporaryDirectory() as folder:
-            Path(folder, "wait.py").write_text("import time; time.sleep(60)")
+            Path(folder, "wait.py").write_text("import os, time; print(os.getpid(), flush=True); time.sleep(60)")
             command = [sys.executable, "-c", script, str(REPO), folder]
             with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as killed:
-                left = f"riftis.{int(killed.stdout.readline())}.*"
+                riftis, inside = map(int, killed.stdout.readline().split())
+                left = f"riftis.{riftis}.*"
+                program = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, inside)
                 self.run_source("def agent(task, tools): pass")
                 self.assertEqual(len(list(PACKAGES.glob(left))), 1)  # still running, so it must be left alone
                 killed.kill()
+            # Windows ends the program in the sandbox a few milliseconds after Riftis, and until then its folder cannot be deleted.
+            self.assertEqual(_winapi.WaitForSingleObject(program, 10_000), _winapi.WAIT_OBJECT_0)
+            _winapi.CloseHandle(program)
         self.assertEqual(len(list(PACKAGES.glob(left))), 1)
         self.run_source("def agent(task, tools): pass")
         self.assertEqual(list(PACKAGES.glob(left)), [])

@@ -47,7 +47,7 @@ exactly once, and the words that replace them. To add a page, give a new file na
 whole file, with its title, date and author like the others. A new product needs an id like the others, and in products.csv a text with a \
 comma stands in quotation marks. In the files, {{name}} stands for a fact in \
 world.json, but a report quotes what a visitor sees, so it has the value of the fact there. Never change what a wish asks for, or the part "asked" of world.json. Texts of pages are plain: paragraphs of one line, lines with "## ", lists \
-with "- " and links, and nothing else.
+with "- ", links, and tables with a line such as |---|---| under the heads and the same number of | in every line, and nothing else.
 
 Answer only with JSON such as {"why": "...", "right": true, "edits": [{"file": "...", "old": "...", "new": "..."}]}."""
 OPEN = [{"type": "function", "function": {"name": name, "description": about, "parameters": {"type": "object", "properties": inputs, "required": list(inputs)}}}

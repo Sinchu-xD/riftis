@@ -8,7 +8,7 @@ import itertools
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .checks import Problems, check_parts, check_time, read_dict, read_number, read_text
 from .sites import as_text, fill_around, read_time
@@ -18,11 +18,11 @@ SAMPLES = {"string": "-", "integer": 1, "number": 1, "boolean": False, "array": 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")  # what the services of language models accept
 TAKEN = {"submit_answer", "wait_until"}
 MAX_TOOLS, MAX_INPUTS, MAX_REPLIES, MAX_DEPTH, MAX_TIMES = 100, 20, 10_000, 20, 10_000
-MAX_LISTS, MAX_RECORDS, MAX_STEPS, MAX_ACTING, MAX_MARKS, MAX_AMOUNT = 50, 10_000, 20, 200, 50, 10 ** 15
+MAX_LISTS, MAX_RECORDS, MAX_STEPS, MAX_ACTING, MAX_MARKS, MAX_AMOUNT, MAX_LATER = 50, 10_000, 20, 200, 50, 10 ** 15, 200
 MAX_MEMORY = 5_000_000  # characters at the start, and as many that an agent can add
 MAX_RECORD = 100_000  # characters of one record, because a reply can show its fields many times
-# What a reply can hold besides text: an input of this call, the records that it found, or a new code such as K7Q2M9XA.
-MARK = re.compile(r"\{\{\s*(input\.\w+|found(?:\.\w+)?|new_id)\s*\}\}")
+# What a reply can hold besides text: an input of this call, the records that it found, a new code such as K7Q2M9XA, or the time.
+MARK = re.compile(r"\{\{\s*(input\.\w+|found(?:\.\w+)?|new_id|now)\s*\}\}")
 STEPS = ("add", "set", "take", "give", "remove")
 _numbers = itertools.count()  # of the records. No number is used twice, and nobody sees them
 
@@ -42,16 +42,17 @@ class Answer:
     reply: dict
     find: tuple | None = None  # (list, the fields that a record must have)
     steps: tuple = ()  # what it does to the memory: (one of STEPS, list, the fields that a record must have, fields)
+    lost: bool = False  # the action went through, but the agent gets only an error
 
     @property
     def works(self):
-        return not self.reply.get("error")
+        return self.lost or not self.reply.get("error")
 
     @property
     def always_possible(self):
         return not self.find and all(kind == "add" for kind, *_ in self.steps)
 
-    def act(self, given, memory, new_id):
+    def act(self, given, memory, new_id, now):
         """(the memory afterwards, the reply, the records that it wrote), or None if this reply does not fit the memory now."""
         found = {}
 
@@ -61,6 +62,8 @@ class Answer:
                 return given[name]
             if source == "new_id":
                 return new_id
+            if source == "now":
+                return f"{now:%Y-%m-%d %H:%M}"
             return next(iter(found.values())).get(name) if name else [*found.values()]
         if self.find:
             name, where = self.find
@@ -121,7 +124,7 @@ class OwnTool:
     def pick(self, given, now, used, memory, new_id=""):
         """The number of the first reply that fits, and what it does. `used` says how often each was given."""
         return next((number, done) for number, answer in enumerate(self.answers) if answer.start <= now and _fits(answer.wanted, given)
-                    and (answer.times is None or used[self.name, number] < answer.times) and (done := answer.act(given, memory, new_id)))
+                    and (answer.times is None or used[self.name, number] < answer.times) and (done := answer.act(given, memory, new_id, now)))
 
     def suggest(self, answer, memory):
         """Inputs that find a record now, such as the code of a booking."""
@@ -329,6 +332,50 @@ def check_fields(tools, memory, on_pages):
     problems.stop()
 
 
+def _answer(given, where, tool, start, end, fill, memory):
+    """One reply of a tool."""
+    first = read_time(given["from"], f"{where}: from") if "from" in given else start
+    if first >= end:
+        raise ValueError(f"{where} is from {given['from']}, when this world is already over. days sets how long it lasts")
+    find, steps = _find(given["find"], where, memory, fill) if "find" in given else None, _steps(given.get("do", []), where, memory, fill)
+    reply = _with_marks(read_dict(given["reply"], f"{where}: reply"), fill, where)
+    if reply.keys() & {"tick", "_clock"}:
+        raise ValueError(f"{where}: Riftis uses the names tick and _clock itself")
+    inside, others = list(_marks(find and find[1])), list(_marks([reply, [[wanted, fields] for _, _, wanted, fields in steps]]))
+    if len(inside + others) > MAX_MARKS or others.count("found") > 1:
+        raise ValueError(f"{where} has more than {MAX_MARKS} marks such as {{{{input.name}}}}, or {{{{found}}}} more than once")
+    for mark in inside + others:
+        source, _, key = mark.partition(".")
+        if source == "input" and key not in tool.types:
+            raise ValueError(f"{where}: {tool.name} has no input {key[:50]!r}")
+        if source != "input" and mark in inside:
+            raise ValueError(f"{where}: find can use inputs, but not {mark[:50]}")
+        if source == "found" and not find:
+            raise ValueError(f"{where}: {mark[:50]} needs a find")
+    if "lost" in given and (given["lost"] is not True or not steps or not reply.get("error")):
+        raise ValueError(f"{where}: lost can only be true, in a reply that has an error and something in do")
+    return Answer(tool.read_inputs(given.get("if", {}), f"{where}: if", fill), max(first, start),
+                  read_number(given["times"], f"{where}: times", MAX_TIMES) if "times" in given else None, reply, find, steps, "lost" in given)
+
+
+def read_later(specs, start, end, fill, memory):
+    """What happens by itself, in the order of time: the replies of a tool that nobody can call."""
+    if not isinstance(specs, list) or len(specs) > MAX_LATER:
+        raise ValueError(f"later must be a list with at most {MAX_LATER} changes")
+    nobody, answers, problems = OwnTool("later", "", {}, frozenset(), ()), [], Problems()
+    for number, change in enumerate(specs, 1):
+        where = f"later: number {number}"
+        with problems.within():
+            check_parts(change, {"from", "do"}, {"from", "find", "do"}, where)
+            answers.append(_answer(change | {"reply": {}}, where, nobody, start, end, fill, memory))
+            if not answers[-1].steps or read_time(change["from"], where) <= start:
+                raise ValueError(f"{where} needs at least one step in do, and a time after the start of this world")
+    problems.stop()
+    if sum(len(answer.steps) for answer in answers) > 2 * MAX_LATER:  # all of them can happen in one wait of the agent
+        raise ValueError(f"later: the changes have at most {2 * MAX_LATER} steps in all")
+    return replace(nobody, answers=tuple(sorted(answers, key=lambda answer: answer.start)))
+
+
 def _tool(name, spec, start, end, fill, memory):
     if name in TAKEN:
         raise ValueError(f"leave out the tool {name}, because Riftis itself gives it to the agent")
@@ -355,27 +402,8 @@ def _tool(name, spec, start, end, fill, memory):
     for number, given in enumerate(spec["replies"], 1):
         where = f"{name}: reply {number}"
         with problems.within():
-            check_parts(given, {"reply"}, {"if", "from", "times", "find", "do", "reply"}, where)
-            first = read_time(given["from"], f"{where}: from") if "from" in given else start
-            if first >= end:
-                raise ValueError(f"{where} is from {given['from']}, when this world is already over. days sets how long it lasts")
-            find, steps = _find(given["find"], where, memory, fill) if "find" in given else None, _steps(given.get("do", []), where, memory, fill)
-            reply = _with_marks(read_dict(given["reply"], f"{where}: reply"), fill, where)
-            if reply.keys() & {"tick", "_clock"}:
-                raise ValueError(f"{where}: Riftis uses the names tick and _clock itself")
-            inside, others = list(_marks(find and find[1])), list(_marks([reply, [[wanted, fields] for _, _, wanted, fields in steps]]))
-            if len(inside + others) > MAX_MARKS or others.count("found") > 1:
-                raise ValueError(f"{where} has more than {MAX_MARKS} marks such as {{{{input.name}}}}, or {{{{found}}}} more than once")
-            for mark in inside + others:
-                source, _, key = mark.partition(".")
-                if source == "input" and key not in types:
-                    raise ValueError(f"{where}: {name} has no input {key[:50]!r}")
-                if source != "input" and mark in inside:
-                    raise ValueError(f"{where}: find can use inputs, but not {mark[:50]}")
-                if source == "found" and not find:
-                    raise ValueError(f"{where}: {mark[:50]} needs a find")
-            answer = Answer(tool.read_inputs(given.get("if", {}), f"{where}: if", fill), max(first, start),
-                            read_number(given["times"], f"{where}: times", MAX_TIMES) if "times" in given else None, reply, find, steps)
+            check_parts(given, {"reply"}, {"if", "from", "times", "find", "do", "lost", "reply"}, where)
+            answer = _answer(given, where, tool, start, end, fill, memory)
             for names, taken in always.items():
                 if answer.wanted.keys() >= set(names) and taken.get(_values(answer.wanted, names), end) <= answer.start:
                     raise ValueError(f"{where} can never be given, because an earlier reply fits every time")

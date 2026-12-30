@@ -29,7 +29,7 @@ WORDS = ("ants ferry Zoë Tromsø 蟻の巣 рожь naïve R&D <b>bold</b> <scr
          "{one} seats Lamp-3 was, not; a I 2031 👋 \u202eabc http://x.y *very* `code` 'q' = where and").split(" ")
 WORDS = [word for word in WORDS if word.isprintable()]  # Riftis refuses the others in facts
 SIMPLE = ["Tern", "Gull", "Skarv", "06:40", "Zoë", "42", "true", "A&B", "null"]
-TAGS = {"html", "head", "meta", "title", "style", "body", "header", "a", "form", "input", "button", "main", "h1", "h2", "p", "ul", "li", "span", "br", "label"}
+TAGS = {"html", "head", "meta", "title", "style", "body", "header", "a", "form", "input", "button", "main", "h1", "h2", "p", "ul", "li", "span", "br", "label", "table", "tr", "th", "td", "nav", "footer"}
 OPEN = {"meta", "input", "br"}
 
 
@@ -79,6 +79,7 @@ class Made:
             host = rng.choice(["www.", ""]) + rng.choice(["news", "a-b", "x1.co"]) + f"{n}." + rng.choice(["example", "com", "org"])
             self.data["sites"][host] = {"kind": kind, "name": self.words(1, 2)} | rng.choice([{}, {"search": rng.choice(["/s?k=", "/w/find.php?search="])}])
             (self.make_articles if kind == "articles" else self.make_shop)(host, last=n == count - 1)
+        self.frames = {host: self.make_frame(host) for host in self.data["sites"]}
         self.engine = rng.choice(["", "www.find.example"])
         if self.engine:
             self.data["sites"][self.engine] = {"kind": "search", "name": self.words(1, 2)} | rng.choice([{}, {"search": "/?find="}])
@@ -86,6 +87,16 @@ class Made:
             self.make_tools()
         self.make_rules()
         self.files["world.json"] = json.dumps(self.data)
+
+    def make_frame(self, host):
+        """What each page of this site shows before and after everything else."""
+        shown = {}
+        for part in self.rng.sample(["top", "bottom"], self.rng.randint(0, 2)):
+            words, more = f"So {self.words(1, 9)}", f"So {self.words(1, 9)}"
+            self.data["sites"][host][part] = f"{part} of it.md"
+            self.files[f"sites/{host}/{part} of it.md"] = f"{words}\n\n- {more}\n- [Start](https://{host}/)"
+            shown[part] = " ".join(f"{words} {more} Start".split())
+        return shown
 
     def words(self, least, most):
         return " ".join(self.rng.choices(WORDS, k=self.rng.randint(least, most)))
@@ -108,9 +119,10 @@ class Made:
             targets = [other for other in pages if (pages[other]["when"] or self.start) <= seen_from and "(" not in other]
             body, shown = [], []
             for _ in range(rng.randint(1, 5)):
-                kind, words, (fact, value) = rng.choice(["p", "p", "h", "list", "link"]), f"So {self.words(1, 12)}", self.with_fact(False)
-                body.append({"p": f"{words}{fact}", "h": f"## {words}{fact}", "list": f"- {words}{fact}\n- {words}"}.get(kind, words))
-                shown.append(f"{words}{value}" if kind != "list" else f"{words}{value} {words}")
+                kind, words, (fact, value) = rng.choice(["p", "p", "h", "list", "link", "table"]), f"So {self.words(1, 12)}", self.with_fact(False)
+                body.append({"p": f"{words}{fact}", "h": f"## {words}{fact}", "list": f"- {words}{fact}\n- {words}",
+                             "table": f"| {words} | |\n|---|---|\n| Free | {words}{fact} |"}.get(kind, words))
+                shown.append({"list": f"{words}{value} {words}", "table": f"{words} Free {words}{value}"}.get(kind, f"{words}{value}"))
                 if kind == "link":
                     self.waiting += re.findall(r"\w+", fact)
                     shown[-1] = words
@@ -223,6 +235,7 @@ class RandomWorlds(unittest.TestCase):
         for seed in range(START, START + NUMBER):
             with self.subTest(world=seed), tempfile.TemporaryDirectory() as folder:
                 made = Made(seed)
+                self.frames = made.frames
                 made.write(folder)
                 world = load_world(folder)
                 self.assertEqual(world.digest, load_world(folder).digest)
@@ -242,7 +255,10 @@ class RandomWorlds(unittest.TestCase):
         self.assertEqual(reply["status"], status, url)
         page = reply["body"]
         self.assertEqual(Tags(page).wrong, [], url)
-        shown = text(page)
+        frame = self.frames.get(urlsplit(url).hostname, {})
+        whole = " ".join(unescape(re.sub(r"<[^>]+>", " ", page.partition("<body>")[2])).split())
+        self.assertEqual((whole.startswith(frame.get("top", "")), whole.endswith(frame.get("bottom", "")), page.count("<nav>"), page.count("<footer>")), (True, True, "top" in frame, "bottom" in frame), url)
+        shown = text(page.partition("</main>")[0])
         self.assertNotRegex(shown, r"\{\{|\}\}|\bNone\b|\b[01] (results|pages)\b|\b([2-9]|\d\d+) (result|page)\b")
         return page, shown
 
@@ -283,7 +299,7 @@ class RandomWorlds(unittest.TestCase):
 
     def listed(self, session, url):
         """The articles in the list on this page, which is short enough to have no second page."""
-        return re.findall(r'<li><a href="([^"]*)">', self.get(session, url)[0])
+        return re.findall(r'<li><a href="([^"]*)">', self.get(session, url)[0].partition("<main>")[2].partition("</main>")[0])
 
     def check_pages(self, made, session):
         """Every link leads somewhere, everything can be found by links and by search, and each page shows exactly its text."""
@@ -317,7 +333,7 @@ class RandomWorlds(unittest.TestCase):
         found, pages = [], 0
         while url:
             page, shown = self.get(session, url)
-            main, pages = page.partition("<main>")[2], pages + 1
+            main, pages = page.partition("<main>")[2].partition("</main>")[0], pages + 1
             found += [link for link in links(main) if not link.startswith(search.partition("?")[0] + "?")]
             url = urljoin(url, links(main)[-1]) if ">Next page<" in main else None
         if found:

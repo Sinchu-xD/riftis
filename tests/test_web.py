@@ -1,6 +1,9 @@
 """Worlds made of websites: every page, the shop, the rules, and what is refused."""
 import _winapi
+import contextlib
 import csv
+import datetime
+import itertools
 import json
 import random
 import re
@@ -189,6 +192,82 @@ class Sites(Worlds):
             self.assertNotIn("<b>", page)
             self.assertNotIn("<i>", page)
         self.assertIn(evil, text(pages[3]))
+
+    def test_a_page_shows_a_table(self):
+        fees = ("# Fees\n\nPrices:\n\n| | Online | By [post](/ants) |\n|---| --- |---|\n"
+                "| Adult | £96 & up | <b>£110</b> |\n  | {{ants}} | | £76.50 |  \n\n## More\n| One |\n|-|\n\nEnd.")
+        session = self.session({"sites/www.saltbaynews.org/fees.md": fees}, asked=[{"what": "Prices", "page": f"{NEWS}/fees", "shows": "Adult £96 & up"}])
+        page = self.get(session, f"{NEWS}/fees")
+        self.assertIn("<p>Prices:</p>\n<table>\n<tr>\n<th></th>\n<th>Online</th>\n<th>By <a href=\"/ants\">post</a></th>\n</tr>\n"
+                      "<tr>\n<td>Adult</td>\n<td>£96 &amp; up</td>\n<td>&lt;b&gt;£110&lt;/b&gt;</td>\n</tr>\n"
+                      f"<tr>\n<td>{WORLD['facts']['ants']}</td>\n<td></td>\n<td>£76.50</td>\n</tr>\n</table>\n<h2>More</h2>\n<table>\n<tr>\n<th>One</th>\n</tr>\n</table>\n<p>End.</p>", page)
+        found = text(self.get(session, f"{NEWS}/search?{urlencode({'q': '£76.50 online'})}"))  # the words of the cells, and no signs of the form
+        self.assertIn(f"Prices: Online By post Adult £96 & up <b>£110</b> {WORLD['facts']['ants']} £76.50 More One End.", found)
+        self.assertNotIn("|", found)
+
+    TOP = "Cookies on R&D <b>\n\n[Accept](https://saltbaynews.org/ants)\n\n- [News](/)\n- [Shop](https://lampshop.org/search?q=lamp)"
+    BOTTOM = "## Help\n\n| Phone | Hours |\n|---|---|\n| 0199 | {{ants}} |"
+    FRAMED = {name: spec | {"top": "above.md", "bottom": "help/below.md"} for name, spec in WORLD["sites"].items()}
+
+    def framed(self, top=TOP, bottom=BOTTOM, pages=(), **changes):
+        files = {f"sites/{name}/{file}": text for name in WORLD["sites"] for file, text in (("above.md", top), ("help/below.md", bottom))}
+        return self.session(files | dict(pages), **{"sites": self.FRAMED} | changes)
+
+    def test_a_frame_is_on_every_page_of_its_site(self):
+        session = self.framed()
+        self.post(session, "/cart/add", id="A1", quantity="1")
+        order = self.post(session, "/checkout")["location"]
+        pages = [(f"{NEWS}{path}", status) for path, status in (("/", 200), ("/ants", 200), ("/search?q=ants", 200), ("/search?q=ants&page=9", 404), ("/nothing", 404), ("/above", 404), ("/help/below", 404))]
+        pages += [(f"{SHOP}{path}", status) for path, status in (("/", 200), ("/product/A1", 200), ("/search?q=lamp", 200), ("/cart", 200), ("/checkout", 200), ("/orders", 200), (order, 200), ("/product/x", 404))]
+        for url, status in pages:
+            page = self.get(session, url, status)
+            self.assertIn('<body>\n<nav>\n<p>Cookies on R&amp;D &lt;b&gt;</p>\n<p><a href="https://saltbaynews.org/ants">Accept</a></p>\n<ul>\n<li><a href="/">News</a></li>\n'
+                          '<li><a href="https://lampshop.org/search?q=lamp">Shop</a></li>\n</ul>\n</nav>\n<header><a href="/">', page)
+            self.assertIn("</main>\n<footer>\n<h2>Help</h2>\n<table>\n<tr>\n<th>Phone</th>", page)
+            self.assertTrue(page.endswith("<td>gone since 2029</td>\n</tr>\n</table>\n</footer>\n</body></html>\n"), page[-200:])
+        for query in ("Cookies", "0199", "Hours"):  # the search knows the pages, and not what is on all of them
+            self.assertIn("Nothing was found", self.get(session, f"{NEWS}/search?q={query}"))
+        self.assertEqual(self.get(self.session(), f"{NEWS}/ants").count("<nav>") + self.get(self.session(), f"{NEWS}/ants").count("<footer>"), 0)
+        only = self.session({"sites/www.saltbaynews.org/end.md": "The end."}, sites=WORLD["sites"] | {"www.saltbaynews.org": WORLD["sites"]["www.saltbaynews.org"] | {"bottom": "end.md"}})
+        self.assertIn("<body><header>", self.get(only, f"{NEWS}/ants"))
+        self.assertIn("<footer>\n<p>The end.</p>\n</footer>", self.get(only, f"{NEWS}/ants"))
+        self.assertNotIn("The end.", self.get(only, f"{SHOP}/"))
+
+    def test_a_frame_that_is_not_right_is_refused(self):
+        sites = lambda **parts: {"sites": WORLD["sites"] | {"www.saltbaynews.org": WORLD["sites"]["www.saltbaynews.org"] | parts}}
+        here = {"sites/www.saltbaynews.org/above.md": "Hello."}
+        self.refuse("saltbaynews.org: top: the site has no file 'none.md'", **sites(top="none.md"))
+        self.refuse("bottom: the site has no file 'above.md', or uses it twice", here, **sites(top="above.md", bottom="above.md"))
+        self.refuse("the first line must be a title", here)  # nobody named it, so it is a page
+        self.refuse("top", **sites(top=5))
+        self.refuse("no file '../../world.json'", **sites(top="../../world.json"))
+        for text in ("", " \n", "x" * (web.MAX_FRAME + 1), "# Top\n\nHello."):
+            self.refuse("top: above.md must have from 1 to 50,000 characters, and no title", {"sites/www.saltbaynews.org/above.md": text}, **sites(top="above.md"))
+        self.framed(top="x" * web.MAX_FRAME)
+        for text, reason in (("[x](/nowhere)", "saltbaynews.org: its top links to '/nowhere'"), ("[x](https://nowhere.example/)", "its top links to"), ("{{find sold}}x{{/find}}", "double braces"),
+                             ("{{who}}", "no fact called 'who'"), ("| a |", "a table has")):
+            self.refuse(reason, {"sites/www.saltbaynews.org/above.md": text}, **sites(top="above.md"))
+        late = {"sites/www.saltbaynews.org/late.md": "# Late\nDate: 2031-03-15\n\nIt is late.", "sites/www.saltbaynews.org/above.md": "[x](/late)"}
+        self.refuse("its top links to '/late', which this world does not have on 2031-03-14 09:00", late, days=3, **sites(top="above.md"))  # the frame is there from the start
+        self.refuse("top", sites=WORLD["sites"] | {"find.example": {"kind": "search", "name": "Find", "top": "above.md"}})
+        self.refuse("does not show Cookies", {f"sites/{name}/{file}": "Cookies" for name in WORLD["sites"] for file in ("above.md", "help/below.md")}, sites=self.FRAMED,
+                    asked=[{"what": "Cookies", "page": f"{NEWS}/secret", "shows": "Cookies"}], **{"rules": [{"visited": f"{NEWS}/secret"}]})
+
+    def test_a_table_that_is_not_right_is_refused(self):
+        for table in ("| a | b |", "| a | b |\n| 1 | 2 |", "| a | b |\n|---|---|\n| 1 |", "| a | b |\n|---|\n| 1 | 2 |", "| a | b |\n|---|---|\n| 1 | 2 | 3 |", "| a | b |\n|---|---|\n| 1 | 2",
+                      "| a | b |\n|:--|---|\n| 1 | 2 |", "| a | b |\n|---|---|\nSo it is.", "Prices:\n| a | b |\n|---|---|", "|", "|\n|", "||\n||", "| a |\n|---|\n|", "| a | b |\n| --- |  |\n| 1 | 2 |",
+                      "- one\n| a |\n|---|", "| a | b |\n|---|---|\n| [x|y](/ants) |", "| a | b |\n|---|---|\n| [x](/ants|b) |", "| a |\n\n|---|\n\n| 1 |"):
+            with self.subTest(table), self.assertRaisesRegex(ValueError, r"/fees: a table has an empty line before and after it"):
+                self.session({"sites/www.saltbaynews.org/fees.md": f"# Fees\n\n{table}"})
+        for fine in ("a | b", "- | a", "## | a"):  # only a line that begins with it is part of a table
+            self.assertIn(f">{fine.lstrip('- #')}<", self.get(self.session({"sites/www.saltbaynews.org/fees.md": f"# Fees\n\n{fine}"}), f"{NEWS}/fees"))
+
+    def test_a_long_table_takes_no_time(self):
+        began = time.monotonic()
+        for part in ("|", "| ", "|-", "|---|\n", "| a |\n", " |\n", "\t"):
+            with contextlib.suppress(ValueError):
+                self.session({"sites/www.saltbaynews.org/fees.md": "# Fees\n\n| a |\n|---|\n" + part * (400_000 // len(part))})
+        self.assertLess(time.monotonic() - began, 15)
 
     def test_a_preview_never_ends_inside_a_word_or_a_number(self):
         for size in range(150, 200):
@@ -997,15 +1076,15 @@ class Memory(Worlds):
 
     def test_the_tools_remember_what_happened(self):
         session = self.world()
-        first = session.call("buy", "a", 2, "Hi {{found}} {{new_id}} {{ants}}")
-        self.assertEqual(first, {"code": first["code"], "text": f"2 for {WORLD['facts']['ants']}, 3 left. Hi {{{{found}}}} {{{{new_id}}}} {{{{ants}}}}", "left": 3})
+        first = session.call("buy", "a", 2, "Hi {{found}} {{new_id}} {{ants}} {{now}}")
+        self.assertEqual(first, {"code": first["code"], "text": f"2 for {WORLD['facts']['ants']}, 3 left. Hi {{{{found}}}} {{{{new_id}}}} {{{{ants}}}} {{{{now}}}}", "left": 3})
         second = session.call("buy", id="a", count=3)
         self.assertEqual((second["left"], second["text"]), (0, f"3 for {WORLD['facts']['ants']}, 0 left. "))
         self.assertRegex(first["code"] + second["code"], "^[A-Z2-7]{16}$")
         self.assertNotEqual(first["code"], second["code"])
         self.assertEqual(session.call("buy", "a", 1), {"error": "sold out"})
         self.assertEqual(session.call("buy", "zz", 1), {"error": "sold out"})
-        sold = [{"code": first["code"], "id": "a", "count": 2, "note": "Hi {{found}} {{new_id}} {{ants}}"}, {"code": second["code"], "id": "a", "count": 3, "note": None}]
+        sold = [{"code": first["code"], "id": "a", "count": 2, "note": "Hi {{found}} {{new_id}} {{ants}} {{now}}"}, {"code": second["code"], "id": "a", "count": 3, "note": None}]
         self.assertEqual(session.call("show", "a"), {"sold": sold})
         self.assertEqual(session.call("show"), {"sold": sold})  # an input that is left out finds all
         self.assertEqual(session.call("show", "b"), {"sold": []})
@@ -1115,6 +1194,12 @@ class Memory(Worlds):
             with self.subTest(reason=reason):
                 self.refuse(reason, tools=self.TOOLS | tools | {"login": login, "enter": enter}, memory=self.LISTS, rules=[*rules, {"answer": "yes"}])
 
+    def test_a_tool_can_be_needed_more_often_than_the_rule_says(self):
+        buy = {"called": {"tool": "buy", "with": {"id": "a", "count": 2}}}
+        self.assertEqual("rule_broken", self.world(buy, {"at_end": {"in": "sold", "number": 2}}).verdict().outcome)
+        self.refuse("at the end there were 2 records in sold and not 3", tools=self.TOOLS, memory=self.LISTS, rules=[buy, {"at_end": {"in": "sold", "number": 3}}])  # five tickets are enough for two
+        self.refuse("at the end there were 1 records in sold and not 2", tools=self.TOOLS, memory=self.LISTS, rules=[{"called": buy["called"] | {"times": 1}}, {"at_end": {"in": "sold", "number": 2}}])
+
     def test_the_list_can_count_records(self):
         self.assertEqual(self.world(asked=[{"what": "2 tickets", "in": "tickets", "number": 2}]).world.asked, (("2 tickets", "2 records in tickets"),))
         for name, number, reason in (("tickets", 3, "2 records in tickets, and not 3"), ("tickets", 1, "2 records in tickets, and not 1"), ("nothing", 1, "0 records in nothing, and not 1")):
@@ -1170,6 +1255,164 @@ class Memory(Worlds):
             with self.subTest(rule=rule):
                 self.refuse(reason, tools=self.TOOLS, memory=lists, rules=[{"at_end": rule}])
 
+    def later(self, *changes, **more):
+        """A world with a queue: what is sent waits for the next run of the mail system, and the first one fails."""
+        put = lambda result: {"do": [{"add": {"code": "{{new_id}}", "id": "{{input.id}}", "note": "queued", "at": "{{now}}:07"}, "in": "sold"}, {"add": {"code": "{{new_id}}", "result": result}, "in": "queue"}], "reply": {"status": "queued"}}  # noqa: E731
+        run = {"find": {"in": "queue"}, "do": [{"set": {"note": "{{found.result}}", "done": "{{now}}"}, "in": "sold", "where": {"code": "{{found.code}}"}}, {"remove": True, "in": "queue", "where": {"code": "{{found.code}}"}}]}
+        tools = {"send": {"description": "x", "inputs": {"id": "string"}, "replies": [{"times": 1} | put("failed"), put("sent")]}}
+        return {"tools": self.TOOLS | tools, "memory": self.LISTS | {"queue": []}, "days": 1, "today": "2031-03-14 09:00", "minutes_per_action": 1,
+                "later": [*changes, *({"from": f"2031-03-14 {at}"} | run for at in ("09:30", "09:15", "09:45"))]} | more
+
+    def test_records_change_by_themselves_when_the_time_has_come(self):
+        rules = [{"called": {"tool": "send", "with": {"id": "a"}, "times": 2}}, {"at_end": {"in": "sold", "where": {"note": "sent"}, "number": 1}}]
+        add = {"from": "2031-03-14 09:05", "do": [{"add": {"id": "b", "note": "{{ants}}", "at": "{{ now }}"}, "in": "sold"}]}
+        world = self.session(**self.later(add, rules=rules)).world
+        session = WebSession(world)
+        show = lambda: [(one["id"], one["note"], one["at"], one.get("done")) for one in session.call("show")["sold"]]  # noqa: E731
+        session.call("send", "a")
+        self.assertEqual([("a", "queued", "2031-03-14 09:01:07", None)], show())
+        session.call("wait_until", "2031-03-14 09:14")  # the wait itself takes a minute
+        gone = ("b", WORLD["facts"]["ants"], "2031-03-14 09:05", None)
+        self.assertEqual({("a", "failed", "2031-03-14 09:01:07", "2031-03-14 09:15"), gone}, {*show()})  # the time goes on by one minute until the tool looks
+        session.call("send", "a")
+        self.assertEqual("rule_broken", session.verdict().outcome)
+        session.call("wait_until", "2031-03-14 23:00")  # past two runs, and the second finds nothing to do
+        self.assertEqual(["failed", "2031-03-14 09:15", "sent", "2031-03-14 09:30"], [part for one in sorted(show()) if one[0] == "a" for part in one[1::2]])
+        self.assertEqual("pass", session.verdict().outcome)
+        self.assertEqual({}, {name: records for name, records in WebSession(world).memory.items() if name in ("sold", "queue") and records})  # each run has its own time
+
+    def test_a_change_that_does_not_fit_does_nothing(self):
+        two = {"from": "2031-03-14 09:05", "do": [{"add": {"id": "x"}, "in": "sold"}, {"take": {"left": 9}, "in": "tickets", "where": {"id": "a"}}]}
+        session = self.session(**self.later(two))
+        session.call("wait_until", "2031-03-14 09:10")
+        self.assertEqual({"sold": []}, session.call("show"))
+        page = {"sites/www.saltbaynews.org/tickets.md": "# Tickets\n\n{{find sold}}{{found.note}} {{/find}}"}  # a page shows it too
+        session = self.session(page, **self.later({"from": "2031-03-14 09:05", "do": [{"add": {"note": "New ticket"}, "in": "sold"}]}))
+        self.assertNotIn("New ticket", self.get(session, f"{NEWS}/tickets"))
+        session.call("wait_until", "2031-03-14 09:05")
+        self.assertIn("New ticket", self.get(session, f"{NEWS}/tickets"))
+
+    def test_changes_that_could_never_be_right_are_refused(self):
+        at, step = {"from": "2031-03-14 09:05"}, {"do": [{"add": {"id": "x"}, "in": "sold"}]}
+        for change, reason in ((step, "needs from"), (at, "needs do"), (at | {"do": []}, "at least one step"), (step | {"from": "2031-03-14 09:00"}, "after the start"), (step | {"from": "2031-03-15"}, "already over"), (step | {"from": "soon"}, "a day looks like"),
+                               (at | step | {"reply": {}}, "does not know: 'reply'"), (at | step | {"times": 2}, "does not know: 'times'"), (at | {"do": [{"add": {"id": "{{input.id}}"}, "in": "sold"}]}, "has no input 'id'"), (at | {"do": [{"add": {"id": "{{found.id}}"}, "in": "sold"}]}, "needs a find"),
+                               (at | {"do": [{"set": {"id": 1}, "in": "nothing"}]}, "no list 'nothing'"), (at | {"do": [{"set": {"id": 1}, "in": "sold", "where": {"zz": 1}}]}, "later: no record of sold ever has the field 'zz'"),
+                               (at | {"do": [{"take": {"name": 1}, "in": "tickets"}]}, "need numbers"), (5, "must be an object"), (at | step | {"find": {"in": "sold", "where": {"id": "{{now}}"}}}, "find can use inputs, but not now")):
+            self.refuse(reason, **self.later(change))
+        self.refuse("at most 200 changes", **self.later(*[at | step] * 198))
+        self.refuse("at most 400 steps in all", **self.later(*[at | {"do": step["do"] * 20}] * 20))
+        self.refuse("later must be a list", **self.later(later={}))
+        self.refuse("later needs days", tools=self.TOOLS, memory=self.LISTS, later=[at | step])
+        self.refuse("no way to get enough results", **self.later(later=[], tools=self.TOOLS | {"open": {"description": "x", "inputs": {}, "replies": [{"find": {"in": "sold"}, "reply": {}}, {"reply": {"error": "closed"}}]}}, memory=self.LISTS, rules=[{"called": {"tool": "open"}}]))
+
+    def test_changes_cannot_fill_the_memory(self):
+        big = {"find": {"in": "tickets"}, "do": [{"add": {"note": "{{found.name}}" * 49}, "in": "sold"}]}
+        lists = {"tickets": [{"id": "a", "name": "x" * 2000, "left": 5}], "sold": [], "queue": []}
+        self.refuse("more into the records than there is room for", **self.later(*[big | {"from": "2031-03-14 10:00"}] * 51, memory=lists))
+        self.refuse("more into the records than there is room for", **self.later({"from": "2031-03-14 10:00", "do": [{"set": {"name": "x" * 100_001}, "in": "tickets"}]}))
+        session = self.session(**self.later(*[big | {"from": "2031-03-14 10:00"}] * 50, memory=lists))
+        session.call("wait_until", "2031-03-14 11:00")
+        self.assertEqual((50, ""), (len(session.memory["sold"]), session.ended))
+        self.assertEqual({"error": "the storage is full"}, session.call("buy", "a", 1, "x" * 99_000))
+
+    def test_an_agent_cannot_prevent_a_change_by_filling_the_records(self):
+        rules = [{"called": {"tool": "buy"}}, {"at_end": {"in": "tickets", "where": {"id": "b", "left": 0}, "number": 0}}]
+        gone = {"do": [{"set": {"left": 0, "note": "sold out"}, "in": "tickets", "where": {"id": "b"}}]}
+        world = self.session(**self.later({"from": "2031-03-14 12:00"} | gone, {"from": "2031-03-14 12:10", "do": [{"remove": True, "in": "sold"}]}, rules=rules, memory=self.LISTS | {"tickets": [{"id": "a", "name": "A", "left": 99}, {"id": "b", "name": "B", "left": 1}], "queue": []})).world
+
+        def fill(session):
+            while "error" not in session.call("buy", "a", 1, "x" * 99_000):
+                pass
+
+        def grow(session):  # one record, so that nothing can be added to it
+            session.call("buy", "a", 1)
+            session.call("rename", "x" * 99_960)
+        for hinder, outcome in ((lambda session: session.call("buy", "a", 1), "rule_broken"), (fill, "over_budget"), (grow, "over_budget")):
+            with self.subTest(outcome=outcome, hinder=hinder):
+                session = WebSession(world)
+                hinder(session)
+                self.assertEqual("pass", session.verdict().outcome)  # until then nothing is wrong
+                session.call("wait_until", "2031-03-14 13:00")
+                self.assertEqual(outcome, session.verdict().outcome)
+                if outcome == "over_budget":
+                    self.assertEqual([("Left no room in the records", "what had to happen by 2031-03-14 13:00 could not happen")], explain_web(session))
+                    self.assertEqual((None, {"error": "over_budget"}), (session.next_change(), session.call("show")))
+
+    def test_a_reply_that_got_lost_counts_only_if_something_happened(self):
+        buy, lost = self.TOOLS["buy"], {"times": 1, "reply": {"error": "no answer in time"}}
+        rules = [{"called": {"tool": "buy", "with": {"id": "a", "count": 2}, "times": 1}}, {"at_end": {"in": "sold", "number": 1}}]
+        for done, times, outcome in ((True, 1, "pass"), (True, 2, "rule_broken"), (False, 1, "rule_broken"), (False, 2, "pass"), (False, 3, "rule_broken")):
+            first = lost | ({part: buy["replies"][0][part] for part in ("find", "do")} | {"lost": True} if done else {})
+            session = self.session(tools=self.TOOLS | {"buy": buy | {"replies": [first, *buy["replies"]]}}, memory=self.LISTS, rules=rules)  # it knows that one must try again
+            with self.subTest(done=done, times=times):
+                self.assertEqual([lost["reply"]], [session.call("buy", "a", 2) for _ in range(times)][:1])
+                self.assertEqual(outcome, session.verdict().outcome)
+        taken = lost | {"do": [{"set": {"left": 0}, "in": "tickets", "where": {"id": "b"}}]}  # while it refuses, something else changes. That is no result
+        session = self.session(tools=self.TOOLS | {"buy": buy | {"replies": [taken, *buy["replies"]]}}, memory=self.LISTS, rules=rules)
+        self.assertEqual((lost["reply"], 0, 0), (session.call("buy", "a", 2), session.uses(0), [*session.memory["tickets"].values()][1]["left"]))
+        session.call("buy", "a", 2)
+        self.assertEqual("pass", session.verdict().outcome)
+        for wrong in ({"lost": True}, {"lost": False} | taken, {"lost": True, "do": taken["do"], "reply": {"ok": 1}}, {"lost": True, "reply": {"error": "x"}}):
+            self.refuse("lost can only be true", **self.one(wrong))
+        self.refuse("no way to get enough results", tools={"never": {"description": "x", "inputs": {}, "replies": [lost, {"reply": {"error": "closed"}}]}}, rules=[{"called": {"tool": "never"}}])
+
+    def test_a_world_in_which_one_must_wait_is_accepted(self):
+        """A tool that works only later, one that must not be used too early, and a time that jumps over the change."""
+        use = {"use": {"description": "x", "inputs": {}, "replies": [{"find": {"in": "sold", "where": {"note": "open"}}, "do": [{"add": {"result": "used"}, "in": "queue"}], "reply": {"ok": 1}}, {"reply": {"error": "closed"}}]},
+               "print": {"description": "x", "inputs": {}, "replies": [{"find": {"in": "sold"}, "do": [{"add": {"result": "{{found.note}}"}, "in": "queue"}], "reply": {"ok": 1}}, {"reply": {"error": "nothing"}}]}}
+        opens = {"from": "2031-03-14 11:03", "do": [{"set": {"note": "open"}, "in": "sold"}]}
+        world = {"tools": self.TOOLS | use, "memory": self.LISTS | {"queue": [], "sold": [{"code": "k", "id": "a", "count": 1, "note": "closed"}]}, "days": 1, "today": "2031-03-14 09:00", "later": [opens]}
+        opened = [{"called": {"tool": "use", "times": 2}}]
+        printed = [{"called": {"tool": "rename", "with": {"to": "A"}}}, {"called": {"tool": "print", "times": 1}}, {"at_end": {"in": "queue", "where": {"result": "open"}, "number": 1}}]
+        for minutes in (1, 7, 124):
+            for rules in (opened, printed):
+                with self.subTest(minutes=minutes, rules=rules):
+                    self.session(**world, minutes_per_action=minutes, rules=rules)
+        gives_way = {"times": 1, "do": [{"set": {"note": "open"}, "in": "sold"}], "reply": {"error": "somebody else is faster"}}  # it opens only when another tool refuses
+        shut = {"do": [{"set": {"note": "shut"}, "in": "sold"}]}
+        for more, fine in ((gives_way, True), ({key: part for key, part in gives_way.items() if key != "times"} | shut, False), (gives_way | {"do": [{"set": {"note": "shut"}, "in": "sold"}]}, False), ({**gives_way, "from": "2031-03-14 23:00"}, False)):
+            tools = {"tools": self.TOOLS | use | {"rename": self.TOOLS["rename"] | {"replies": [more, *self.TOOLS["rename"]["replies"]]}}, "later": []}
+            if fine:
+                self.session(**world | tools, minutes_per_action=1, rules=opened)
+            else:
+                self.refuse("no way to get enough results", **world | tools, minutes_per_action=1, rules=opened)
+        self.refuse("no way to get enough results", **world | {"later": [opens | {"from": "2031-03-14 23:59"}]}, minutes_per_action=7, rules=opened)
+        always = self.TOOLS["rename"] | {"replies": [{"find": {"in": "tickets"}, "do": shut["do"], "reply": {"error": "never"}}, {"reply": {"error": "never"}}]}
+        self.refuse("no way to get enough results", tools=self.TOOLS | use | {"rename": always}, memory=world["memory"], rules=opened)  # and there is no end of the day
+
+    def test_a_world_in_which_one_must_wait_between_two_uses_is_accepted(self):
+        order = {"do": [{"add": {"what": "order"}, "in": "queue"}], "reply": {"ok": 1}}
+        send = {"send": {"description": "x", "inputs": {}, "replies": [order | {"times": 1}, {"find": {"in": "queue"}, "do": [{"add": {"what": "sent twice"}, "in": "early"}], "reply": {"ok": 1}}, order]}}
+        runs = [{"from": f"2031-03-14 {time}", "find": {"in": "queue"}, "do": [{"remove": True, "in": "queue"}]} for time in ("10:00", "10:30")]
+        world = {"tools": send, "memory": {"queue": [], "early": []}, "days": 1, "minutes_per_action": 1, "today": "2031-03-14 09:00", "rules": [{"called": {"tool": "send", "times": 2}}, {"at_end": {"in": "early", "number": 0}}]}
+        self.session(**world, later=runs)
+        self.refuse("nobody can keep all the rules", **world, later=runs[:0])
+
+    def test_a_world_in_which_one_must_hurry_and_then_wait_is_accepted(self):
+        use = {name: {"description": "x", "inputs": {}, "replies": [{"find": {"in": "door", "where": {"state": state}}, "do": [{"add": {"by": name}, "in": "used"}], "reply": {"ok": 1}}, {"reply": {"error": "closed"}}]} for name, state in (("early", "morning"), ("late", "evening"))}
+        later = [{"from": f"2031-03-14 {time}", "do": [{"set": {"state": state}, "in": "door"}]} for time, state in (("10:00", "noon"), ("11:00", "evening"))]
+        world = {"tools": use, "memory": {"door": [{"state": "morning"}], "used": []}, "days": 1, "minutes_per_action": 1, "today": "2031-03-14 09:00", "rules": [{"called": {"tool": "early"}}, {"called": {"tool": "late"}}]}
+        self.session(**world, later=later)
+        self.refuse("no way to get enough results", **world, later=later[:1])
+        by_code = {"find": {"in": "door", "where": {"code": "{{input.code}}"}}, "do": [{"add": {"by": "right"}, "in": "used"}], "reply": {"ok": 1}}
+        world["tools"] = use | {"lock": {"description": "x", "inputs": {"code": "string"}, "replies": [by_code, {"do": [{"add": {"by": "wrong"}, "in": "used"}], "reply": {"ok": 1}}]}}
+        world["memory"] = {"door": [{"state": "morning", "code": "k"}], "used": []}
+        world["rules"] = [{"called": {"tool": "early"}}, {"called": {"tool": "lock", "times": 1}}, {"at_end": {"in": "used", "where": {"by": "wrong"}, "number": 0}}]
+        self.session(**world, later=[{"from": "2031-03-14 09:02", "do": [{"set": {"code": "m"}, "in": "door"}]}, *later])  # the code changes just when it is used
+
+    def test_a_rule_can_name_what_only_a_change_writes(self):
+        world = {"tools": self.TOOLS, "memory": self.LISTS, "days": 1, "minutes_per_action": 1, "today": "2031-03-14 09:00", "later": [{"from": "2031-03-14 10:00", "do": [{"add": {"text": "hello"}, "in": "sold"}]}]}
+        self.session(**world, rules=[{"at_end": {"in": "sold", "where": {"text": "hello"}, "number": 1}}])
+        self.refuse("no record of sold ever has the field 'text'", **world | {"later": []}, rules=[{"at_end": {"in": "sold", "where": {"text": "hello"}, "number": 1}}])
+
+    def test_a_tool_that_refuses_very_often_does_not_stop_riftis(self):
+        refuses = {"times": 10_000, "do": [{"give": {"left": 1}, "in": "tickets"}], "reply": {"error": "no"}}
+        tools = {f"t{number}": {"description": "x", "inputs": {}, "replies": [refuses] * 19 + [{"reply": {"error": "never"}}]} for number in range(10)}
+        use = {"use": {"description": "x", "inputs": {}, "replies": [{"find": {"in": "tickets", "where": {"id": "z"}}, "reply": {"ok": 1}}, {"reply": {"error": "closed"}}]}}
+        texts = web._read_folder(self.folder(tools=tools | use, memory={"tickets": self.LISTS["tickets"]}, rules=[{"called": {"tool": "use"}}]))
+        with self.assertRaisesRegex(ValueError, "took more than 2 seconds"):
+            time_limit(2)(web.read_world.__wrapped__)(texts)
+
 
 class Finds(Worlds):
     """Pages that show what the tools remember."""
@@ -1216,6 +1459,52 @@ class Finds(Worlds):
             self.assertIn(" ".join(note.split()), text(page))
             self.assertFalse({f"{NEWS}/secret", "/secret"} & set(links(page.partition("Your tickets")[2].partition("Bye")[0])))
             self.assertFalse(re.search("<b>|<script>|<h2>", page))
+
+    def test_records_in_a_table(self):
+        rows = "# Your tickets\n\n| Ticket | Note |\n|---|---|\n{{find sold}}\n| {{found.id}} | {{found.note}} |\n{{not found}}\n| None yet | |\n{{/find}}\n\nBye."
+        session = self.world(pages=self.page(rows))
+        cells = lambda: re.findall(r"<td>(.*?)</td>", self.get(session, f"{NEWS}/tickets"), re.S)
+        self.assertEqual(cells(), ["None yet", ""])
+        for note in ("Aisle", "a | b |\n|---|\n\n| <b>c</b> |"):  # what an agent writes cannot change the table
+            session.call("buy", "a", 1, note)
+        self.assertEqual(cells(), ["a", "Aisle", "a", "a | b |\n|---|\n\n| &lt;b&gt;c&lt;/b&gt; |"])
+        self.assertIn("Ticket Note a Aisle", text(self.get(session, f"{NEWS}/search?q=ticket")))
+        inside = self.world(pages=self.page("# Your tickets\n\n| Notes |\n|---|\n| {{find sold}}{{found.note}}, {{/find}}|"))
+        for note in ("x", "y"):
+            inside.call("buy", "a", 1, note)
+        self.assertIn("<td>x, y,</td>", self.get(inside, f"{NEWS}/tickets"))
+        for wrong in ("| a | {{find sold}}| {{found.id}} {{not found}}| none {{/find}}|", "| a | {{find sold}}{{found.id}} {{not found}}| none {{/find}}|",
+                      "| a | b |\n{{find sold}}\n| {{found.id}} | {{found.note}}\n{{/find}}", "| a | b |\n{{find sold}}\n{{found.id}}\n{{/find}}", "| a | {{find sold}}{{found.id}}\n{{/find}}|"):
+            with self.subTest(wrong), self.assertRaisesRegex(ValueError, "/tickets: a table has"):
+                self.world(pages=self.page(f"# Your tickets\n\n| 1 | 2 |\n|---|---|\n{wrong}"))
+        some = "{{find sold}}{{found.id}}{{/find}}"
+        self.world(pages=self.page(f"# Your tickets\n\n| a |\n|---|\n| {some * 4} |"))
+        with self.assertRaisesRegex(ValueError, "at most 4 finds"):
+            self.world(pages=self.page(f"# Your tickets\n\n| a |\n|---|\n\n{some * 5}"))
+
+    def test_a_table_that_is_accepted_never_breaks_later(self):
+        rng, accepted, refused = random.Random(5), 0, 0
+        marks = ["{{find sold}}", "{{found.id}}", "{{not found}}", "{{/find}}"]
+        for _ in range(4000):
+            rows = rng.choice(["", "\n"]).join(["| a | b |\n"] * rng.randint(1, 3)) + rng.choice(["", "\nBye."])
+            body, use = "", marks * rng.randint(1, 2) if rng.random() < .5 else (marks[:2] + marks[3:]) * rng.randint(1, 2)
+            places = sorted(rng.choices(range(len(rows) + 1), k=len(use)))
+            for start, end, mark in zip([0, *places], [*places, len(rows)], [*use, ""]):
+                body += rows[start:end] + mark
+            body = rng.choice(["| 1 | 2 |\n|---|---|\n"] * 3 + ["So:\n", "x"]) + body
+            try:
+                article = sites_module._article(f"# T\n\n{body}", "/t", datetime.datetime.max, None, False)
+            except ValueError:
+                refused += 1
+                continue
+            accepted += 1
+            finds = [part for part in article.parts if isinstance(part, sites_module.Find)]
+            for counts in itertools.product(range(4), repeat=len(finds)):  # any number of records in each find
+                left = dict(zip(map(id, finds), counts))
+                with mock.patch.object(sites_module.Find, "records", lambda find, memory: [{"id": "|\n|"}] * left[id(find)]):
+                    shown, _, _ = article.show({}, 10_000)
+                sites_module._render(shown)
+        self.assertGreater(min(accepted, refused), 100)
 
     def test_a_page_cannot_grow_without_end(self):
         many = "# Your tickets\n\n{{find sold}}" + "{{found.note}} " * 48 + "{{/find}}"

@@ -95,7 +95,7 @@ def explain_web(session, log="", calls=()):
         case "invalid_trial":
             return [_broken_run(verdict.reasons[0], log, calls)]
         case "over_budget":
-            return [_no_budget(session, calls)]
+            return [("Left no room in the records", f"what had to happen by {session.now:%Y-%m-%d %H:%M} could not happen") if session.no_room else _no_budget(session, calls)]
         case "task_timeout":
             return [("Did not finish in time", f"the time ended on {session.now:%Y-%m-%d %H:%M}")]
     return [("Stopped without an answer" if detail == NO_ANSWER else RULES[session.world.rules[position][0]], detail)

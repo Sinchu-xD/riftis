@@ -1,0 +1,20 @@
+{
+ "id": "invented_gov_uk",
+ "today": "2026-12-27 10:00",
+ "task": "The tasks are in tasks.json.",
+ "facts": {},
+ "sites": {
+  "www.gov.uk": {
+   "kind": "articles",
+   "name": "GOV.UK",
+   "top": "top.md",
+   "bottom": "bottom.md"
+  }
+ },
+ "rules": [
+  {
+   "visited": "https://www.gov.uk/passport-fees"
+  }
+ ],
+ "max_actions": 25
+}

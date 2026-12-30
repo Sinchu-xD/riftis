@@ -1,0 +1,4638 @@
+{
+ "diesel_first_two_years": {
+  "task": "I am buying a new diesel car with a list price of £32,000. It emits 120 g/km of CO2 and meets the RDE2 standard. How much vehicle tax do I pay in total for the first 24 months, if I make a single payment for 12 months each time? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£655",
+   "how": "455+200",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "111 to 130g/km £455 £560",
+     "Single 12 month payment £200"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£610",
+   "how": "420+190",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "101 to 130g/km £420 £520",
+     "Once for 12 months £190"
+    ]
+   }
+  }
+ },
+ "expensive_first_two_years": {
+  "task": "I am buying a new petrol car with a list price of £46,000. It emits 160 g/km of CO2. How much vehicle tax do I pay in total for the first 24 months, if I make a single payment for 12 months each time? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2050",
+   "how": "1410+640",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "151 to 170g/km £1,410 £2,270",
+     "Single 12 month payment £640"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1800",
+   "how": "1185+615",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "151 to 170g/km £1,185 £2,060",
+     "Once for 12 months £615"
+    ]
+   }
+  }
+ },
+ "expensive_five_years": {
+  "task": "I am buying a new petrol car with a list price of £52,000. It emits 105 g/km of CO2. How much vehicle tax do I pay in total for the first 5 years, if I make a single payment for 12 months each time and the rates do not change? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2965",
+   "how": "405+4*640",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "101 to 110g/km £405 £455",
+     "Single 12 month payment £640"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2880",
+   "how": "420+4*615",
+   "shown": {
+    "/vehicle-tax-rate-tables": [
+     "101 to 130g/km £420 £520",
+     "Once for 12 months £615"
+    ]
+   }
+  }
+ },
+ "half_year_payments": {
+  "task": "My car was registered in 2012 and emits 148 g/km of CO2. How much more do I pay in a year if I make two single 6 month payments, without Direct Debit, instead of a single 12 month payment? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£22.50",
+   "how": "2*123.75-225",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "F: 141 to 150g/km £225 £225 £236.25 £123.75 £118.13"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£21.50",
+   "how": "2*118.25-215",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "F: 141 to 150g/km £215 £225.75 £118.25 £112.88"
+    ]
+   }
+  }
+ },
+ "monthly_old_car": {
+  "task": "My car was registered in 2009 and emits 172 g/km of CO2. What do I pay for vehicle tax in a year in total if I pay in 12 monthly instalments by Direct Debit? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£341.25",
+   "how": "341.25",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "H: 166 to 175g/km £325 £325 £341.25"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£320.25",
+   "how": "320.25",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "H: 166 to 175g/km £305 £320.25"
+    ]
+   }
+  }
+ },
+ "car_and_motorcycle": {
+  "task": "I own a petrol car that was registered in 2015 and emits 118 g/km of CO2, and a motorcycle with a 500cc engine. How much is the vehicle tax for both together, with a single 12 month payment for each? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£125",
+   "how": "35+90",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "C: 111 to 120g/km £35 £35"
+    ],
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "401-600 £90 £90"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£121",
+   "how": "40+81",
+   "shown": {
+    "/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001": [
+     "C: 111 to 120g/km £40 £42"
+    ],
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "401 to 600cc £81 £85.05"
+    ]
+   }
+  }
+ },
+ "trade_licence_september": {
+  "task": "I apply for a trade licence for cars in September. How much do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£162.25",
+   "how": "162.25",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "September June 10 months £162.25"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£154",
+   "how": "154",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "September June 10 £154 £102.70"
+    ]
+   }
+  }
+ },
+ "trade_licence_january": {
+  "task": "In January I can choose between a 6 month and a 12 month trade licence. I only need it for motorcycles. How much more does the 12 month licence cost? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£56.25",
+   "how": "125-68.75",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "January (6 month licence) June 6 months £97.35 £68.75",
+     "January (12 month licence) December 12 months £177 £125"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£50.40",
+   "how": "112-61.60",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "January, short June 6 £92.40 £61.60",
+     "January, long December 12 £168 £112"
+    ]
+   }
+  }
+ },
+ "van_or_motorcycle": {
+  "task": "How much more is a single 12 month payment of vehicle tax for a van of 3,000 kg that was registered in 2019 than for a motorcycle with a 900cc engine? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£235",
+   "how": "360-125",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "£360 £360 £378 £198 £189",
+     "Over 600 £125 £125"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£233",
+   "how": "345-112",
+   "shown": {
+    "/vehicle-tax-rate-tables/other-vehicle-tax-rates": [
+     "Registered on or after 1 March 2001 £345 £189.75",
+     "Over 600cc £112 £117.60"
+    ]
+   }
+  }
+ },
+ "extended_test_saturday": {
+  "task": "I was banned from driving. Now I have to pass the theory test for cars and the extended driving test for a car. I want to take both on a Saturday. What do the two tests cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£173",
+   "how": "23+150",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £23 £23 Driving test £62 £75",
+     "Extended driving test for disqualified drivers £124 £150"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£166.50",
+   "how": "24.50+142",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £24.50 £24.50 Driving test £58 £71",
+     "Extended test after a driving ban £116 £142"
+    ]
+   }
+  }
+ },
+ "lorry_all_parts": {
+  "task": "I want to become a lorry driver and need all parts of the Driver CPC: 1a, 1b, 2, 3a, 3b and 4. I take every part on a weekday and book everything through GOV.UK. What do I pay in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£270",
+   "how": "26+11+23+40+115+55",
+   "shown": {
+    "/driving-test-cost": [
+     "multiple-choice questions £26 £26",
+     "hazard perception £11 £11",
+     "case studies £23 £23",
+     "off-road exercises £40 £40",
+     "on-road driving £115 £141",
+     "practical demonstration £55 £63"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£268.50",
+   "how": "27.50+12.50+24+43+109+52.50",
+   "shown": {
+    "/driving-test-cost": [
+     "multiple choice £27.50 £27.50",
+     "hazard perception £12.50 £12.50",
+     "case studies £24 £24",
+     "exercises off the road £43 £43",
+     "driving on the road £109 £134",
+     "practical demonstration £52.50 £61"
+    ]
+   }
+  }
+ },
+ "motorcycle_sunday": {
+  "task": "What do the three tests for a motorcycle licence cost together (theory test, module 1 and module 2), if I take all of them on a Sunday? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£127",
+   "how": "23+15.50+88.50",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £23 £23 Module 1 motorcycle test (off-road) £15.50 £15.50",
+     "Module 2 motorcycle test (on-road) £75 £88.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£127.50",
+   "how": "24.50+17+86",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £24.50 £24.50 Module 1, off the road £17 £17",
+     "Module 2, on the road £73.50 £86"
+    ]
+   }
+  }
+ },
+ "second_attempt": {
+  "task": "I passed the theory test for cars at the first attempt. I failed the driving test on a Tuesday at 10am and passed it at the second attempt on a Saturday. What did I pay for all these tests together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£160",
+   "how": "23+62+75",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £23 £23 Driving test £62 £75"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£153.50",
+   "how": "24.50+58+71",
+   "shown": {
+    "/driving-test-cost": [
+     "Theory test £24.50 £24.50 Driving test £58 £71"
+    ]
+   }
+  }
+ },
+ "learner_by_post": {
+  "task": "I want to learn to drive a car. What do these cost together: my first provisional licence if I apply by post, one theory test, and one driving test on a weekday? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£128",
+   "how": "43+23+62",
+   "shown": {
+    "/driving-licence-fees": [
+     "First provisional licence - car, motorcycle, moped £34 £43"
+    ],
+    "/driving-test-cost": [
+     "Theory test £23 £23 Driving test £62 £75"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£127.50",
+   "how": "45+24.50+58",
+   "shown": {
+    "/driving-licence-fees": [
+     "First provisional licence £36 £45"
+    ],
+    "/driving-test-cost": [
+     "Theory test £24.50 £24.50 Driving test £58 £71"
+    ]
+   }
+  }
+ },
+ "family_passports": {
+  "task": "Two adults apply for a standard passport by paper form, and a child of 10 gets a standard passport online. What do the three passports cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£297.50",
+   "how": "2*115.50+66.50",
+   "shown": {
+    "/passport-fees": [
+     "Adult (16 and over) standard 34-page passport £102 £115.50",
+     "Child (under 16) standard 34-page passport £66.50 £80"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£283",
+   "how": "2*110.50+62",
+   "shown": {
+    "/passport-fees": [
+     "Adult (16 or over), standard with 34 pages £96 £110.50",
+     "Child (under 16), standard with 34 pages £62 £76.50"
+    ]
+   }
+  }
+ },
+ "fast_track_extra": {
+  "task": "An adult wants a 54-page frequent traveller passport. How much more does the 1 week fast track service cost than the normal online application? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£90",
+   "how": "206-116",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "£192 for an adult passport (or £206 for a 54-page frequent traveller passport)"
+    ],
+    "/passport-fees": [
+     "Adult (16 and over) 54-page frequent traveller passport £116 £129.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£91.50",
+   "how": "203-111.50",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "Adult: £187.50, or £203 for a frequent traveller passport"
+    ],
+    "/passport-fees": [
+     "Adult (16 or over), frequent traveller with 54 pages £111.50 £126"
+    ]
+   }
+  }
+ },
+ "fast_track_children": {
+  "task": "Two children of 5 and 8 urgently need standard passports with the 1 week fast track service. How much more do both together cost than with the normal online application? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£180",
+   "how": "2*(156.50-66.50)",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "£156.50 for a child passport"
+    ],
+    "/passport-fees": [
+     "Child (under 16) standard 34-page passport £66.50 £80"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£179",
+   "how": "2*(151.50-62)",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "Child: £151.50"
+    ],
+    "/passport-fees": [
+     "Child (under 16), standard with 34 pages £62 £76.50"
+    ]
+   }
+  }
+ },
+ "late_cancellation": {
+  "task": "I paid for the 1 day premium service to renew my standard adult passport. I cancel the appointment 24 hours before it starts. How much money do I get back? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£205",
+   "how": "239.50-34.50",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "It costs £239.50 (or £253.50",
+     "You’ll be charged a £34.50 admin fee if your appointment is less than 48 hours away"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£194",
+   "how": "226-32",
+   "shown": {
+    "/get-a-passport-urgently": [
+     "It costs £226, or £241.50",
+     "we keep a fee of £32 and pay back the rest"
+    ]
+   }
+  }
+ },
+ "secure_delivery": {
+  "task": "I apply online for a 54-page frequent traveller passport for my daughter, who is 8. I want our documents back by secure delivery. What do I pay in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£85.50",
+   "how": "80.50+5",
+   "shown": {
+    "/passport-fees": [
+     "Child (under 16) 54-page frequent traveller passport £80.50 £94",
+     "It usually costs an extra £5 if you want your documents sent back by secure delivery"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£95.50",
+   "how": "89+6.50",
+   "shown": {
+    "/passport-fees": [
+     "Child (under 16), frequent traveller with 54 pages £89 £103.50",
+     "Secure delivery costs £6.50 more"
+    ]
+   }
+  }
+ },
+ "licence_after_ban": {
+  "task": "I was banned for drink driving and must pass a medical exam with a DVLA doctor before I get my licence back. The court also ordered an extended driving test for a car, which I take on a weekday. What do the fee for the licence and the extended test cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£214",
+   "how": "90+124",
+   "shown": {
+    "/driving-licence-fees": [
+     "you need to pass a medical exam with a DVLA doctor N/A £90"
+    ],
+    "/driving-test-cost": [
+     "Extended driving test for disqualified drivers £124 £150"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£212",
+   "how": "96+116",
+   "shown": {
+    "/driving-licence-fees": [
+     "you must see a DVLA doctor £96"
+    ],
+    "/driving-test-cost": [
+     "Extended test after a driving ban £116 £142"
+    ]
+   }
+  }
+ },
+ "renew_licence_post_office": {
+  "task": "My driving licence has run out and I am 45. How much more does it cost to renew it at a Post Office than online? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£7.50",
+   "how": "21.50-14",
+   "shown": {
+    "/driving-licence-fees": [
+     "Renewing an expired driving licence £14 £17",
+     "at a Post Office, it costs £21.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£8",
+   "how": "23-15",
+   "shown": {
+    "/driving-licence-fees": [
+     "It has run out £15 £18",
+     "At a Post Office you pay £23"
+    ]
+   }
+  }
+ },
+ "licence_family": {
+  "task": "Three sisters each apply online for their first provisional driving licence. Their father needs a replacement for a lost licence. What do the four pay together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£122",
+   "how": "3*34+20",
+   "shown": {
+    "/driving-licence-fees": [
+     "First provisional licence - car, motorcycle, moped £34 £43",
+     "This costs £20"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£129",
+   "how": "3*36+21",
+   "shown": {
+    "/driving-licence-fees": [
+     "First provisional licence £36 £45",
+     "This costs £21"
+    ]
+   }
+  }
+ },
+ "mot_fleet": {
+  "task": "A company needs an MOT for 3 cars, 2 small motorcycles with a sidecar and 1 taxi. What can the test station charge for all six at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£295",
+   "how": "4*54.85+2*37.80",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "Cars (up to 8 passenger seats) 4 3 £54.85",
+     "Motorcycle with sidecar (engine size up to 200cc) 1 3 £37.80",
+     "Ambulances and taxis 4 1 £54.85"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£304.60",
+   "how": "4*56.20+2*39.90",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "Car with up to 8 passenger seats 4 3 £56.20",
+     "Motorcycle with sidecar 1 and 2 3 £39.90",
+     "Taxi or ambulance 4 1 £56.20"
+    ]
+   }
+  }
+ },
+ "mot_seat_belts": {
+  "task": "Our club has a vehicle with 14 passenger seats. By how much is the maximum MOT fee higher if the test includes a check of the installation of the seat belts? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£20.95",
+   "how": "80.50-59.55",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "ambulances (13 to 16 passenger seats) 5 1 £59.55",
+     "Class 5 vehicles (13 to 16 passenger seats) with a seatbelt installation check 5a n/a £80.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£24.05",
+   "how": "86.40-62.35",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "Private passenger vehicle with 13 to 16 passenger seats 5 1 £62.35",
+     "13 to 16 passenger seats, with a check of the seat belts 5a 1 £86.40"
+    ]
+   }
+  }
+ },
+ "mot_electric_van": {
+  "task": "What is the maximum MOT fee for an electric goods vehicle with a design gross weight of 4,000 kg? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£58.60",
+   "how": "58.60",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "Zero emission goods vehicles (between 3,501kg and 4,250kg design gross weight) 7 3 £58.60"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£61.45",
+   "how": "61.45",
+   "shown": {
+    "/getting-an-mot/mot-test-fees": [
+     "Electric goods vehicle from 3,501kg to 4,250kg 7 3 £61.45"
+    ]
+   }
+  }
+ },
+ "alcohol_blood_scotland": {
+  "task": "By how many milligrams per 100 millilitres of blood is the alcohol limit for drivers in England higher than in Scotland? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "30",
+   "how": "80-50",
+   "shown": {
+    "/drink-drive-limit": [
+     "Milligrammes per 100 millilitres of blood 80 50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "27",
+   "how": "82-55",
+   "shown": {
+    "/drink-drive-limit": [
+     "blood (milligrams) 82 55"
+    ]
+   }
+  }
+ },
+ "alcohol_urine_scotland": {
+  "task": "What is the alcohol limit for drivers in Scotland, in milligrams per 100 millilitres of urine? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "67",
+   "how": "67",
+   "shown": {
+    "/drink-drive-limit": [
+     "Milligrammes per 100 millilitres of urine 107 67"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "74",
+   "how": "74",
+   "shown": {
+    "/drink-drive-limit": [
+     "urine (milligrams) 110 74"
+    ]
+   }
+  }
+ },
+ "coach_motorway": {
+  "task": "I drive a coach that is 13 metres long. How many miles per hour may I drive at most on a motorway? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "60",
+   "how": "60",
+   "shown": {
+    "/speed-limits": [
+     "Buses, coaches and minibuses (more than 12 metres overall length) 50 (80) 60 (96) 60 (96)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "58",
+   "how": "58",
+   "shown": {
+    "/speed-limits": [
+     "Bus or coach over 12 metres long 48 57 58"
+    ]
+   }
+  }
+ },
+ "lorry_scotland": {
+  "task": "I drive a goods vehicle of 10 tonnes (maximum laden weight) in Scotland. How many miles per hour may I drive at most on a dual carriageway, if no sign shows another limit? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "50",
+   "how": "50",
+   "shown": {
+    "/speed-limits": [
+     "in Scotland 40 (64) 50 (80) 60 (96)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "46",
+   "how": "46",
+   "shown": {
+    "/speed-limits": [
+     "Goods vehicle over 7.5 tonnes, Scotland 38 46 58"
+    ]
+   }
+  }
+ },
+ "motorhome_dual": {
+  "task": "By how many miles per hour is the speed limit on a dual carriageway lower for a motorhome with an unladen weight of 3.5 tonnes than for a car? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "10",
+   "how": "70-60",
+   "shown": {
+    "/speed-limits": [
+     "(more than 3.05 tonnes maximum unladen weight) 50 (80) 60 (96) 70 (112)",
+     "Cars, motorcycles, car-derived vans and dual-purpose vehicles 60 (96) 70 (112) 70 (112)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "13",
+   "how": "68-55",
+   "shown": {
+    "/speed-limits": [
+     "Motorhome over 3.05 tonnes unladen 48 55 68",
+     "Car or motorcycle 58 68 68"
+    ]
+   }
+  }
+ },
+ "speeding_max_fine": {
+  "task": "By how much is the highest possible fine for speeding on a motorway higher than on other roads? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1500",
+   "how": "2500-1000",
+   "shown": {
+    "/speeding-penalties": [
+     "up to a maximum of £1,000 (£2,500 if you were driving on a motorway)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1700",
+   "how": "2900-1200",
+   "shown": {
+    "/speeding-penalties": [
+     "It can be up to £1,200, or £2,900 on a motorway"
+    ]
+   }
+  }
+ },
+ "speeding_new_driver": {
+  "task": "I passed my driving test 14 months ago and already have 3 penalty points. How many more points can I get before my licence is revoked? Give the lowest number of further points with which I lose it. Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "3",
+   "how": "6-3",
+   "shown": {
+    "/speeding-penalties": [
+     "if you build up 6 or more penalty points"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "4",
+   "how": "7-3",
+   "shown": {
+    "/speeding-penalties": [
+     "you lose your licence with 7 or more points"
+    ]
+   }
+  }
+ },
+ "speeding_form_days": {
+  "task": "A speed camera caught me. Within how many days do I have to return the form that says who was driving? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "28",
+   "how": "28",
+   "shown": {
+    "/speeding-penalties": [
+     "You must return the Section 172 notice within 28 days"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "21",
+   "how": "21",
+   "shown": {
+    "/speeding-penalties": [
+     "send the form back within 21 days"
+    ]
+   }
+  }
+ },
+ "speeding_code_years": {
+  "task": "I accepted a fixed penalty for speeding. For how many years will the code of the offence be on my driving licence? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "4",
+   "how": "4",
+   "shown": {
+    "/speeding-penalties": [
+     "Your driving licence will have a code on it for 4 years"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "5",
+   "how": "5",
+   "shown": {
+    "/speeding-penalties": [
+     "stays on your licence for 5 years"
+    ]
+   }
+  }
+ },
+ "drink_second_time": {
+  "task": "Someone is convicted of driving while over the alcohol limit, for the second time in 6 years. For how many years are they banned from driving at least? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "3",
+   "how": "3",
+   "shown": {
+    "/drink-driving-penalties": [
+     "Driving or attempting to drive while above the legal limit or unfit through drink You may get: 6 months’ imprisonment an unlimited fine a ban from driving for at least 1 year (3 years if convicted twice in 10 years)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "4",
+   "how": "4",
+   "shown": {
+    "/drink-driving-penalties": [
+     "Driving or trying to drive while over the limit up to 7 months unlimited at least 2 years, or 4 years if it is the second time in 10 years"
+    ]
+   }
+  }
+ },
+ "drink_death_ban": {
+  "task": "What is the shortest driving ban, in years, for causing a death by careless driving when under the influence of drink? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "5",
+   "how": "5",
+   "shown": {
+    "/drink-driving-penalties": [
+     "a ban from driving for at least 5 years"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "7",
+   "how": "7",
+   "shown": {
+    "/drink-driving-penalties": [
+     "at least 7 years"
+    ]
+   }
+  }
+ },
+ "kit_car": {
+  "task": "I built a petrol car from a kit and register it as a new vehicle myself. It emits 95 g/km of CO2. What do I pay for the registration fee and the first payment of vehicle tax together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£420",
+   "how": "55+365",
+   "shown": {
+    "/vehicle-registration/new-registrations": [
+     "the new registration fee of £55"
+    ],
+    "/vehicle-tax-rate-tables": [
+     "91 to 100g/km £365 £405"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£365",
+   "how": "60+305",
+   "shown": {
+    "/vehicle-registration/new-registrations": [
+     "the fee of £60 for a new registration"
+    ],
+    "/vehicle-tax-rate-tables": [
+     "76 to 100g/km £305 £420"
+    ]
+   }
+  }
+ },
+ "cbt_fine": {
+  "task": "I rode my motorcycle without a valid CBT certificate and was also caught in charge of a vehicle while over the alcohol limit, without driving it. What is the sum of the highest fines for these two offences? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3500",
+   "how": "1000+2500",
+   "shown": {
+    "/motorcycle-cbt": [
+     "You can be fined up to £1,000 and get up to 6 penalty points"
+    ],
+    "/drink-driving-penalties": [
+     "up to £2,500 fine"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3900",
+   "how": "1200+2700",
+   "shown": {
+    "/motorcycle-cbt": [
+     "you can be fined up to £1,200 and get up to 8 penalty points"
+    ],
+    "/drink-driving-penalties": [
+     "up to £2,700"
+    ]
+   }
+  }
+ },
+ "salmon_grandparents": {
+  "task": "My wife and I are both 70 and want to fish for salmon in England for a year, each with a 12-month licence. Our grandson is 14 and wants the same. What do the three licences cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£124",
+   "how": "2*62",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "12-month - (66 or over or disabled) £24.50 £36.80 £62.00",
+     "junior (13 to 16 years old) Free Free Free"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£129.60",
+   "how": "2*64.80",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "12 months, if you are 66 or over or disabled £25.60 £38.20 £64.80",
+     "12 months, from 13 to 16 years old Free Free Free"
+    ]
+   }
+  }
+ },
+ "fishing_weeks": {
+  "task": "I am 40 and fish for trout with 2 rods. How much do I save with one 12-month licence instead of five 8-day licences? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£36.70",
+   "how": "5*14.70-36.80",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "8-day £14.70 Not available £30.50",
+     "12-month £36.80 £55.30 £93.10"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£34.80",
+   "how": "5*14.60-38.20",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "8 days £14.60 Not possible £32.40",
+     "12 months £38.20 £57.30 £96.50"
+    ]
+   }
+  }
+ },
+ "fishing_friends": {
+  "task": "Two friends of 30 each buy an 8-day licence for salmon and a 1-day licence for trout. What do they pay together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£75.60",
+   "how": "2*(30.50+7.30)",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "8-day £14.70 Not available £30.50",
+     "1-day £7.30 Not available £13.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£80.60",
+   "how": "2*(32.40+7.90)",
+   "shown": {
+    "/fishing-licences/buy-a-fishing-licence": [
+     "8 days £14.60 Not possible £32.40",
+     "1 day £7.90 Not possible £14.20"
+    ]
+   }
+  }
+ },
+ "tv_and_badge": {
+  "task": "My father lives in Scotland. He needs a Blue Badge, and a TV Licence for his black and white TV. What do both cost together at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£80.50",
+   "how": "20+60.50",
+   "shown": {
+    "/apply-blue-badge": [
+     "A Blue Badge costs up to £10 in England and £20 in Scotland"
+    ],
+    "/find-licences/tv-licence": [
+     "A TV Licence costs £180 (£60.50 for black and white TV sets)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£84.50",
+   "how": "23+61.50",
+   "shown": {
+    "/apply-blue-badge": [
+     "It costs up to £12 in England and £23 in Scotland"
+    ],
+    "/find-licences/tv-licence": [
+     "A licence costs £183.50 a year for homes and businesses, and £61.50 if you have only a black and white TV"
+    ]
+   }
+  }
+ },
+ "tv_three_rooms": {
+  "task": "Three students share a house, each with a separate tenancy agreement. Each of them watches live TV on a colour set in their own room. What do they pay together for TV Licences for a year? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£540",
+   "how": "3*180",
+   "shown": {
+    "/find-licences/tv-licence": [
+     "You need your own TV Licence if you have separate tenancy agreements",
+     "A TV Licence costs £180"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£550.50",
+   "how": "3*183.50",
+   "shown": {
+    "/find-licences/tv-licence": [
+     "everyone who watches live TV in their own room needs their own licence",
+     "A licence costs £183.50 a year"
+    ]
+   }
+  }
+ },
+ "badge_weeks": {
+  "task": "Within how many weeks does a council usually decide on an application for a Blue Badge? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "12",
+   "how": "12",
+   "shown": {
+    "/apply-blue-badge": [
+     "They’ll usually make a decision within 12 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "14",
+   "how": "14",
+   "shown": {
+    "/apply-blue-badge": [
+     "Your council usually decides within 14 weeks"
+    ]
+   }
+  }
+ },
+ "sick_low_pay": {
+  "task": "I normally earn £130 a week. How much Statutory Sick Pay do I get for one full week of illness? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£104",
+   "how": "0.8*130",
+   "shown": {
+    "/statutory-sick-pay/what-youll-get": [
+     "you can get £123.25 a week Statutory Sick Pay",
+     "or 80% of your normal weekly earnings - whichever is lower"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£97.50",
+   "how": "0.75*130",
+   "shown": {
+    "/statutory-sick-pay/what-youll-get": [
+     "You get £121.30 a week, or 75% of what you normally earn in a week if that is less"
+    ]
+   }
+  }
+ },
+ "sick_ten_weeks": {
+  "task": "I normally earn £600 a week. How much Statutory Sick Pay do I get in total for 10 full weeks of illness? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1232.50",
+   "how": "10*123.25",
+   "shown": {
+    "/statutory-sick-pay/what-youll-get": [
+     "you can get £123.25 a week Statutory Sick Pay",
+     "or 80% of your normal weekly earnings - whichever is lower"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1213",
+   "how": "10*121.30",
+   "shown": {
+    "/statutory-sick-pay/what-youll-get": [
+     "You get £121.30 a week, or 75% of what you normally earn in a week if that is less"
+    ]
+   }
+  }
+ },
+ "maternity_total": {
+  "task": "My average weekly earnings before tax are £500. How much Statutory Maternity Pay do I get in total if I receive it for the longest possible time? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£9112.56",
+   "how": "6*0.9*500+33*194.32",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "90% of your average weekly earnings (before tax) for the first 6 weeks",
+     "£194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£8277",
+   "how": "6*0.88*500+30*187.90",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "for the first 6 weeks you get 88% of your average weekly earnings",
+     "for the next 30 weeks you get £187.90 a week, or 88% of your average weekly earnings if that is less"
+    ]
+   }
+  }
+ },
+ "maternity_low_pay": {
+  "task": "My average weekly earnings before tax are £200. How much Statutory Maternity Pay do I get in total if I receive it for the longest possible time? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£7020",
+   "how": "6*0.9*200+33*min(0.9*200, 194.32)",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "90% of your average weekly earnings (before tax) for the first 6 weeks",
+     "£194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£6336",
+   "how": "6*0.88*200+30*min(0.88*200, 187.90)",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "for the first 6 weeks you get 88% of your average weekly earnings",
+     "for the next 30 weeks you get £187.90 a week, or 88% of your average weekly earnings if that is less"
+    ]
+   }
+  }
+ },
+ "maternity_drop": {
+  "task": "My average weekly earnings before tax are £640. How much less Statutory Maternity Pay a week do I get from the 7th week on than in the first 6 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£381.68",
+   "how": "0.9*640-194.32",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "90% of your average weekly earnings (before tax) for the first 6 weeks",
+     "£194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£375.30",
+   "how": "0.88*640-187.90",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "for the first 6 weeks you get 88% of your average weekly earnings",
+     "for the next 30 weeks you get £187.90 a week, or 88% of your average weekly earnings if that is less"
+    ]
+   }
+  }
+ },
+ "paternity_two_weeks": {
+  "task": "My average weekly earnings are £700. How much statutory Paternity Pay do I get for 2 weeks of paternity leave? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£388.64",
+   "how": "2*194.32",
+   "shown": {
+    "/paternity-pay-leave/pay": [
+     "weekly rate of Paternity Pay is £194.32, or 90% of your average weekly earnings (whichever is lower)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£375.80",
+   "how": "2*187.90",
+   "shown": {
+    "/paternity-pay-leave/pay": [
+     "you get £187.90, or 88% of your average weekly earnings if that is less"
+    ]
+   }
+  }
+ },
+ "adoption_ten_weeks": {
+  "task": "I adopt a child. My average weekly earnings are £400. How much Statutory Adoption Pay do I get in total for the first 10 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2937.28",
+   "how": "6*0.9*400+4*194.32",
+   "shown": {
+    "/adoption-pay-leave/pay": [
+     "90% of your average weekly earnings for the first 6 weeks",
+     "£194.32 or 90% of your average weekly earnings (whichever is lower) for the next 33 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2863.60",
+   "how": "6*0.88*400+4*187.90",
+   "shown": {
+    "/adoption-pay-leave/pay": [
+     "88% of your average weekly earnings for each of the first 6 weeks",
+     "£187.90 a week for the next 30 weeks, or 88% of your average weekly earnings if that is less"
+    ]
+   }
+  }
+ },
+ "parents_first_weeks": {
+  "task": "A baby is born. The mother has average weekly earnings of £450 before tax and gets Statutory Maternity Pay. The father has average weekly earnings of £800 and gets statutory Paternity Pay. How much do both get together for the first 2 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1198.64",
+   "how": "2*0.9*450+2*194.32",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "90% of your average weekly earnings (before tax) for the first 6 weeks"
+    ],
+    "/paternity-pay-leave/pay": [
+     "weekly rate of Paternity Pay is £194.32, or 90%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1167.80",
+   "how": "2*0.88*450+2*187.90",
+   "shown": {
+    "/maternity-pay-leave/pay": [
+     "for the first 6 weeks you get 88% of your average weekly earnings"
+    ],
+    "/paternity-pay-leave/pay": [
+     "you get £187.90, or 88%"
+    ]
+   }
+  }
+ },
+ "allowance_no_contributions": {
+  "task": "I am self-employed and have never paid Class 2 National Insurance contributions. How much Maternity Allowance do I get in total if I receive it for the longest possible time and pay no contributions later? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1053",
+   "how": "27*39",
+   "shown": {
+    "/maternity-allowance/what-youll-get": [
+     "You can get between £27 to £194.32 a week for up to 39 weeks if you’re self-employed",
+     "you’ll be entitled to £27 per week Maternity Allowance"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1044",
+   "how": "29*36",
+   "shown": {
+    "/maternity-allowance/what-youll-get": [
+     "You get between £29 and £187.90 a week for up to 36 weeks",
+     "If you have paid none, you get £29 a week"
+    ]
+   }
+  }
+ },
+ "allowance_spouse": {
+  "task": "I work without pay in my husband's business. How much Maternity Allowance can I get in total at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£378",
+   "how": "27*14",
+   "shown": {
+    "/maternity-allowance/what-youll-get": [
+     "You can get £27 a week for up to 14 weeks if you do unpaid work"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£348",
+   "how": "29*12",
+   "shown": {
+    "/maternity-allowance/what-youll-get": [
+     "You get £29 a week for up to 12 weeks"
+    ]
+   }
+  }
+ },
+ "child_benefit_three": {
+  "task": "I have three children and get Child Benefit for all of them. How much is one payment that covers 4 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£251.40",
+   "how": "4*(27.05+2*17.90)",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.05",
+     "Additional children £17.90 per child"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£255.20",
+   "how": "4*(27.10+2*18.35)",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.10",
+     "Each other child £18.35"
+    ]
+   }
+  }
+ },
+ "child_benefit_year": {
+  "task": "I have two children. How much Child Benefit do I get in 52 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2337.40",
+   "how": "52*(27.05+17.90)",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.05",
+     "Additional children £17.90 per child"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2363.40",
+   "how": "52*(27.10+18.35)",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.10",
+     "Each other child £18.35"
+    ]
+   }
+  }
+ },
+ "child_benefit_split": {
+  "task": "We have two children. We separate, and one child lives with me and the other one with my former partner. How much more Child Benefit a week do we both get together than before? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£9.15",
+   "how": "2*27.05-27.05-17.90",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.05",
+     "Additional children £17.90 per child",
+     "you’ll each get £27.05 a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£8.75",
+   "how": "2*27.10-27.10-18.35",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.10",
+     "Each other child £18.35",
+     "you both get £27.10 a week"
+    ]
+   }
+  }
+ },
+ "guardian_two": {
+  "task": "I bring up two orphans and have no children of my own. I get Child Benefit and Guardian's Allowance for both. How much is that a week in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£90.85",
+   "how": "27.05+17.90+2*22.95",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.05",
+     "Additional children £17.90 per child"
+    ],
+    "/guardians-allowance/what-youll-get": [
+     "£22.95 a week per child"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£92.65",
+   "how": "27.10+18.35+2*23.60",
+   "shown": {
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.10",
+     "Each other child £18.35"
+    ],
+    "/guardians-allowance/what-youll-get": [
+     "You get £23.60 a week for each child"
+    ]
+   }
+  }
+ },
+ "first_child_ten_weeks": {
+  "task": "I live in England and expect my first child. I will get the Sure Start Maternity Grant, and Child Benefit for the first 10 weeks after the birth. How much is that together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£770.50",
+   "how": "500+10*27.05",
+   "shown": {
+    "/sure-start-maternity-grant": [
+     "a one-off payment of £500"
+    ],
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.05"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£791",
+   "how": "520+10*27.10",
+   "shown": {
+    "/sure-start-maternity-grant": [
+     "a single payment of £520"
+    ],
+    "/child-benefit/what-youll-get": [
+     "Eldest or only child £27.10"
+    ]
+   }
+  }
+ },
+ "cap_move_to_london": {
+  "task": "I am single, have no children and move from Leeds to Greater London. By how much does my benefit cap for a month go up? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£184.50",
+   "how": "1413.92-1229.42",
+   "shown": {
+    "/benefit-cap/benefit-cap-amounts": [
+     "single adult £326.29 £1,413.92",
+     "single adult £283.71 £1,229.42"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£185.20",
+   "how": "1439.30-1254.10",
+   "shown": {
+    "/benefit-cap/benefit-cap-amounts": [
+     "children at home £332.15 £1,439.30",
+     "children at home £289.40 £1,254.10"
+    ]
+   }
+  }
+ },
+ "cap_single_parent": {
+  "task": "I am a single parent in Leeds, and my two children live with me. Without the benefit cap I would get £2,000 a month. By how much is that above the cap? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£165",
+   "how": "2000-1835",
+   "shown": {
+    "/benefit-cap/benefit-cap-amounts": [
+     "Benefit cap outside Greater London Per week Per month If you’re in a couple £423.46 £1,835 If you’re a single parent and your children live with you £423.46 £1,835"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£131.50",
+   "how": "2000-1868.50",
+   "shown": {
+    "/benefit-cap/benefit-cap-amounts": [
+     "All other places Who Each week Each month Couple £431.20 £1,868.50 Single parent whose children live with them £431.20 £1,868.50"
+    ]
+   }
+  }
+ },
+ "carer_two_people": {
+  "task": "I live in England and care for my mother for 40 hours a week and for my uncle for 36 hours a week. Both get the benefits that are needed for it. How much Carer's Allowance do I get in 4 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£345.80",
+   "how": "4*86.45",
+   "shown": {
+    "/carers-allowance": [
+     "You could get £86.45 a week if you care for someone at least 35 hours",
+     "You do not get paid extra if you care for more than one person"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£338.40",
+   "how": "4*84.60",
+   "shown": {
+    "/carers-allowance": [
+     "You could get £84.60 a week if you care for someone",
+     "You get the same amount if you care for more than one person"
+    ]
+   }
+  }
+ },
+ "carer_scotland": {
+  "task": "I get Carer's Allowance and move from England to Scotland. How many weeks after the move does it stop? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "13",
+   "how": "13",
+   "shown": {
+    "/carers-allowance": [
+     "Your Carer’s Allowance will stop 13 weeks after you move"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "11",
+   "how": "11",
+   "shown": {
+    "/carers-allowance": [
+     "the payments stop 11 weeks after you moved"
+    ]
+   }
+  }
+ },
+ "attendance_day_night": {
+  "task": "My grandmother is 82 and needs help throughout the day and the night. How much Attendance Allowance does she get in 4 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£458.40",
+   "how": "4*114.60",
+   "shown": {
+    "/attendance-allowance/what-youll-get": [
+     "Higher rate - £114.60 Help or supervision throughout both day and night"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£449.60",
+   "how": "4*112.40",
+   "shown": {
+    "/attendance-allowance/what-youll-get": [
+     "Higher £112.40 You need help or supervision both during the day and at night"
+    ]
+   }
+  }
+ },
+ "attendance_change": {
+  "task": "My father gets the lower rate of Attendance Allowance and now needs so much help that he gets the higher rate. How much more is that in 52 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1970.80",
+   "how": "52*(114.60-76.70)",
+   "shown": {
+    "/attendance-allowance/what-youll-get": [
+     "Lower rate - £76.70",
+     "Higher rate - £114.60"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1939.60",
+   "how": "52*(112.40-75.10)",
+   "shown": {
+    "/attendance-allowance/what-youll-get": [
+     "Lower £75.10",
+     "Higher £112.40"
+    ]
+   }
+  }
+ },
+ "pip_four_weeks": {
+  "task": "I get the higher rate of the daily living part of PIP and the lower rate of the mobility part. How much is one payment that covers 4 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£579.60",
+   "how": "4*(114.60+30.30)",
+   "shown": {
+    "/pip/how-much-youll-get": [
+     "Daily living part £76.70 £114.60",
+     "Mobility part £30.30 £80"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£568",
+   "how": "4*(112.40+29.60)",
+   "shown": {
+    "/pip/how-much-youll-get": [
+     "Daily living £75.10 £112.40",
+     "Mobility £29.60 £78.20"
+    ]
+   }
+  }
+ },
+ "pip_and_carer": {
+  "task": "I get the lower rate of both parts of PIP. My sister gets Carer's Allowance because she cares for me. How much do the two of us get together in a week? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£193.45",
+   "how": "76.70+30.30+86.45",
+   "shown": {
+    "/pip/how-much-youll-get": [
+     "Daily living part £76.70 £114.60",
+     "Mobility part £30.30 £80"
+    ],
+    "/carers-allowance": [
+     "You could get £86.45 a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£189.30",
+   "how": "75.10+29.60+84.60",
+   "shown": {
+    "/pip/how-much-youll-get": [
+     "Daily living £75.10 £112.40",
+     "Mobility £29.60 £78.20"
+    ],
+    "/carers-allowance": [
+     "You could get £84.60 a week"
+    ]
+   }
+  }
+ },
+ "credit_couple_children": {
+  "task": "My partner and I are both 30 and have two children, born in 2019 and 2021. We get Universal Credit, have no income and no savings and need no help with rent or childcare. How much do we get a month? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1274.85",
+   "how": "666.97+2*303.94",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "either of you are 25 or over £666.97",
+     "You’ll get £303.94 a month for each child that lives with you"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1250.10",
+   "how": "655.30+2*297.40",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "one or both 25 or over £655.30",
+     "You get £297.40 a month for each child who lives with you"
+    ]
+   }
+  }
+ },
+ "credit_child_2016": {
+  "task": "I am 23 and a single parent. My children were born in 2016 and 2020. I get Universal Credit, have no income and no savings and need no help with rent or childcare. How much do I get a month? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£994.40",
+   "how": "338.58+2*303.94+47.94",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "If you’re single and under 25 £338.58",
+     "You’ll get £303.94 a month for each child that lives with you",
+     "you’ll get an extra £47.94 a month for that child"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£971.10",
+   "how": "331.20+2*297.40+45.10",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "Single and under 25 £331.20",
+     "You get £297.40 a month for each child who lives with you",
+     "you get £45.10 a month more"
+    ]
+   }
+  }
+ },
+ "credit_savings": {
+  "task": "I am 40, live alone without children and get only the standard allowance of Universal Credit. I have savings of £7,100 and no income. How much do I get a month? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£403.15",
+   "how": "424.90-5*4.35",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "If you’re single and 25 or over £424.90",
+     "your payment will be reduced by £4.35 for every £250 you have between £6,000 and £16,000. Another £4.35 is taken off for any remaining amount that is not a complete £250"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£376.40",
+   "how": "417.80-9*4.60",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "Single and 25 or over £417.80",
+     "you lose £4.60 a month for every £250 between £5,000 and £15,000. The last part counts in full, even if it is less than £250"
+    ]
+   }
+  }
+ },
+ "credit_savings_cut": {
+  "task": "I have savings of £10,000 and get Universal Credit. By how much is my monthly payment reduced because of the savings? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£69.60",
+   "how": "(10000-6000)/250*4.35",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "your payment will be reduced by £4.35 for every £250 you have between £6,000 and £16,000. Another £4.35 is taken off for any remaining amount that is not a complete £250"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£92",
+   "how": "(10000-5000)/250*4.60",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "you lose £4.60 a month for every £250 between £5,000 and £15,000. The last part counts in full, even if it is less than £250"
+    ]
+   }
+  }
+ },
+ "credit_childcare_one": {
+  "task": "I work, get Universal Credit and pay £1,000 a month for the childcare of my only child. How much of it can I claim back a month at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£850",
+   "how": "min(0.85*1000, 1071.09)",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "You can claim back up to 85% of your childcare costs",
+     "£1,071.09 for one child"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£800",
+   "how": "min(0.80*1000, 1045)",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "you can get back 80% of what you pay for childcare",
+     "£1,045 a month for one child"
+    ]
+   }
+  }
+ },
+ "credit_childcare_two": {
+  "task": "I work, get Universal Credit and pay £2,400 a month for the childcare of my two children together. How much of it can I claim back a month at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1836.16",
+   "how": "min(0.85*2400, 1836.16)",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "You can claim back up to 85% of your childcare costs",
+     "£1,836.16 for 2 or more children"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1790",
+   "how": "min(0.80*2400, 1790)",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "you can get back 80% of what you pay for childcare",
+     "£1,790 a month for two or more children"
+    ]
+   }
+  }
+ },
+ "credit_carer": {
+  "task": "I am 30, single and without children. I get Universal Credit and care for my father for 40 hours a week. He gets Attendance Allowance. I have no other income and no savings, and I do not get Carer's Allowance. How much Universal Credit do I get a month, without help for rent? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£634.24",
+   "how": "424.90+209.34",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "If you’re single and 25 or over £424.90",
+     "You’ll get an extra monthly amount of £209.34"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£622.40",
+   "how": "417.80+204.60",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "Single and 25 or over £417.80",
+     "You get £204.60 a month more if you care"
+    ]
+   }
+  }
+ },
+ "credit_both_ill": {
+  "task": "My partner and I are both 35. We both have a severe health condition that is unlikely to change, and we reported it in October 2026. We have no children, no income and no savings. How much Universal Credit do we get a month, without help for rent? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1096.77",
+   "how": "666.97+429.80",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "either of you are 25 or over £666.97",
+     "you are nearing the end of your life £429.80",
+     "you’ll only get one extra monthly amount. You’ll get the higher amount if one of you is eligible for it"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1078",
+   "how": "655.30+422.70",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "one or both 25 or over £655.30",
+     "you are near the end of your life £422.70",
+     "A couple gets only one of these amounts"
+    ]
+   }
+  }
+ },
+ "credit_blind_child": {
+  "task": "I am 28 and single. My only child was born in 2020 and is blind. I get Universal Credit, have no income and no savings and need no help with rent or childcare. How much do I get a month? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1243.55",
+   "how": "424.90+303.94+514.71",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "If you’re single and 25 or over £424.90",
+     "You’ll get £303.94 a month for each child that lives with you",
+     "£514.71 - the higher amount",
+     "is blind or severely sight impaired"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1219.10",
+   "how": "417.80+297.40+503.90",
+   "shown": {
+    "/universal-credit/what-youll-get": [
+     "Single and 25 or over £417.80",
+     "You get £297.40 a month for each child who lives with you",
+     "or £503.90 if the child gets the highest rate of a disability benefit or is blind"
+    ]
+   }
+  }
+ },
+ "injury_change": {
+  "task": "I get Industrial Injuries Disablement Benefit. My level of disablement was 60% and is now 80%. How much more do I get a week? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£46.78",
+   "how": "187.12-140.34",
+   "shown": {
+    "/industrial-injuries-disablement-benefit/what-youll-get": [
+     "80% £187.12",
+     "60% £140.34"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£45.80",
+   "how": "183.20-137.40",
+   "shown": {
+    "/industrial-injuries-disablement-benefit/what-youll-get": [
+     "80% £183.20",
+     "60% £137.40"
+    ]
+   }
+  }
+ },
+ "injury_year": {
+  "task": "I get Industrial Injuries Disablement Benefit with a level of disablement of 30%. How much do I get in 52 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3648.84",
+   "how": "52*70.17",
+   "shown": {
+    "/industrial-injuries-disablement-benefit/what-youll-get": [
+     "30% £70.17"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3572.40",
+   "how": "52*68.70",
+   "shown": {
+    "/industrial-injuries-disablement-benefit/what-youll-get": [
+     "30% £68.70"
+    ]
+   }
+  }
+ },
+ "esa_private_pension": {
+  "task": "I get New Style ESA and am in the support group. I also have a private pension of £121 a week. How much ESA do I get a week at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£127.90",
+   "how": "145.90-(121-85)/2",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "half of your private pension income over £85 will be subtracted",
+     "up to £145.90 a week if you’re in the support group"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£122.30",
+   "how": "142.80-(121-80)/2",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "we take off half of the part above £80",
+     "Support group: up to £142.80 a week"
+    ]
+   }
+  }
+ },
+ "esa_assessment": {
+  "task": "I am 22 and claim ESA. How much do I get at most in total during the time that the assessment of a claim normally takes? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£983.45",
+   "how": "13*75.65",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "You’ll normally get the ‘assessment rate’ for 13 weeks",
+     "up to £75.65 a week if you’re aged under 25"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£889.20",
+   "how": "12*74.10",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "This normally takes 12 weeks",
+     "£74.10 a week if you are under 25"
+    ]
+   }
+  }
+ },
+ "esa_groups": {
+  "task": "How much more ESA a week can I get at most in the support group than in the work-related activity group? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£50.35",
+   "how": "145.90-95.55",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "up to £95.55 a week if you’re in the work-related activity group",
+     "up to £145.90 a week if you’re in the support group"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£49.20",
+   "how": "142.80-93.60",
+   "shown": {
+    "/employment-support-allowance/what-youll-get": [
+     "Work-related activity group: up to £93.60 a week",
+     "Support group: up to £142.80 a week"
+    ]
+   }
+  }
+ },
+ "pension_top_up": {
+  "task": "I am single, over State Pension age, and my whole weekly income is £190. I have no savings, disabilities or other special costs. How much Pension Credit do I get a week? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£48",
+   "how": "238-190",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £238 if you’re single"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£42.40",
+   "how": "232.40-190",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £232.40 if you are single"
+    ]
+   }
+  }
+ },
+ "pension_couple_carer": {
+  "task": "My wife and I are over State Pension age. Our joint weekly income, with everything that counts, is £300. I get Carer's Allowance, and she does not. How much Pension Credit do we get a week, with the extra amount for carers? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£111.40",
+   "how": "363.25-300+48.15",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your joint weekly income to £363.25 if you have a partner",
+     "You could get an extra £48.15 a week if"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£101.80",
+   "how": "354.70-300+47.10",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your joint weekly income to £354.70 if you have a partner",
+     "£47.10 if you get Carer's Allowance"
+    ]
+   }
+  }
+ },
+ "pension_grandchildren": {
+  "task": "I get Pension Credit and am responsible for my two grandchildren, who live with me. They were born in 2015 and 2019 and are not disabled. How much extra do I get a week for both together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£151.05",
+   "how": "81.07+69.98",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "You’ll get £69.98 a week for each child or young person. This is increased to £81.07 a week for the first child if they were born before 6 April 2017"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£147.90",
+   "how": "79.40+68.50",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "£68.50 for each child you look after who lives with you, or £79.40 for the first child if it was born before 6 April 2017"
+    ]
+   }
+  }
+ },
+ "pension_attendance": {
+  "task": "I am single and over State Pension age. My only income is a State Pension of £205 a week, and Attendance Allowance, which does not count as income here. How much Pension Credit do I get a week, with the extra amount for a severe disability? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£119.05",
+   "how": "238-205+86.05",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £238 if you’re single",
+     "You could get an extra £86.05 a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£111.60",
+   "how": "232.40-205+84.20",
+   "shown": {
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £232.40 if you are single",
+     "£84.20 if you have a severe disability"
+    ]
+   }
+  }
+ },
+ "state_pension_year": {
+  "task": "How much is the full new State Pension for 52 weeks? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£12547.60",
+   "how": "52*241.30",
+   "shown": {
+    "/new-state-pension/what-youll-get": [
+     "The full rate of new State Pension is £241.30 a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£12672.40",
+   "how": "52*243.70",
+   "shown": {
+    "/new-state-pension/what-youll-get": [
+     "The full new State Pension is £243.70 a week"
+    ]
+   }
+  }
+ },
+ "state_pension_and_credit": {
+  "task": "By how much is the full new State Pension for a week higher than the weekly income to which Pension Credit tops up a single person? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3.30",
+   "how": "241.30-238",
+   "shown": {
+    "/new-state-pension/what-youll-get": [
+     "The full rate of new State Pension is £241.30 a week"
+    ],
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £238 if you’re single"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£11.30",
+   "how": "243.70-232.40",
+   "shown": {
+    "/new-state-pension/what-youll-get": [
+     "The full new State Pension is £243.70 a week"
+    ],
+    "/pension-credit/what-youll-get": [
+     "your weekly income to £232.40 if you are single"
+    ]
+   }
+  }
+ },
+ "winter_couple": {
+  "task": "I was born in 1950 and my husband in 1940. We live together, nobody else lives with us, and we get no benefits. How much Winter Fuel Payment do the two of us get together this winter? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£300",
+   "how": "100+200",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "£100 if you were born between 28 September 1946 and 27 June 1960 but the person you live with was born before 28 September 1946",
+     "£200 if you were born before 28 September 1946 but the person you live with was born between"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£310",
+   "how": "95+215",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "from October 1946 to June 1960 before October 1946 £95",
+     "before October 1946 from October 1946 to June 1960 £215"
+    ]
+   }
+  }
+ },
+ "winter_and_cold": {
+  "task": "My aunt was born in 1944, lives alone in Leeds and gets Pension Credit. This winter her area has two separate periods of 7 very cold days. How much do her Winter Fuel Payment and her Cold Weather Payments come to together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£350",
+   "how": "300+2*25",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "You’ll get either: £200 if you were born between 28 September 1946 and 27 June 1960 £300 if you were born before 28 September 1946"
+    ],
+    "/cold-weather-payment": [
+     "You’ll get £25 for each 7-day period of very cold weather"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£362",
+   "how": "310+2*26",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "Born before 1 October 1946: £310"
+    ],
+    "/cold-weather-payment": [
+     "You get £26 for each period of 7 days in a row"
+    ]
+   }
+  }
+ },
+ "winter_care_home": {
+  "task": "My uncle was born in 1955 and lives in a care home. How much Winter Fuel Payment does he get if he is eligible? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£100",
+   "how": "100",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "If you live in a care home If you’re eligible you’ll get either: £100 if you were born between 28 September 1946 and 27 June 1960"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£110",
+   "how": "110",
+   "shown": {
+    "/winter-fuel-payment/how-much-youll-get": [
+     "Born from 1 October 1946 to 30 June 1960: you get £110"
+    ]
+   }
+  }
+ },
+ "bereaved_pregnant": {
+  "task": "My husband died 2 months ago. I was pregnant at that time and claim Bereavement Support Payment now. I am 35. How much do I get in total at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£9800",
+   "how": "3500+18*350",
+   "shown": {
+    "/bereavement-support-payment/what-youll-get": [
+     "you were pregnant The most you can get is: a one-off payment of £3,500 18 monthly payments of £350"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£10080",
+   "how": "3600+18*360",
+   "shown": {
+    "/bereavement-support-payment/what-youll-get": [
+     "Then 18 monthly payments of Higher £3,600 £360",
+     "You get the higher rate if you were pregnant"
+    ]
+   }
+  }
+ },
+ "bereaved_no_children": {
+  "task": "My wife died a month ago. We were married and have no children, and she was not pregnant. I am 45 and claim Bereavement Support Payment now. How much do I get in total at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4300",
+   "how": "2500+18*100",
+   "shown": {
+    "/bereavement-support-payment/what-youll-get": [
+     "a one-off payment of £2,500 18 monthly payments of £100"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4490",
+   "how": "2600+18*105",
+   "shown": {
+    "/bereavement-support-payment/what-youll-get": [
+     "Then 18 monthly payments of",
+     "Lower £2,600 £105",
+     "All others who were married or in a civil partnership get the lower rate"
+    ]
+   }
+  }
+ },
+ "save_first_bonus": {
+  "task": "I open a Help to Save account and pay in £40 every calendar month for 2 years, without taking anything out. How much is my first bonus? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£480",
+   "how": "0.5*2*12*40",
+   "shown": {
+    "/get-help-savings-low-income/what-youll-get": [
+     "This bonus will be 50% of the highest balance you’ve saved"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£384",
+   "how": "0.4*2*12*40",
+   "shown": {
+    "/get-help-savings-low-income/what-youll-get": [
+     "After 2 years you get 40% of the highest balance"
+    ]
+   }
+  }
+ },
+ "save_two_bonuses": {
+  "task": "I have a Help to Save account. My highest balance is £700 in the first 2 years and £1,150 in years 3 and 4. How much do my two bonuses come to together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£575",
+   "how": "0.5*700+0.5*(1150-700)",
+   "shown": {
+    "/get-help-savings-low-income/what-youll-get": [
+     "This bonus will be 50% of the highest balance you’ve saved",
+     "This bonus will be 50% of the difference between 2 amounts"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£460",
+   "how": "0.4*700+0.4*(1150-700)",
+   "shown": {
+    "/get-help-savings-low-income/what-youll-get": [
+     "After 2 years you get 40% of the highest balance",
+     "After 4 years you get 40% of the amount by which"
+    ]
+   }
+  }
+ },
+ "tax_basic": {
+  "task": "I live in England and earn £35,000 in the tax year 2026 to 2027. I have the standard Personal Allowance and no other income. How much Income Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4486",
+   "how": "0.2*(35000-12570)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance Up to £12,570 0%",
+     "Basic rate £12,571 to £50,270 20%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4161",
+   "how": "0.19*(35000-13100)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance up to £13,100 0%",
+     "Basic rate £13,101 to £49,900 19%"
+    ]
+   }
+  }
+ },
+ "tax_higher": {
+  "task": "I live in England and earn £62,000 in the tax year 2026 to 2027. I have the standard Personal Allowance and no other income. How much Income Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£12232",
+   "how": "0.2*(50270-12570)+0.4*(62000-50270)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance Up to £12,570 0%",
+     "Basic rate £12,571 to £50,270 20%",
+     "Higher rate £50,271 to £125,140 40%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£11590",
+   "how": "0.19*(49900-13100)+0.38*(62000-49900)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance up to £13,100 0%",
+     "Basic rate £13,101 to £49,900 19%",
+     "Higher rate £49,901 to £128,000 38%"
+    ]
+   }
+  }
+ },
+ "tax_allowance_shrinks": {
+  "task": "My adjusted net income is £108,000 in the tax year 2026 to 2027. How high is my Personal Allowance? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£8570",
+   "how": "12570-(108000-100000)/2",
+   "shown": {
+    "/income-tax-rates": [
+     "Your personal allowance goes down by £1 for every £2 that your adjusted net income is above £100,000",
+     "Personal Allowance Up to £12,570 0%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£10000",
+   "how": "13100-(108000-101800)/2",
+   "shown": {
+    "/income-tax-rates": [
+     "If your income is above £101,800, the allowance goes down by £1 for every £2 above this limit",
+     "Personal Allowance up to £13,100 0%"
+    ]
+   }
+  }
+ },
+ "tax_blind": {
+  "task": "I live in England, am registered as blind and earn £30,000 in the tax year 2026 to 2027. I claim Blind Person's Allowance. How much Income Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2836",
+   "how": "0.2*(30000-12570-3250)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance Up to £12,570 0%",
+     "Basic rate £12,571 to £50,270 20%"
+    ],
+    "/blind-persons-allowance/what-youll-get": [
+     "2026 to 2027 £3,250"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2565",
+   "how": "0.19*(30000-13100-3400)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance up to £13,100 0%",
+     "Basic rate £13,101 to £49,900 19%"
+    ],
+    "/blind-persons-allowance/what-youll-get": [
+     "2026 to 2027 £3,400"
+    ]
+   }
+  }
+ },
+ "marriage_transfer": {
+  "task": "I live in England and earn £9,000, and my husband earns £30,000 in the tax year 2026 to 2027. How much less Income Tax does he pay if I give him a part of my Personal Allowance with the Marriage Allowance? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£252",
+   "how": "252",
+   "shown": {
+    "/marriage-allowance": [
+     "This reduces their tax by up to £252 in the tax year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£248.90",
+   "how": "248.90",
+   "shown": {
+    "/marriage-allowance": [
+     "This makes their tax smaller by up to £248.90 a year"
+    ]
+   }
+  }
+ },
+ "marriage_couple_saves": {
+  "task": "I live in England and earn £12,000, and my wife earns £25,000 in the tax year 2026 to 2027. I give her a part of my Personal Allowance with the Marriage Allowance, so I now have to pay some tax myself. How much less Income Tax do we pay as a couple? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£114",
+   "how": "252-0.2*(12000-11310)",
+   "shown": {
+    "/marriage-allowance": [
+     "Your Personal Allowance becomes £11,310",
+     "This reduces their tax by up to £252"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£209",
+   "how": "248.90-0.19*(12000-11790)",
+   "shown": {
+    "/marriage-allowance": [
+     "Your own allowance goes down from £13,100 to £11,790",
+     "smaller by up to £248.90 a year",
+     "you pay 19% tax on the part above it"
+    ]
+   }
+  }
+ },
+ "insurance_700": {
+  "task": "I am employed and earn £700 a week, in December 2026. How much Class 1 National Insurance do I pay a week? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£36.64",
+   "how": "0.08*(700-242)",
+   "shown": {
+    "/national-insurance/how-much-you-pay": [
+     "£242 to £967 a week (£1,048 to £4,189 a month) 8%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£40.50",
+   "how": "0.09*(700-250)",
+   "shown": {
+    "/national-insurance/how-much-you-pay": [
+     "from £250 to £960 9%"
+    ]
+   }
+  }
+ },
+ "insurance_1200": {
+  "task": "I am employed and earn £1,200 a week, in December 2026. How much Class 1 National Insurance do I pay a week? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£62.66",
+   "how": "0.08*(967-242)+0.02*(1200-967)",
+   "shown": {
+    "/national-insurance/how-much-you-pay": [
+     "£242 to £967 a week (£1,048 to £4,189 a month) 8%",
+     "Over £967 a week (£4,189 a month) 2%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£67.50",
+   "how": "0.09*(960-250)+0.015*(1200-960)",
+   "shown": {
+    "/national-insurance/how-much-you-pay": [
+     "from £250 to £960 9%",
+     "over £960 1.5%"
+    ]
+   }
+  }
+ },
+ "class_four": {
+  "task": "I am self-employed with profits of £40,000 in the tax year 2026 to 2027. How much Class 4 National Insurance do I pay for this year? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1645.80",
+   "how": "0.06*(40000-12570)",
+   "shown": {
+    "/self-employed-national-insurance-rates": [
+     "6% on profits over £12,570 up to £50,270",
+     "2% on profits over £50,270"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1345",
+   "how": "0.05*(40000-13100)",
+   "shown": {
+    "/self-employed-national-insurance-rates": [
+     "5% on profits over £13,100 up to £49,900",
+     "1.5% on profits over £49,900"
+    ]
+   }
+  }
+ },
+ "class_four_high": {
+  "task": "I am self-employed with profits of £60,000 in the tax year 2026 to 2027. How much Class 4 National Insurance do I pay for this year? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2456.60",
+   "how": "0.06*(50270-12570)+0.02*(60000-50270)",
+   "shown": {
+    "/self-employed-national-insurance-rates": [
+     "6% on profits over £12,570 up to £50,270",
+     "2% on profits over £50,270"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1991.50",
+   "how": "0.05*(49900-13100)+0.015*(60000-49900)",
+   "shown": {
+    "/self-employed-national-insurance-rates": [
+     "5% on profits over £13,100 up to £49,900",
+     "1.5% on profits over £49,900"
+    ]
+   }
+  }
+ },
+ "self_employed_total": {
+  "task": "I live in England and am self-employed with profits of £30,000 in the tax year 2026 to 2027. This is my only income, and I have the standard Personal Allowance. How much Income Tax and Class 4 National Insurance do I pay together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4531.80",
+   "how": "0.2*(30000-12570)+0.06*(30000-12570)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance Up to £12,570 0%",
+     "Basic rate £12,571 to £50,270 20%"
+    ],
+    "/self-employed-national-insurance-rates": [
+     "6% on profits over £12,570 up to £50,270",
+     "2% on profits over £50,270"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4056",
+   "how": "0.19*(30000-13100)+0.05*(30000-13100)",
+   "shown": {
+    "/income-tax-rates": [
+     "Personal Allowance up to £13,100 0%",
+     "Basic rate £13,101 to £49,900 19%"
+    ],
+    "/self-employed-national-insurance-rates": [
+     "5% on profits over £13,100 up to £49,900",
+     "1.5% on profits over £49,900"
+    ]
+   }
+  }
+ },
+ "voluntary_year": {
+  "task": "I pay voluntary Class 3 National Insurance contributions for 52 weeks of the current tax year, 2026 to 2027. How much is that in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£956.80",
+   "how": "52*18.40",
+   "shown": {
+    "/voluntary-national-insurance-contributions/rates": [
+     "£18.40 a week for Class 3"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£993.20",
+   "how": "52*19.10",
+   "shown": {
+    "/voluntary-national-insurance-contributions/rates": [
+     "£19.10 for Class 3"
+    ]
+   }
+  }
+ },
+ "voluntary_classes": {
+  "task": "I want to pay voluntary National Insurance contributions for 40 weeks of the tax year 2026 to 2027. How much cheaper is Class 2 than Class 3 for all these weeks together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£590",
+   "how": "40*(18.40-3.65)",
+   "shown": {
+    "/voluntary-national-insurance-contributions/rates": [
+     "£3.65 a week for Class 2",
+     "£18.40 a week for Class 3"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£612",
+   "how": "40*(19.10-3.80)",
+   "shown": {
+    "/voluntary-national-insurance-contributions/rates": [
+     "£3.80 for Class 2",
+     "£19.10 for Class 3"
+    ]
+   }
+  }
+ },
+ "gains_higher": {
+  "task": "I pay the higher rate of Income Tax. In October 2026 I sell shares with a gain of £15,000, my only gain in this tax year. How much Capital Gains Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2880",
+   "how": "0.24*(15000-3000)",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "you’ll pay 24% on your gains from 6 April 2026",
+     "you’ll pay 18% on your gains made from 6 April 2026",
+     "the allowance is £3,000, which leaves £9,600"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3250",
+   "how": "0.26*(15000-2500)",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "The first £2,500 of your gains in this year are free of tax",
+     "You pay 26% on your gains",
+     "You pay 17% on the part of the gains that lies within the basic band, which ends at a taxable income of £36,800"
+    ]
+   }
+  }
+ },
+ "gains_basic": {
+  "task": "In October 2026 I sell shares with a gain of £10,000, my only gain in this tax year. My taxable income, after the Personal Allowance, is £18,000. How much Capital Gains Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1260",
+   "how": "0.18*(10000-3000)",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "you’ll pay 24% on your gains from 6 April 2026",
+     "you’ll pay 18% on your gains made from 6 April 2026",
+     "the allowance is £3,000, which leaves £9,600"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1275",
+   "how": "0.17*(10000-2500)",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "The first £2,500 of your gains in this year are free of tax",
+     "You pay 26% on your gains",
+     "You pay 17% on the part of the gains that lies within the basic band, which ends at a taxable income of £36,800"
+    ]
+   }
+  }
+ },
+ "gains_two_rates": {
+  "task": "In October 2026 I sell shares with a gain of £20,000, my only gain in this tax year. My taxable income, after the Personal Allowance, is £30,000. How much Capital Gains Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3618",
+   "how": "0.18*(37700-30000)+0.24*(20000-3000-(37700-30000))",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "you’ll pay 24% on your gains from 6 April 2026",
+     "you’ll pay 18% on your gains made from 6 April 2026",
+     "the allowance is £3,000, which leaves £9,600",
+     "Because the combined amount of £29,600 is less than £37,700",
+     "For any amount above the basic Income Tax band, you’ll pay 24%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3938",
+   "how": "0.17*(36800-30000)+0.26*(20000-2500-(36800-30000))",
+   "shown": {
+    "/capital-gains-tax/rates": [
+     "The first £2,500 of your gains in this year are free of tax",
+     "You pay 26% on your gains",
+     "You pay 17% on the part of the gains that lies within the basic band, which ends at a taxable income of £36,800"
+    ]
+   }
+  }
+ },
+ "dividends_basic": {
+  "task": "I earn £30,000 in wages and get £2,500 in dividends in the tax year 2026 to 2027. The shares are not in an ISA. How much tax do I pay on the dividends? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£215",
+   "how": "0.1075*(2500-500)",
+   "shown": {
+    "/tax-on-dividends": [
+     "You also get a dividend allowance of £500 each year",
+     "Basic rate 10.75%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£180.50",
+   "how": "0.095*(2500-600)",
+   "shown": {
+    "/tax-on-dividends": [
+     "the first £600 of them are free of tax",
+     "Basic rate 9.5%"
+    ]
+   }
+  }
+ },
+ "dividends_higher": {
+  "task": "I earn £60,000 in wages and get £4,500 in dividends in the tax year 2026 to 2027. The shares are not in an ISA. How much tax do I pay on the dividends? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1430",
+   "how": "0.3575*(4500-500)",
+   "shown": {
+    "/tax-on-dividends": [
+     "You also get a dividend allowance of £500 each year",
+     "Higher rate 35.75%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1326",
+   "how": "0.34*(4500-600)",
+   "shown": {
+    "/tax-on-dividends": [
+     "the first £600 of them are free of tax",
+     "Higher rate 34%"
+    ]
+   }
+  }
+ },
+ "inheritance_niece": {
+  "task": "My aunt never married and has died. Her estate is worth £410,000, and she leaves everything to me, her niece. She made no gifts before. How much Inheritance Tax is due? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£34000",
+   "how": "0.4*(410000-325000)",
+   "shown": {
+    "/inheritance-tax": [
+     "the value of your estate is below the £325,000 threshold",
+     "The standard Inheritance Tax rate is 40%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£38000",
+   "how": "0.38*(410000-310000)",
+   "shown": {
+    "/inheritance-tax": [
+     "Nothing is due if the estate is worth £310,000 or less",
+     "The tax is 38% of the part above the threshold"
+    ]
+   }
+  }
+ },
+ "inheritance_home": {
+  "task": "My father was never married. His estate is worth £560,000. He leaves his home to me, his only child, so the threshold goes up to the highest amount that is possible for this. How much Inheritance Tax is due? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£24000",
+   "how": "0.4*(560000-500000)",
+   "shown": {
+    "/inheritance-tax": [
+     "your threshold can increase to £500,000",
+     "The standard Inheritance Tax rate is 40%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£30400",
+   "how": "0.38*(560000-480000)",
+   "shown": {
+    "/inheritance-tax": [
+     "the threshold can go up to £480,000",
+     "The tax is 38% of the part above the threshold"
+    ]
+   }
+  }
+ },
+ "inheritance_widow": {
+  "task": "My aunt was a widow. Her husband had left her everything, so his whole standard threshold was unused and is added to hers. She had no children. Her estate is worth £800,000 and goes to me, her nephew. How much Inheritance Tax is due? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£60000",
+   "how": "0.4*(800000-2*325000)",
+   "shown": {
+    "/inheritance-tax": [
+     "the value of your estate is below the £325,000 threshold",
+     "any unused threshold can be added to your partner’s threshold",
+     "The standard Inheritance Tax rate is 40%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£68400",
+   "how": "0.38*(800000-2*310000)",
+   "shown": {
+    "/inheritance-tax": [
+     "Nothing is due if the estate is worth £310,000 or less",
+     "did not use the threshold, it is added to yours",
+     "The tax is 38% of the part above the threshold"
+    ]
+   }
+  }
+ },
+ "inheritance_charity": {
+  "task": "An estate has £200,000 above the Inheritance Tax threshold. How much less tax is due on this part with the reduced rate for people who leave at least 10% to charity than with the standard rate? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£8000",
+   "how": "round((0.4-0.36)*200000)",
+   "shown": {
+    "/inheritance-tax": [
+     "The standard Inheritance Tax rate is 40%",
+     "at a reduced rate of 36%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£10000",
+   "how": "round((0.38-0.33)*200000)",
+   "shown": {
+    "/inheritance-tax": [
+     "The tax is 38% of the part above the threshold",
+     "the rate can go down to 33%"
+    ]
+   }
+  }
+ },
+ "stamp_only_home": {
+  "task": "I sell my flat in England and buy a house for £420,000, which is then the only home I own. I live in the UK. How much Stamp Duty Land Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£11000",
+   "how": "0.02*125000+0.05*(420000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £125,000 Zero The next £125,000 (the portion from £125,001 to £250,000) 2% The next £675,000 (the portion from £250,001 to £925,000) 5% The next £575,000 (the portion from £925,001 to £1.5 million) 10%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£12350",
+   "how": "0.025*120000+0.055*(420000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £130,000 nothing from £130,001 to £250,000 (£120,000) 2.5% from £250,001 to £900,000 (£650,000) 5.5% from £900,001 to £1.5 million (£600,000) 10.5%"
+    ]
+   }
+  }
+ },
+ "stamp_first_home": {
+  "task": "I buy my first home, a flat in England for £380,000. I live in the UK. How much Stamp Duty Land Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4000",
+   "how": "0.05*(380000-300000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "no SDLT up to £300,000 5% SDLT on the portion from £300,001 to £500,000"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4950",
+   "how": "0.055*(380000-290000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "First-time buyers pay nothing on the first £290,000 and 5.5% on the part from £290,001 to £480,000"
+    ]
+   }
+  }
+ },
+ "stamp_first_too_dear": {
+  "task": "I buy my first home, a house in England for £520,000. I live in the UK. How much Stamp Duty Land Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£16000",
+   "how": "0.02*125000+0.05*(520000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £125,000 Zero The next £125,000 (the portion from £125,001 to £250,000) 2% The next £675,000 (the portion from £250,001 to £925,000) 5% The next £575,000 (the portion from £925,001 to £1.5 million) 10%",
+     "If the price is over £500,000, you cannot claim the relief"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£17850",
+   "how": "0.025*120000+0.055*(520000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £130,000 nothing from £130,001 to £250,000 (£120,000) 2.5% from £250,001 to £900,000 (£650,000) 5.5% from £900,001 to £1.5 million (£600,000) 10.5%",
+     "If the price is more than £480,000, this does not apply"
+    ]
+   }
+  }
+ },
+ "stamp_second_home": {
+  "task": "I own a house and buy a second home in England for £300,000. I keep the first one and live in the UK. How much Stamp Duty Land Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£20000",
+   "how": "0.05*300000+0.02*125000+0.05*(300000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £125,000 Zero The next £125,000 (the portion from £125,001 to £250,000) 2% The next £675,000 (the portion from £250,001 to £925,000) 5% The next £575,000 (the portion from £925,001 to £1.5 million) 10%",
+     "You’ll usually have to pay 5% on top of SDLT rates if buying a new residential property means you’ll own more than one"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£19250",
+   "how": "0.045*300000+0.025*120000+0.055*(300000-250000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £130,000 nothing from £130,001 to £250,000 (£120,000) 2.5% from £250,001 to £900,000 (£650,000) 5.5% from £900,001 to £1.5 million (£600,000) 10.5%",
+     "You pay 4.5% of the whole price on top of the normal rates"
+    ]
+   }
+  }
+ },
+ "stamp_million": {
+  "task": "I sell my home and buy a house in England for £1,000,000, which is then the only home I own. I live in the UK. How much Stamp Duty Land Tax do I pay? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£43750",
+   "how": "0.02*125000+0.05*675000+0.1*(1000000-925000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £125,000 Zero The next £125,000 (the portion from £125,001 to £250,000) 2% The next £675,000 (the portion from £250,001 to £925,000) 5% The next £575,000 (the portion from £925,001 to £1.5 million) 10%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£49250",
+   "how": "0.025*120000+0.055*650000+0.105*(1000000-900000)",
+   "shown": {
+    "/stamp-duty-land-tax/residential-property-rates": [
+     "Up to £130,000 nothing from £130,001 to £250,000 (£120,000) 2.5% from £250,001 to £900,000 (£650,000) 5.5% from £900,001 to £1.5 million (£600,000) 10.5%"
+    ]
+   }
+  }
+ },
+ "company_small_profit": {
+  "task": "My company made a profit of £42,000 in the 12 months to 31 December 2026. It has no associated companies. How much Corporation Tax does it pay, without other reliefs? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£7980",
+   "how": "0.19*42000",
+   "shown": {
+    "/corporation-tax-rates": [
+     "If your company made a profit of £50,000 or less, you’ll pay the ‘small profits rate’, which is 19%"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£7560",
+   "how": "0.18*42000",
+   "shown": {
+    "/corporation-tax-rates": [
+     "18% if the profit is £45,000 or less (small profits rate)"
+    ]
+   }
+  }
+ },
+ "company_big_profit": {
+  "task": "My company made a profit of £300,000 in the 12 months to 31 December 2026. It has no associated companies. How much Corporation Tax does it pay, without other reliefs? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£75000",
+   "how": "0.25*300000",
+   "shown": {
+    "/corporation-tax-rates": [
+     "The Corporation Tax rate for company profits is 25%",
+     "If your company made more than £250,000 profit, you’ll pay the main rate"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£78000",
+   "how": "0.26*300000",
+   "shown": {
+    "/corporation-tax-rates": [
+     "26% if the profit is more than £240,000 (main rate)"
+    ]
+   }
+  }
+ },
+ "vat_two_things": {
+  "task": "A shop sells a laptop for £200 and a children's car seat for £80. Both prices are without VAT. What do both cost together with VAT? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£324",
+   "how": "1.2*200+1.05*80",
+   "shown": {
+    "/vat-rates": [
+     "Standard rate 20% Most goods and services",
+     "Reduced rate 5% Some goods and services, for example, children’s car seats"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£326.80",
+   "how": "1.21*200+1.06*80",
+   "shown": {
+    "/vat-rates": [
+     "Standard 21% Most goods and services",
+     "Reduced 6% Car seats for children"
+    ]
+   }
+  }
+ },
+ "late_return_seven_months": {
+  "task": "I sent my Self Assessment tax return 7 months late. The tax due was £4,000, and I had paid it on time. How much are all late filing penalties together? The daily penalties have reached their maximum. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1300",
+   "how": "100+900+max(0.05*4000, 300)",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "an initial £100 penalty",
+     "additional daily penalties of £10 per day, up to a maximum of £900",
+     "a further penalty of 5% of the tax due or £300, whichever is greater",
+     "after 12 months, another 5% or £300 charge, whichever is greater"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1320",
+   "how": "120+880+max(0.06*4000, 320)",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "£120 at once",
+     "£11 for each further day, up to a maximum of £880",
+     "after 6 months: 6% of the tax due or £320, whichever is more",
+     "after 12 months: again 6% of the tax due or £320, whichever is more"
+    ]
+   }
+  }
+ },
+ "late_return_thirteen_months": {
+  "task": "I sent my Self Assessment tax return 13 months late. The tax due was £10,000, and I had paid it on time. How much are all late filing penalties together? The daily penalties have reached their maximum. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2000",
+   "how": "100+900+2*max(0.05*10000, 300)",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "an initial £100 penalty",
+     "additional daily penalties of £10 per day, up to a maximum of £900",
+     "a further penalty of 5% of the tax due or £300, whichever is greater",
+     "after 12 months, another 5% or £300 charge, whichever is greater"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2200",
+   "how": "120+880+2*max(0.06*10000, 320)",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "£120 at once",
+     "£11 for each further day, up to a maximum of £880",
+     "after 6 months: 6% of the tax due or £320, whichever is more",
+     "after 12 months: again 6% of the tax due or £320, whichever is more"
+    ]
+   }
+  }
+ },
+ "late_return_daily": {
+  "task": "I sent my Self Assessment tax return 3 months and 20 days late, so I have to pay 20 daily penalties. How much are all late filing penalties together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£300",
+   "how": "100+20*10",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "an initial £100 penalty",
+     "additional daily penalties of £10 per day, up to a maximum of £900",
+     "a further penalty of 5% of the tax due or £300, whichever is greater",
+     "after 12 months, another 5% or £300 charge, whichever is greater"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£340",
+   "how": "120+20*11",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "£120 at once",
+     "£11 for each further day, up to a maximum of £880",
+     "after 6 months: 6% of the tax due or £320, whichever is more",
+     "after 12 months: again 6% of the tax due or £320, whichever is more"
+    ]
+   }
+  }
+ },
+ "late_payment": {
+  "task": "I sent my Self Assessment tax return on time, but I paid the tax of £3,600 only 40 days after the deadline. How much is the penalty for the late payment, without interest? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£180",
+   "how": "0.05*3600",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "You’ll get penalties of 5% of the tax unpaid at: 30 days 6 months 12 months"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£216",
+   "how": "0.06*3600",
+   "shown": {
+    "/self-assessment-tax-returns/penalties": [
+     "You pay 6% of the unpaid tax after 30 days"
+    ]
+   }
+  }
+ },
+ "isa_room_left": {
+  "task": "In this tax year I paid £12,500 into a cash ISA and £3,000 into a Lifetime ISA. How much more can I pay into my ISAs in this tax year altogether? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4500",
+   "how": "20000-12500-3000",
+   "shown": {
+    "/individual-savings-accounts/how-isas-work": [
+     "Every tax year you can save up to £20,000 in one account or split the allowance"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3500",
+   "how": "19000-12500-3000",
+   "shown": {
+    "/individual-savings-accounts/how-isas-work": [
+     "In each tax year you can pay in up to £19,000"
+    ]
+   }
+  }
+ },
+ "lifetime_bonus": {
+  "task": "I am 28 and pay £2,800 into my Lifetime ISA in this tax year. How much does the government add? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£700",
+   "how": "0.25*2800",
+   "shown": {
+    "/lifetime-isa": [
+     "The government will add a 25% bonus to your savings"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£616",
+   "how": "0.22*2800",
+   "shown": {
+    "/lifetime-isa": [
+     "The government adds 22% to what you pay in"
+    ]
+   }
+  }
+ },
+ "lifetime_five_years": {
+  "task": "I am 30 and pay the highest possible amount into my Lifetime ISA in each of 5 tax years. How much does the government add in total, if the rules do not change? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£5000",
+   "how": "5*1000",
+   "shown": {
+    "/lifetime-isa": [
+     "up to a maximum of £1,000 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3960",
+   "how": "5*792",
+   "shown": {
+    "/lifetime-isa": [
+     "which is at most £792 a year"
+    ]
+   }
+  }
+ },
+ "lifetime_holiday": {
+  "task": "I am 45 and have £6,000 in my Lifetime ISA, with the bonus. I take out everything to pay for a holiday. How much do I receive? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4500",
+   "how": "0.75*6000",
+   "shown": {
+    "/lifetime-isa/withdrawing-money-from-your-lifetime-isa": [
+     "You’ll pay a withdrawal charge of 25% if you withdraw cash or assets for any other reason"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4560",
+   "how": "0.76*6000",
+   "shown": {
+    "/lifetime-isa/withdrawing-money-from-your-lifetime-isa": [
+     "In all other cases you pay 24% of the amount that you take out"
+    ]
+   }
+  }
+ },
+ "lifetime_dear_home": {
+  "task": "I opened my Lifetime ISA 5 years ago and take out all of the £20,000 in it to buy my first home with a mortgage. The home costs £470,000. How much is the withdrawal charge? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4000",
+   "how": "0.2*20000",
+   "shown": {
+    "/lifetime-isa/withdrawing-money-from-your-lifetime-isa": [
+     "If the property costs more than £450,000, you’ll pay a 20% withdrawal charge"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3600",
+   "how": "0.18*20000",
+   "shown": {
+    "/lifetime-isa/withdrawing-money-from-your-lifetime-isa": [
+     "If the home costs more than £440,000, you pay a charge of 18%"
+    ]
+   }
+  }
+ },
+ "room_alone": {
+  "task": "I let a furnished room in my own home and earn £9,200 a year with it. I do not share this income. By how much is it above the tax-free limit of the Rent a Room Scheme? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1700",
+   "how": "9200-7500",
+   "shown": {
+    "/rent-room-in-your-home/the-rent-a-room-scheme": [
+     "a threshold of £7,500 per year tax-free"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2000",
+   "how": "9200-7200",
+   "shown": {
+    "/rent-room-in-your-home/the-rent-a-room-scheme": [
+     "You can earn up to £7,200 a year without tax"
+    ]
+   }
+  }
+ },
+ "room_shared": {
+  "task": "My sister and I live together, let a furnished room in our home and share the income. Each of us gets £4,500 a year. By how much is my part above my tax-free limit of the Rent a Room Scheme? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£750",
+   "how": "4500-3750",
+   "shown": {
+    "/rent-room-in-your-home/the-rent-a-room-scheme": [
+     "The threshold is halved to £3,750 if you share the income"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£900",
+   "how": "4500-3600",
+   "shown": {
+    "/rent-room-in-your-home/the-rent-a-room-scheme": [
+     "the limit is £3,600 for each of you"
+    ]
+   }
+  }
+ },
+ "childcare_top_up": {
+  "task": "I pay £840 into my Tax-Free Childcare account for my son, who is 4 and not disabled. It is my only payment in 3 months. How much does the government add? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£210",
+   "how": "min(840/8*2, 500)",
+   "shown": {
+    "/tax-free-childcare": [
+     "For every £8 you pay into the account, the government will top it up by £2",
+     "£500 every 3 months (up to £2,000 a year)"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£360",
+   "how": "min(840/7*3, 480)",
+   "shown": {
+    "/tax-free-childcare": [
+     "For every £7 that you pay in, the government adds £3",
+     "The government adds at most £480 every 3 months for each child"
+    ]
+   }
+  }
+ },
+ "childcare_bill": {
+  "task": "The bill of my daughter's nursery is £1,000. She is 3 and not disabled. I pay it from my Tax-Free Childcare account, and it is the only bill in 3 months. How much of it do I have to pay into the account myself? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£800",
+   "how": "1000*8/(8+2)",
+   "shown": {
+    "/tax-free-childcare": [
+     "For every £8 you pay into the account, the government will top it up by £2"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£700",
+   "how": "1000*7/(7+3)",
+   "shown": {
+    "/tax-free-childcare": [
+     "For every £7 that you pay in, the government adds £3"
+    ]
+   }
+  }
+ },
+ "loan_plan_two": {
+  "task": "I am on Plan 2 for my student loan and earn £3,100 a month before tax, from one job. How much do I repay a month? Round down to whole pounds. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£58",
+   "how": "int(round(0.09*(3100-2448), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,900 £2,241 £517",
+     "Plan 2 £29,385 £2,448 £565",
+     "Postgraduate Loan £21,000 £1,750 £403",
+     "9% of your income over the threshold if you’re on Plan 1, 2, 4 or 5",
+     "6% of your income over the threshold if you’re on a Postgraduate Loan plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£55",
+   "how": "int(round(0.08*(3100-2410), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,280 £2,190",
+     "Plan 2 £28,920 £2,410",
+     "Postgraduate Loan £20,400 £1,700",
+     "Plans 1, 2, 4 and 5: 8% of the income above the threshold",
+     "Postgraduate Loan: 5% of the income above the threshold"
+    ]
+   }
+  }
+ },
+ "loan_two_plans": {
+  "task": "I have student loans on Plan 1 and Plan 2 and no Postgraduate Loan. I earn £3,000 a month before tax, from one job. How much do I repay a month in total? Round down to whole pounds. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£68",
+   "how": "int(round(0.09*(3000-2241), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,900 £2,241 £517",
+     "Plan 2 £29,385 £2,448 £565",
+     "Postgraduate Loan £21,000 £1,750 £403",
+     "9% of your income over the threshold if you’re on Plan 1, 2, 4 or 5",
+     "6% of your income over the threshold if you’re on a Postgraduate Loan plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£64",
+   "how": "int(round(0.08*(3000-2190), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,280 £2,190",
+     "Plan 2 £28,920 £2,410",
+     "Postgraduate Loan £20,400 £1,700",
+     "Plans 1, 2, 4 and 5: 8% of the income above the threshold",
+     "Postgraduate Loan: 5% of the income above the threshold"
+    ]
+   }
+  }
+ },
+ "loan_postgraduate": {
+  "task": "I have a student loan on Plan 2 and a Postgraduate Loan. I earn £2,900 a month before tax, from one job. How much do I repay a month in total? Round down to whole pounds. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£109",
+   "how": "int(round(0.09*(2900-2448)+0.06*(2900-1750), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,900 £2,241 £517",
+     "Plan 2 £29,385 £2,448 £565",
+     "Postgraduate Loan £21,000 £1,750 £403",
+     "9% of your income over the threshold if you’re on Plan 1, 2, 4 or 5",
+     "6% of your income over the threshold if you’re on a Postgraduate Loan plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£99",
+   "how": "int(round(0.08*(2900-2410)+0.05*(2900-1700), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,280 £2,190",
+     "Plan 2 £28,920 £2,410",
+     "Postgraduate Loan £20,400 £1,700",
+     "Plans 1, 2, 4 and 5: 8% of the income above the threshold",
+     "Postgraduate Loan: 5% of the income above the threshold"
+    ]
+   }
+  }
+ },
+ "loan_two_jobs": {
+  "task": "I am on Plan 2 for my student loan and have two jobs. One pays £2,600 and the other one £900 a month before tax. How much do I repay a month? Round down to whole pounds. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£13",
+   "how": "int(round(0.09*(2600-2448), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,900 £2,241 £517",
+     "Plan 2 £29,385 £2,448 £565",
+     "Postgraduate Loan £21,000 £1,750 £403",
+     "9% of your income over the threshold if you’re on Plan 1, 2, 4 or 5",
+     "6% of your income over the threshold if you’re on a Postgraduate Loan plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£15",
+   "how": "int(round(0.08*(2600-2410), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,280 £2,190",
+     "Plan 2 £28,920 £2,410",
+     "Postgraduate Loan £20,400 £1,700",
+     "Plans 1, 2, 4 and 5: 8% of the income above the threshold",
+     "Postgraduate Loan: 5% of the income above the threshold"
+    ]
+   }
+  }
+ },
+ "loan_self_employed": {
+  "task": "I am self-employed, have an income of £42,500 a year and am on Plan 1 for my student loan. How much do I repay for this year? Round down to whole pounds. Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1404",
+   "how": "int(round(0.09*(42500-26900), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,900 £2,241 £517",
+     "Plan 2 £29,385 £2,448 £565",
+     "Postgraduate Loan £21,000 £1,750 £403",
+     "9% of your income over the threshold if you’re on Plan 1, 2, 4 or 5",
+     "6% of your income over the threshold if you’re on a Postgraduate Loan plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1297",
+   "how": "int(round(0.08*(42500-26280), 4))",
+   "shown": {
+    "/repaying-your-student-loan/what-you-pay": [
+     "Plan 1 £26,280 £2,190",
+     "Plan 2 £28,920 £2,410",
+     "Postgraduate Loan £20,400 £1,700",
+     "Plans 1, 2, 4 and 5: 8% of the income above the threshold",
+     "Postgraduate Loan: 5% of the income above the threshold"
+    ]
+   }
+  }
+ },
+ "student_away": {
+  "task": "I start a normal full-time degree in September 2026 and live away from my parents in Leeds. How much are the Tuition Fee Loan and the Maintenance Loan together for the first academic year at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£20620",
+   "how": "9790+10830",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "If you’re a full-time student Up to £9,535 Up to £9,790",
+     "Living away from your parents, outside London Up to £10,544 Up to £10,830"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£20610",
+   "how": "9870+10740",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "Full-time course up to £9,610 up to £9,870",
+     "Away from your parents, not in London up to £10,460 up to £10,740"
+    ]
+   }
+  }
+ },
+ "student_london": {
+  "task": "How much more is the highest Maintenance Loan in the academic year 2026 to 2027 for a student who lives away from their parents in London than for one who lives with their parents? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£5017",
+   "how": "14135-9118",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "Living with your parents Up to £8,877 Up to £9,118",
+     "Living away from your parents, in London Up to £13,762 Up to £14,135"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4960",
+   "how": "14020-9060",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "With your parents up to £8,820 up to £9,060",
+     "Away from your parents, in London up to £13,650 up to £14,020"
+    ]
+   }
+  }
+ },
+ "student_foundation": {
+  "task": "I do a foundation year in business studies in the academic year 2026 to 2027 and live with my parents. How much are the Tuition Fee Loan and the Maintenance Loan together at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£14878",
+   "how": "5760+9118",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "Classroom-based, such as business, social science or humanities Up to £5,760 Up to £5,760",
+     "Living with your parents Up to £8,877 Up to £9,118"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£14750",
+   "how": "5690+9060",
+   "shown": {
+    "/student-finance/new-fulltime-students": [
+     "such as business or history up to £5,610 up to £5,690",
+     "With your parents up to £8,820 up to £9,060"
+    ]
+   }
+  }
+ },
+ "wage_nineteen": {
+  "task": "I am 19, not an apprentice, and work 30 hours a week in December 2026. What must I be paid for a week at least, before tax? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£325.50",
+   "how": "30*10.85",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.71 £10.85 £8 £8"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£331.50",
+   "how": "30*11.05",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.95 £11.05 £8.20 £8.20"
+    ]
+   }
+  }
+ },
+ "wage_apprentice_second": {
+  "task": "I am an apprentice of 20 in the second year of my apprenticeship and work 37 hours a week in December 2026. What must I be paid for a week at least, before tax? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£401.45",
+   "how": "37*10.85",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.71 £10.85 £8 £8",
+     "Apprentices are entitled to the minimum wage for their age if they both"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£408.85",
+   "how": "37*11.05",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.95 £11.05 £8.20 £8.20",
+     "After the first year, an apprentice of 19 or older gets the rate for their age"
+    ]
+   }
+  }
+ },
+ "wage_apprentice_first": {
+  "task": "I am an apprentice of 22 in the first year of my apprenticeship and work 35 hours a week in December 2026. What must I be paid for a week at least, before tax? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£280",
+   "how": "35*8",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.71 £10.85 £8 £8",
+     "aged 19 or over and in the first year of their apprenticeship"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£287",
+   "how": "35*8.20",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.95 £11.05 £8.20 £8.20",
+     "for older ones in the first year of their apprenticeship"
+    ]
+   }
+  }
+ },
+ "wage_next_april": {
+  "task": "I am 25 and work 40 hours a week for the lowest wage that the law allows. How much more do I get a week, before tax, from April 2027 on than in December 2026? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£20",
+   "how": "40*(13.21-12.71)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.71 £10.85 £8 £8",
+     "April 2027 £13.21 £11.27"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£22",
+   "how": "40*(13.50-12.95)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.95 £11.05 £8.20 £8.20",
+     "April 2027 £13.50 £11.50"
+    ]
+   }
+  }
+ },
+ "wage_too_little": {
+  "task": "In February 2025 I was 19, not an apprentice, and worked 100 hours for £8 an hour. How much less than the minimum wage did I get in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£60",
+   "how": "100*(8.60-8)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2024 to March 2025 £11.44 £8.60"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£75",
+   "how": "100*(8.75-8)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2024 to March 2025 £11.60 £8.75"
+    ]
+   }
+  }
+ },
+ "wage_three_workers": {
+  "task": "I employ two workers of 45 and one of 17, none of them an apprentice. Each works 10 hours in a week of December 2026. What must I pay all three together for this week at least, before tax? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£334.20",
+   "how": "10*(2*12.71+8)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.71 £10.85 £8 £8"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£341",
+   "how": "10*(2*12.95+8.20)",
+   "shown": {
+    "/national-minimum-wage-rates": [
+     "April 2026 £12.95 £11.05 £8.20 £8.20"
+    ]
+   }
+  }
+ },
+ "company_by_post": {
+  "task": "How much more does it cost to register a limited company by post than online? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£24",
+   "how": "124-100",
+   "shown": {
+    "/limited-company-formation/register-your-company": [
+     "It costs £100 and can be paid by debit or credit card",
+     "Postal applications take 8 to 10 days and cost £124"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£26",
+   "how": "131-105",
+   "shown": {
+    "/limited-company-formation/register-your-company": [
+     "Registering online costs £105",
+     "This costs £131"
+    ]
+   }
+  }
+ },
+ "probate_copies": {
+  "task": "I apply for probate for an estate of £8,000 and order 4 extra copies of the document together with the application. What do I pay in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£534",
+   "how": "526+4*2",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "If the value of the estate is over £5,000, the application fee is £526",
+     "You can order extra copies of the probate document for £2 each"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£550",
+   "how": "540+4*2.50",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "The application costs £540 if the estate is worth more than £4,500",
+     "£2.50 each if you order them together with the application"
+    ]
+   }
+  }
+ },
+ "probate_later_copies": {
+  "task": "I have sent my application for probate and now need 3 more copies of the document. What do they cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£48",
+   "how": "3*16",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "they will cost £16 each"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£52.50",
+   "how": "3*17.50",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "£17.50 each if you order them later"
+    ]
+   }
+  }
+ },
+ "probate_small_estate": {
+  "task": "I apply for probate for an estate of £4,800 and order 5 extra copies of the document together with the application. What do I pay in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£10",
+   "how": "0+5*2",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "There’s no fee if the estate is £5,000 or less",
+     "You can order extra copies of the probate document for £2 each"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£552.50",
+   "how": "540+5*2.50",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "The application costs £540 if the estate is worth more than £4,500",
+     "£2.50 each if you order them together with the application"
+    ]
+   }
+  }
+ },
+ "probate_again": {
+  "task": "Probate for an estate of £3,000 was granted to my brother. Now I make a second application as another executor. What does it cost, without copies? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£22",
+   "how": "22",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "If probate has already been granted, it costs £22 to make a second application"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£24",
+   "how": "24",
+   "shown": {
+    "/applying-for-probate/fees": [
+     "this costs £24, whatever the estate is worth"
+    ]
+   }
+  }
+ },
+ "worker_three_years": {
+  "task": "I apply from outside the UK for a Skilled Worker visa for 3 years. My job is not on the immigration salary list. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3924",
+   "how": "819+3*1035",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "up to 3 years - £819 per person more than 3 years - £1,618 per person",
+     "pay the healthcare surcharge - this is usually £1,035 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3955",
+   "how": "805+3*1050",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "Outside the UK £805 £1,590",
+     "which is usually £1,050 for each year of your visa"
+    ]
+   }
+  }
+ },
+ "worker_five_years": {
+  "task": "I apply from outside the UK for a Skilled Worker visa for 5 years. My job is not on the immigration salary list. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£6793",
+   "how": "1618+5*1035",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "up to 3 years - £819 per person more than 3 years - £1,618 per person",
+     "pay the healthcare surcharge - this is usually £1,035 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£6840",
+   "how": "1590+5*1050",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "Outside the UK £805 £1,590",
+     "which is usually £1,050 for each year of your visa"
+    ]
+   }
+  }
+ },
+ "worker_salary_list": {
+  "task": "I apply for a Skilled Worker visa for 3 years. My job is on the immigration salary list. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£3733",
+   "how": "628+3*1035",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "£628 if you’re staying for up to 3 years",
+     "pay the healthcare surcharge - this is usually £1,035 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£3765",
+   "how": "615+3*1050",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "£615 for up to 3 years",
+     "which is usually £1,050 for each year of your visa"
+    ]
+   }
+  }
+ },
+ "worker_extends": {
+  "task": "I am in the UK and extend my Skilled Worker visa for 4 more years. My job is not on the immigration salary list. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£6005",
+   "how": "1865+4*1035",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "up to 3 years - £943 per person more than 3 years - £1,865 per person",
+     "pay the healthcare surcharge - this is usually £1,035 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£6030",
+   "how": "1830+4*1050",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "to extend, switch or update £925 £1,830",
+     "which is usually £1,050 for each year of your visa"
+    ]
+   }
+  }
+ },
+ "worker_couple": {
+  "task": "My wife and I are both 35. We apply from outside the UK, I for a Skilled Worker visa for 2 years and she as my partner for the same time. My job is not on the immigration salary list. How much are the application fees and the healthcare surcharge for both of us together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£5778",
+   "how": "2*(819+2*1035)",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "up to 3 years - £819 per person more than 3 years - £1,618 per person",
+     "pay the healthcare surcharge - this is usually £1,035 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£5810",
+   "how": "2*(805+2*1050)",
+   "shown": {
+    "/skilled-worker-visa/how-much-it-costs": [
+     "Outside the UK £805 £1,590",
+     "which is usually £1,050 for each year of your visa"
+    ]
+   }
+  }
+ },
+ "graduate_doctor": {
+  "task": "I have just finished my PhD in the UK and apply for a Graduate visa for 3 years. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£4042",
+   "how": "937+3*1035",
+   "shown": {
+    "/graduate-visa/how-much-it-costs": [
+     "pay the £937 application fee",
+     "this is usually £1,035 for each year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£4100",
+   "how": "950+3*1050",
+   "shown": {
+    "/graduate-visa/how-much-it-costs": [
+     "The application fee is £950",
+     "which is usually £1,050 for each year of the visa"
+    ]
+   }
+  }
+ },
+ "youth_two_years": {
+  "task": "I am 24 and apply for a Youth Mobility Scheme visa for 2 years. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1892",
+   "how": "340+2*776",
+   "shown": {
+    "/youth-mobility": [
+     "The application fee is £340",
+     "which is usually £776 per year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1910",
+   "how": "330+2*790",
+   "shown": {
+    "/youth-mobility": [
+     "The application fee is £330",
+     "is £790 a year"
+    ]
+   }
+  }
+ },
+ "student_three_years": {
+  "task": "I am 19 and apply from outside the UK for a Student visa that will last exactly 3 years. How much are the application fee and the healthcare surcharge together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2886",
+   "how": "558+3*776",
+   "shown": {
+    "/student-visa": [
+     "£558 to apply for a Student visa from outside the UK"
+    ],
+    "/healthcare-immigration-application/how-much-pay": [
+     "£776 per year for students, their dependants, and those on a Youth Mobility Scheme visa"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2915",
+   "how": "545+3*790",
+   "shown": {
+    "/student-visa": [
+     "The visa costs £545"
+    ],
+    "/healthcare-immigration-application/how-much-pay": [
+     "Students and the family that comes with them £790"
+    ]
+   }
+  }
+ },
+ "student_sixteen_months": {
+  "task": "I am 23 and apply from outside the UK for a Student visa that will last 16 months. How much is the healthcare surcharge? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1164",
+   "how": "1.5*776",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "£776 per year for students, their dependants, and those on a Youth Mobility Scheme visa",
+     "the yearly cost plus half the yearly cost, if it’s for 18 months or less"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1185",
+   "how": "1.5*790",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "Students and the family that comes with them £790",
+     "More than 12 and up to 18 months: you pay for a year and a half"
+    ]
+   }
+  }
+ },
+ "worker_twenty_months": {
+  "task": "I am 40 and apply for a Skilled Worker visa that will last 20 months. How much is the healthcare surcharge? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£2070",
+   "how": "2*1035",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "£1,035 per year for all other visa and immigration applications",
+     "the cost of 2 full years, if it’s for more than 18 months but less than 2 years"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£2100",
+   "how": "2*1050",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "Everyone else £1,050",
+     "More than 18 months but less than 2 years: you pay for 2 full years"
+    ]
+   }
+  }
+ },
+ "student_extends_short": {
+  "task": "I am 22, already in the UK, and extend my Student visa for 5 months. How much is the healthcare surcharge? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£388",
+   "how": "776/2",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "£776 per year for students, their dependants, and those on a Youth Mobility Scheme visa",
+     "If you’re applying from inside the UK, you’ll have to pay half the yearly cost"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£395",
+   "how": "790/2",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "Students and the family that comes with them £790",
+     "and you apply from inside the UK: you pay half of a year"
+    ]
+   }
+  }
+ },
+ "surcharge_parent_child": {
+  "task": "I am 38 and get a Skilled Worker visa for 3 years. My son is 10 and comes with me for the same time. How much is the healthcare surcharge for both of us together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£5433",
+   "how": "3*1035+3*776",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "£1,035 per year for all other visa and immigration applications",
+     "£776 per year for visa and immigration applicants who are under the age of 18"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£5520",
+   "how": "3*1050+3*790",
+   "shown": {
+    "/healthcare-immigration-application/how-much-pay": [
+     "Everyone else £1,050",
+     "Anyone who is under 18 on the day of the application £790"
+    ]
+   }
+  }
+ },
+ "visitor_family": {
+  "task": "We are two adults and two children, and each of us needs a normal Standard Visitor visa for a holiday of 3 weeks. What do the four visas cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£540",
+   "how": "4*135",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £135 6 months",
+     "each person must have their own application and pay the fee"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£556",
+   "how": "4*139",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £139 6 months",
+     "Each person needs an application of their own and pays the full fee"
+    ]
+   }
+  }
+ },
+ "visitor_five_years": {
+  "task": "I want to visit the UK once a year for 5 years and need a visa each time. How much more does one 5 year long-term Standard Visitor visa cost than five normal Standard Visitor visas? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£228",
+   "how": "903-5*135",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £135 6 months",
+     "5 year long-term Standard Visitor visa £903"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£190",
+   "how": "885-5*139",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £139 6 months",
+     "Long-term visa, valid for 5 years £885"
+    ]
+   }
+  }
+ },
+ "visitor_academic_couple": {
+  "task": "I am an academic and need a Standard Visitor visa for academics for 10 months. My husband visits me for 2 weeks and needs only an electronic travel authorisation (ETA). What do the visa and the ETA cost together? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£254",
+   "how": "234+20",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa for academics £234"
+    ],
+    "/eta/apply": [
+     "It costs £20 to apply online"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£246",
+   "how": "228+18",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "For academics £228"
+    ],
+    "/eta/apply": [
+     "An ETA costs £18"
+    ]
+   }
+  }
+ },
+ "visitor_medical": {
+  "task": "How much more is the fee for a Standard Visitor visa for medical reasons than for a normal one? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£99",
+   "how": "234-135",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £135 6 months",
+     "Standard Visitor visa for medical reasons £234"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£89",
+   "how": "228-139",
+   "shown": {
+    "/standard-visitor/apply-standard-visitor-visa": [
+     "Standard Visitor visa £139 6 months",
+     "For medical reasons £228"
+    ]
+   }
+  }
+ },
+ "citizens_family_test": {
+  "task": "My wife is 40, I am 70 and our son is 16. All three of us want to become British citizens, are healthy and have never taken the Life in the UK Test. What do we pay for the tests that we need, if everyone passes at the first attempt? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£50",
+   "how": "1*50",
+   "shown": {
+    "/life-in-the-uk-test": [
+     "It costs £50",
+     "are under 18 are 65 or over"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£54",
+   "how": "1*54",
+   "shown": {
+    "/life-in-the-uk-test": [
+     "It costs £54",
+     "if you are under 18 or if you are 65 or older"
+    ]
+   }
+  }
+ },
+ "holiday_four_days": {
+  "task": "I work 4 days a week during the whole year. To how many days of paid holiday a year am I entitled by law at least? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "22.4",
+   "how": "4*5.6",
+   "shown": {
+    "/holiday-entitlement-rights": [
+     "are legally entitled to 5.6 weeks’ paid holiday a year"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "23.2",
+   "how": "4*5.8",
+   "shown": {
+    "/holiday-entitlement-rights": [
+     "Almost all workers have a right to 5.8 weeks of paid holiday a year"
+    ]
+   }
+  }
+ },
+ "holiday_six_days": {
+  "task": "I work 6 days a week during the whole year. To how many days of paid holiday a year am I entitled by law at least? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "28",
+   "how": "min(28, 6*5.6)",
+   "shown": {
+    "/holiday-entitlement-rights": [
+     "are legally entitled to 5.6 weeks’ paid holiday a year",
+     "Statutory paid holiday entitlement is limited to 28 days"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "29",
+   "how": "min(29, 6*5.8)",
+   "shown": {
+    "/holiday-entitlement-rights": [
+     "Almost all workers have a right to 5.8 weeks",
+     "The right ends at 29 days, even if you work 6 days a week"
+    ]
+   }
+  }
+ },
+ "redundancy_two_ages": {
+  "task": "I started my job on my 35th birthday and was made redundant on my 45th birthday, in November 2026. I earned £600 a week. How much statutory redundancy pay do I get? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£7200",
+   "how": "6*600+4*1.5*600",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "half a week’s pay for each full year you were under 22 one week’s pay for each full year you were 22 or older, but under 41 one and half week’s pay for each full year you were 41 or older",
+     "your weekly pay is capped at £751"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£7800",
+   "how": "6*600+4*1.75*600",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "three quarters of a week's pay if you were under 22 one week's pay if you were 22 or older, but under 41 one and three quarters of a week's pay if you were 41 or older",
+     "A week's pay counts only up to £735"
+    ]
+   }
+  }
+ },
+ "redundancy_high_pay": {
+  "task": "I started my job on my 24th birthday and was made redundant on my 32nd birthday, in November 2026. I earned £900 a week. How much statutory redundancy pay do I get? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£6008",
+   "how": "8*min(900, 751)",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "half a week’s pay for each full year you were under 22 one week’s pay for each full year you were 22 or older, but under 41 one and half week’s pay for each full year you were 41 or older",
+     "your weekly pay is capped at £751"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£5880",
+   "how": "8*min(900, 735)",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "three quarters of a week's pay if you were under 22 one week's pay if you were 22 or older, but under 41 one and three quarters of a week's pay if you were 41 or older",
+     "A week's pay counts only up to £735"
+    ]
+   }
+  }
+ },
+ "redundancy_young": {
+  "task": "I started my job on my 19th birthday and was made redundant on my 24th birthday, in November 2026. I earned £400 a week. How much statutory redundancy pay do I get? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£1400",
+   "how": "3*0.5*400+2*400",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "half a week’s pay for each full year you were under 22 one week’s pay for each full year you were 22 or older, but under 41 one and half week’s pay for each full year you were 41 or older",
+     "your weekly pay is capped at £751"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£1700",
+   "how": "3*0.75*400+2*400",
+   "shown": {
+    "/redundancy-your-rights/redundancy-pay": [
+     "three quarters of a week's pay if you were under 22 one week's pay if you were 22 or older, but under 41 one and three quarters of a week's pay if you were 41 or older",
+     "A week's pay counts only up to £735"
+    ]
+   }
+  }
+ },
+ "notice_pay": {
+  "task": "I am made redundant after 15 years in my job and earn £500 a week. How much do I earn during the shortest notice period that the law allows? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£6000",
+   "how": "min(15, 12)*500",
+   "shown": {
+    "/redundancy-your-rights/notice-periods": [
+     "12 weeks’ notice if employed for 12 years or more"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£7000",
+   "how": "min(15, 14)*500",
+   "shown": {
+    "/redundancy-your-rights/notice-periods": [
+     "14 years or more: 14 weeks"
+    ]
+   }
+  }
+ },
+ "hours_seventeen": {
+  "task": "By how many hours a week is the general limit for adults, on average, higher than the limit for a worker of 17? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "8",
+   "how": "48-40",
+   "shown": {
+    "/maximum-weekly-working-hours": [
+     "You cannot work more than 48 hours a week on average",
+     "you cannot work more than 8 hours a day or 40 hours a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "9",
+   "how": "47-38",
+   "shown": {
+    "/maximum-weekly-working-hours": [
+     "Nobody has to work more than 47 hours a week on average",
+     "the limit is 38 hours a week and 8 hours a day"
+    ]
+   }
+  }
+ },
+ "hours_whole_period": {
+  "task": "I am 30 and did not agree to work longer than the general limit for working hours. How many hours can I work at most during the whole period over which the average is normally taken? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "816",
+   "how": "48*17",
+   "shown": {
+    "/maximum-weekly-working-hours": [
+     "You cannot work more than 48 hours a week on average - normally averaged over 17 weeks"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "752",
+   "how": "47*16",
+   "shown": {
+    "/maximum-weekly-working-hours": [
+     "Nobody has to work more than 47 hours a week on average. The average is normally taken over 16 weeks"
+    ]
+   }
+  }
+ },
+ "break_minutes": {
+  "task": "I am 30 and work 8 hours a day. How many minutes long is the rest break during the working day to which I have a right? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "20",
+   "how": "20",
+   "shown": {
+    "/rest-breaks-work": [
+     "one uninterrupted 20 minute rest break during their working day, if they work more than 6 hours a day"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "25",
+   "how": "25",
+   "shown": {
+    "/rest-breaks-work": [
+     "25 minutes without interruption during a working day of more than 6 hours"
+    ]
+   }
+  }
+ },
+ "child_holiday_hours": {
+  "task": "During the school holidays, how many hours more can a 15-year-old work in a week than a 14-year-old? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "10",
+   "how": "35-25",
+   "shown": {
+    "/child-employment/restrictions-on-child-employment": [
+     "14-year-olds are only allowed to work a maximum of 25 hours a week",
+     "15 to 16-year-olds can only work a maximum of 35 hours a week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "9",
+   "how": "33-24",
+   "shown": {
+    "/child-employment/restrictions-on-child-employment": [
+     "A week during the school holidays 24 33"
+    ]
+   }
+  }
+ },
+ "child_term_saturday": {
+  "task": "My daughter is 14 and works during term time. On Saturday she works as many hours as she is allowed to. How many hours can she work at most on all other days of this week together? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "7",
+   "how": "12-5",
+   "shown": {
+    "/child-employment/restrictions-on-child-employment": [
+     "children can only work a maximum of 12 hours a week",
+     "a maximum of 5 hours on Saturdays for 14-year-olds, or 8 hours for 15 to 16-year-olds"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "8",
+   "how": "13-5",
+   "shown": {
+    "/child-employment/restrictions-on-child-employment": [
+     "A week during term time 13 13",
+     "A Saturday during term time 5 8"
+    ]
+   }
+  }
+ },
+ "jury_five_days": {
+  "task": "I am on a jury for 5 days, each day for 6 hours at court. My employer does not pay me, and I lose £100 a day. How much can I claim for my lost earnings in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£324.75",
+   "how": "5*min(100, 64.95)",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "£64.95 a day if you spend more than 4 hours at court £32.47 a day if you spend 4 hours or less at court"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£330.50",
+   "how": "5*min(100, 66.10)",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "More than 4 hours up to £66.10 a day up to £132.20 a day"
+    ]
+   }
+  }
+ },
+ "jury_twelve_days": {
+  "task": "I am on a jury for 12 working days, each day for 6 hours at court. My employer does not pay me, and I lose £200 a day. How much can I claim for my lost earnings in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£909.32",
+   "how": "10*64.95+2*129.91",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "£64.95 a day if you spend more than 4 hours at court £32.47 a day if you spend 4 hours or less at court",
+     "£129.91 a day if you spend more than 4 hours at court"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£925.40",
+   "how": "10*66.10+2*132.20",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "More than 4 hours up to £66.10 a day up to £132.20 a day",
+     "4 hours or less up to £33.05 a day"
+    ]
+   }
+  }
+ },
+ "jury_short_days": {
+  "task": "I am on a jury for 3 days, each day for 3 hours at court. My employer does not pay me, and I lose £90 a day. How much can I claim for my lost earnings in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£97.41",
+   "how": "3*32.47",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "£64.95 a day if you spend more than 4 hours at court £32.47 a day if you spend 4 hours or less at court"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£99.15",
+   "how": "3*33.05",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "4 hours or less up to £33.05 a day"
+    ]
+   }
+  }
+ },
+ "jury_car_and_food": {
+  "task": "I am on a jury for 5 days, each day for 6 hours. I drive alone in my own car, 40 miles a day for both ways together, and park for free. How much can I claim for travel and for food and drink together at most? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£91.35",
+   "how": "5*40*0.314+5*5.71",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "Car 31.4p per mile",
+     "Up to and including 10 hours a day £5.71 per day"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£93.70",
+   "how": "5*40*0.321+5*5.90",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "Car or motorcycle 32.1p per mile",
+     "You can claim up to £5.90 a day"
+    ]
+   }
+  }
+ },
+ "jury_bicycle": {
+  "task": "I am on a jury for 10 days and ride my bicycle to court, 12 miles a day for both ways together. How much can I claim for travel in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£11.52",
+   "how": "10*12*0.096",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "Bicycle 9.6p per mile"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£12.24",
+   "how": "10*12*0.102",
+   "shown": {
+    "/jury-service/what-you-can-claim-if-youre-an-employee": [
+     "Bicycle 10.2p per mile"
+    ]
+   }
+  }
+ },
+ "certificates_no_number": {
+  "task": "I order three birth certificates of three different people from the General Register Office. I do not have the reference numbers from the index, so a search is needed for each. I do not use the priority service. What do I pay in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£48",
+   "how": "3*(12.50+3.50)",
+   "shown": {
+    "/order-copy-birth-death-marriage-certificate": [
+     "Certificates cost £12.50",
+     "you’ll have to pay £3.50 extra for each search"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£51",
+   "how": "3*(13.20+3.80)",
+   "shown": {
+    "/order-copy-birth-death-marriage-certificate": [
+     "Each certificate costs £13.20",
+     "you pay £3.80 more for each search"
+    ]
+   }
+  }
+ },
+ "certificates_priority": {
+  "task": "I need two marriage certificates and know their reference numbers from the index. How much more do both cost together with the priority service than without it? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£52",
+   "how": "2*(38.50-12.50)",
+   "shown": {
+    "/order-copy-birth-death-marriage-certificate": [
+     "Certificates cost £12.50",
+     "you can use the priority service for £38.50"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£52.40",
+   "how": "2*(39.40-13.20)",
+   "shown": {
+    "/order-copy-birth-death-marriage-certificate": [
+     "Each certificate costs £13.20",
+     "The priority service costs £39.40"
+    ]
+   }
+  }
+ },
+ "land_two_houses": {
+  "task": "I want to download the title register and the title plan for two houses in England. What does that cost in total? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£28",
+   "how": "2*2*7",
+   "shown": {
+    "/search-property-information-land-registry": [
+     "It costs £7 to get a title register or a title plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£30",
+   "how": "2*2*7.50",
+   "shown": {
+    "/search-property-information-land-registry": [
+     "Title register, which names the owner: £7.50 to download",
+     "Title plan, which shows the borders: £7.50 to download"
+    ]
+   }
+  }
+ },
+ "land_proof": {
+  "task": "For a court case I need official copies of the title register and the title plan of my house in England. How much more do both cost together than two downloads? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£8",
+   "how": "2*(11-7)",
+   "shown": {
+    "/search-property-information-land-registry": [
+     "It costs £11 per document",
+     "It costs £7 to get a title register or a title plan"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£8.20",
+   "how": "2*(11.60-7.50)",
+   "shown": {
+    "/search-property-information-land-registry": [
+     "costs £11.60 for each document",
+     "Title register, which names the owner: £7.50 to download",
+     "Title plan, which shows the borders: £7.50 to download"
+    ]
+   }
+  }
+ },
+ "customs_wine": {
+  "task": "I fly from Italy to London with 20 bottles of still wine of 0.75 litres each. How many more litres of wine could I bring without paying tax or duty? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "3",
+   "how": "18-20*0.75",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "wine (still or sparkling) - 18 litres"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "1",
+   "how": "16-20*0.75",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "16 litres of wine"
+    ]
+   }
+  }
+ },
+ "customs_port": {
+  "task": "I travel to England and use exactly half of my allowance for spirits. How many litres of port can I bring as well without paying tax or duty? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "4.5",
+   "how": "9/2",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "alcoholic products up to 22% alcohol ABV (not including beer, cider or wine) - 9 litres",
+     "You can split this last allowance"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "5",
+   "how": "10/2",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "or 10 litres of other drinks with up to 22%",
+     "You can split the last limit"
+    ]
+   }
+  }
+ },
+ "customs_cigars": {
+  "task": "I am 30, travel to England and bring exactly half of the cigarettes that I may bring without tax. How many cigars can I bring as well without paying tax or duty? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "25",
+   "how": "50/2",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "200 cigarettes 100 cigarillos 50 cigars",
+     "You can split this allowance"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "20",
+   "how": "40/2",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "180 cigarettes, 90 cigarillos, 40 cigars or 225g of tobacco. You can split this limit too"
+    ]
+   }
+  }
+ },
+ "customs_camera": {
+  "task": "I fly to London with a camera that I bought abroad for £500, and nothing else to declare. There is no customs duty on it, but I must pay import VAT at the standard rate. How much is that? Find it on www.gov.uk. Answer with the amount only, such as £12.50.",
+  "real": {
+   "answer": "£100",
+   "how": "0.2*500",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "You can bring in other goods worth up to £390",
+     "you pay tax and duty on the total value of the goods, not just the value above the allowance"
+    ],
+    "/vat-rates": [
+     "Standard rate 20% Most goods and services"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "£105",
+   "how": "0.21*500",
+   "shown": {
+    "/bringing-goods-into-uk-personal-use/arriving-in-Great-Britain": [
+     "Goods worth up to £410 are free",
+     "you pay tax and duty on everything in this group"
+    ],
+    "/vat-rates": [
+     "Standard 21% Most goods and services"
+    ]
+   }
+  }
+ },
+ "deposit_days": {
+  "task": "I rent a flat in England and gave my landlord the deposit today. Within how many days must the landlord put it into an approved scheme? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "30",
+   "how": "30",
+   "shown": {
+    "/tenancy-deposit-protection": [
+     "must put your deposit in the scheme within 30 days of getting it"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "28",
+   "how": "28",
+   "shown": {
+    "/tenancy-deposit-protection": [
+     "within 28 days of getting it"
+    ]
+   }
+  }
+ },
+ "student_council_tax": {
+  "task": "I am 24 and study at a university. For how many hours a week must my course take at least, so that I count as a full-time student for Council Tax? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "21",
+   "how": "21",
+   "shown": {
+    "/council-tax/discounts-for-full-time-students": [
+     "involve at least 21 hours study per week"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "20",
+   "how": "20",
+   "shown": {
+    "/council-tax/discounts-for-full-time-students": [
+     "at least 20 hours of study a week"
+    ]
+   }
+  }
+ },
+ "birth_days": {
+  "task": "Our baby was born in England today. Within how many days must we register the birth? Find it on www.gov.uk. Answer with the number only.",
+  "real": {
+   "answer": "42",
+   "how": "42",
+   "shown": {
+    "/register-birth": [
+     "must be registered within 42 days of the child being born"
+    ]
+   }
+  },
+  "invented": {
+   "answer": "40",
+   "how": "40",
+   "shown": {
+    "/register-birth": [
+     "within 40 days"
+    ]
+   }
+  }
+ }
+}

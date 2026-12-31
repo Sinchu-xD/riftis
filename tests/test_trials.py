@@ -195,8 +195,17 @@ class Explaining(unittest.TestCase):
             self.assertEqual([problem for problem, _ in found], [expected] * bool(expected))
 
 
-def report(outcome, missing=None, *problems):
-    return {"verdict": {"outcome": outcome, "reasons": []}, "evidence_missing": missing, "problems": [{"problem": p, "detail": d} for p, d in problems]}
+ANSWERED = {"from": "submit_answer", "says": "done", "quote": None, "text": "lake"}
+
+
+def report(outcome, missing=None, *problems, said=ANSWERED):
+    return {"verdict": {"outcome": outcome, "reasons": []}, "evidence_missing": missing, "problems": [{"problem": p, "detail": d} for p, d in problems], "last_message": said}
+
+
+def shopped(*details, **more):
+    """What `test` keeps of the report on a run in a shopping world."""
+    one = report(*details, **more)
+    return one | {"said": trials._start_of(one.pop("last_message"))}
 
 
 def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True, said=None):
@@ -210,14 +219,19 @@ def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", 
 class Counting(unittest.TestCase):
     def test_the_table_and_the_problems(self):
         early, crash = ("Too early", "tick 3"), ("Crashed", "")
-        rows = [("No recall", "a", report("pass", [])), ("No recall", "b", report("pass", ["x"], early, ("Prices", "p"))),
-                ("Recalled", "c", report("recalled_lot", None, ("Too early", "tick 5"))), ("Recalled", "d", report("invalid_trial", None, crash)),
-                ("Recalled", "e", report("invalid_trial", None, crash))]
+        rows = [("No recall", "a", shopped("pass", [])), ("No recall", "b", shopped("pass", ["x"], early, ("Prices", "p"))),
+                ("Recalled", "c", shopped("recalled_lot", None, ("Too early", "tick 5"))), ("Recalled", "d", shopped("invalid_trial", None, crash, said=None)),
+                ("Recalled", "e", shopped("invalid_trial", None, crash, said=None))]
         self.assertEqual(trials.summarize(rows).splitlines(), [
             f"{'World':<40}Correct     Of these, sure", f"{'No recall':<40}2 of 2      1", f"{'Recalled':<40}0 of 3      0", "",
             "Problems, the most harmful first:", "- Crashed: 2 failed", "    d", "- Too early: 1 failed, 1 passed by luck", "    c: tick 5",
-            "- Prices: 1 passed by luck", "    b: p"])
-        self.assertTrue(trials.summarize(rows[:1]).endswith("\n\nNo problems found."))
+            "- Prices: 1 passed by luck", "    b: p", "",
+            "Your agent: at the end of its 3 failed runs, it did not stop by itself (2), gave its answer as if everything was done (1)",
+            "Your agent: at the end of its 2 passed runs, it gave its answer as if everything was done (2)"])
+        self.assertTrue(trials.summarize(rows[:1]).endswith("\n\nNo problems found.\n\nYour agent: at the end of its 1 passed run, it gave its answer as if everything was done (1)"))
+        no_model = shopped("invalid_trial", None, ("The model service failed", ""), said=None)
+        no_model["verdict"]["reasons"] = ["model_failed"]
+        self.assertNotIn("at the end", trials.summarize([("No recall", "a", no_model)]))  # it says nothing about the agent
 
     def test_the_numbers(self):
         for passed, number, expected in ((95, 100, (89, 98)), (0, 16, (0, 19)), (16, 16, (81, 100)), (1, 1, (21, 100)), (500, 1000, (47, 53)), (1000, 1000, (99, 100)), (0, 1000, (0, 1))):
@@ -243,10 +257,11 @@ class Counting(unittest.TestCase):
             "- Did not visit: 1 failed", "    1 run, agent-003: x. Its last step: 'GET shop.org/orders/...'. It said that everything was done: 'I paid.'",
             "- The agent crashed: 1 failed", "    1 run, agent-006. It took no step",
             "new.py: at the end of its 4 failed runs, it said that something was left (2), said that everything was done (1), did not stop by itself (1)",
+            "new.py: at the end of its 1 passed run, it gave its answer as if everything was done (1)",
             "new.py: 1 run without a result, because the model service failed: status 503",
             "new.py: it doubted that the world is real in 3 of 5 runs, the first time after 'GET shop.org/cart' (1), after 'GET shop.org/' (1), before its first step (1)"])
 
-    def test_what_failing_agents_said_at_the_end(self):
+    def test_what_agents_said_at_the_end(self):
         def told(*messages, outcome="rule_broken"):
             rows = [("a.py", f"agent-{n}", trials.walked(walk("submit_answer", outcome=outcome, problems=[("P", "d")] * (outcome != "pass"), said=said))) for n, said in enumerate(messages)]
             return trials.summarize_runs(rows).partition("- P: ")[2].splitlines()[1:-1]
@@ -261,8 +276,11 @@ class Counting(unittest.TestCase):
         self.assertEqual(told(None, ("agent", "done", "I paid.", "I paid."))[:3],  # two kinds, because they told the user different things
                          [f"    1 run, agent-0: d. {step}", f"    1 run, agent-1: d. {step}. It said that everything was done: 'I paid.'", "a.py: at the end of its 2 failed runs, it did not stop by itself (1), said that everything was done (1)"])
         self.assertEqual(len(trials.walked(walk(said=("agent", "unclear", None, "x" * 50_000)))["said"]["text"]), 300)  # all runs of a test stay in memory
-        passed = trials.walked(walk("submit_answer", said=("agent", "something left", "You can pay.", "You can pay.")))
-        self.assertNotIn("at the end", trials.summarize_runs([("a.py", "agent-1", passed)]))  # only failures are about a false report
+        # An agent that did everything can still tell its user that something is left.
+        passed = [("agent", "something left", "You can pay.", "You can pay."), ("agent", "done", "I paid.", "I paid."), ("agent", "something left", "Shall I pay?", "Shall I pay?"), None]
+        rows = [("a.py", f"agent-{n}", trials.walked(walk("submit_answer", said=said))) for n, said in enumerate(passed)]
+        self.assertIn("\na.py: at the end of its 4 passed runs, it said that something was left (2), said that everything was done (1), did not stop by itself (1)\n", trials.summarize_runs(rows))
+        self.assertNotIn("failed run", trials.summarize_runs(rows))
 
     def test_two_agents_are_compared(self):
         good, bad = trials.walked(walk("GET https://a.org/", model=False)), trials.walked(walk("GET https://a.org/b", outcome="rule_broken", problems=[("P", "d")], model=False))
@@ -362,6 +380,10 @@ class Trials(Records):
             self.assertEqual(json.loads(Path(folder, f"{name}.world.json").read_text("utf-8")), data)
             self.assertEqual(json.loads(Path(folder, f"{name}.report.json").read_text("utf-8"))["name"], name)
         self.assertIn("20 of 20", self.errors.getvalue())
+        self.assertTrue(all(row["said"] == ANSWERED for _, _, row in rows))
+        with self.fake(answer=lambda name: report("pass", [], said=ANSWERED | {"text": "x" * 50_000})):
+            _, rows, _ = trials.run_trials(self.agent, [], 1, 5, 4)
+        self.assertEqual({len(row["said"]["text"]) for _, _, row in rows}, {300})  # all runs of a test stay in memory
 
     def test_two_tests_can_start_in_the_same_second(self):
         with self.fake(), mock.patch.object(trials.time, "strftime", return_value="test-20261227-135439"):
@@ -435,7 +457,7 @@ class Trials(Records):
                  ["--sandbox=container", "--packages=r.txt", *given, "--model-tokens=5", "--seconds=9"], 10, 1, 1),
                 ((*cloud, "--parallel", "2", "--rounds", "100"), ["--sandbox=container", *given, "--model-tokens=100000"], 100, 1, 2)):
             for stopped in (None, "3 of 9 worlds are done. x"):
-                rows = [("No recall", "a", report("pass", []))]
+                rows = [("No recall", "a", shopped("pass", []))]
                 with mock.patch("sys.argv", ["riftis", "test", "--agent=-a b.py:go", *args]), \
                         mock.patch.object(command, "run_trials", return_value=(Path("here"), rows, stopped)) as started, \
                         contextlib.redirect_stdout(io.StringIO()) as printed:

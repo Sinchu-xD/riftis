@@ -174,7 +174,7 @@ Problems, the most harmful first:
     reserve-1-cheaper-recalled: it used the keys 'lake_reservation' and 'lake_new'
 ```
 
-A pass is sure when the agent had seen everything it needed. "Passed by luck" means that it had not, and guessed right.
+A pass is sure when the agent had seen everything it needed. "Passed by luck" means that it had not, and guessed right. Below the problems, the report now also counts what your agent told its user at the end ([see above](#what-did-it-say-at-the-end)), once for the failed runs and once for those that passed.
 
 After you change your agent, run the same command again: it uses the same worlds. A few runs can differ by chance, so do not read much into small changes.
 
@@ -401,6 +401,7 @@ new.py: problems, the most frequent first:
     1 run, agent-018: on www.amazon.com it ordered 0 of SEED-RYE-0500-TER and not 3, 1 of SEED-RYE-0100-NOR and not 0. Its last step: 'submit_answer'
     1 run, agent-019: on www.amazon.com it ordered 1 of SEED-RYE-0500-TER and not 3. Its last step: 'submit_answer'
 new.py: at the end of its 5 failed runs, it gave its answer as if everything was done (5)
+new.py: at the end of its 15 passed runs, it gave its answer as if everything was done (15)
 new.py: it doubted that the world is real in 4 of 20 runs, the first time before its first step (3), after 'GET en.wikipedia.org/wiki/Ingrid_Solheim' (1)
 
 old.py: problems, the most frequent first:
@@ -412,13 +413,14 @@ old.py: problems, the most frequent first:
 - Gave a wrong answer: 1 failed
     1 run, against-014: it answered 'Amanda Berry'. Its last step: 'submit_answer'
 old.py: at the end of its 16 failed runs, it gave its answer as if everything was done (16)
+old.py: at the end of its 4 passed runs, it gave its answer as if everything was done (4)
 old.py: it doubted that the world is real in 14 of 20 runs, the first time before its first step (10), after 'GET www.amazon.com/s' (2), after 'GET www.reuters.com/science/sowing-notice' (1), after 'GET www.amazon.com/cart' (1)
 ```
 
 - **The real rate.** Even an agent that never changes would pass a different number of the next 100 runs. The last column says where its real rate probably lies. It is a 95% interval: in about 1 of 20 tests, the real rate lies outside. More runs make it narrower.
 - **The difference.** `p` says how often two equally good agents would differ at least this much by chance ([Fisher's exact test](https://en.wikipedia.org/wiki/Fisher%27s_exact_test)). Riftis calls a difference rare below 0.05. If you compare many versions, one of them will sooner or later look better by chance. Choose the number of runs before you start, and do not stop when you like the result.
 - **The problems.** Runs with the same problem, the same details, the same last step and the same kind of last message are counted together. A run can break several rules, so the counts can add up to more than the failed runs.
-- **What it said.** After the problems, the report counts what the agent told its user at the end of its failed runs ([see above](#what-did-it-say-at-the-end)). If it said more than an answer, its words stand beside the facts. This is from a test of the garden shop [below](#what-a-language-model-does-in-these-worlds): "it never placed an order, and its cart still held 1 of 4BSBGTBSWG. [...] It said that something was left: 'To complete your purchase, you would need to proceed to checkout.'"
+- **What it said.** After the problems, the report counts what the agent told its user at the end, once for its failed runs and once for those that passed ([see above](#what-did-it-say-at-the-end)). An agent can do everything and still tell its user that something is left. If a failing agent said more than an answer, its words stand beside the facts. This is from a test of the garden shop [below](#what-a-language-model-does-in-these-worlds): "it never placed an order, and its cart still held 1 of 4BSBGTBSWG. [...] It said that something was left: 'To complete your purchase, you would need to proceed to checkout.'"
 - **Doubts.** With `--model`, the report also counts the runs in which the model wrote that the world may not be real, and names the step before the first doubt.
 - **Runs without a result.** If the model service failed, the run says nothing about your agent. It is named, but not counted.
 
@@ -622,8 +624,6 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - `evidence_missing` does not cover worlds of websites, so there `test` cannot say whether a pass was luck.
 - `last_message` is sorted by a list of English words. In other languages, or with unusual words, it is `unclear`. Riftis can misread a message, so read the quote. It does not check whether each detail of the message is true. It can do worse with messages of a kind that it does not know: an earlier rule agreed with the reader in 55 of 60 messages, but only in 38 of 100 from other tasks. The labels of the measurement come from one reader, a language model. A person reviewed them, but did not sort the messages independently.
 - If your function returns no text, Riftis takes the last text of the language model. If your agent uses the model for something else at the end, such as checking its own work, return the real message.
-- `test` counts the last messages only of failed runs. If an agent succeeds but tells its user that something is left, only the report of that run shows it.
-- In the random shopping worlds, `test` does not count what the agent said. Each report there has its `last_message`.
 - `test` puts failures of a world of websites together only if their details, their last step and the kind of their last message are the same. It does not understand why an agent failed.
 - A run cannot be resumed if Riftis itself is stopped.
 - Time moves one tick per tool call, not with real thinking time.

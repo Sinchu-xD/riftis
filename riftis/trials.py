@@ -33,7 +33,8 @@ def run_trials(agent, options, rounds, seed, parallel):
         world = folder / f"{name}.world.json"
         world.write_text(json.dumps(data, indent=2), encoding="utf-8")
         jobs.append((KINDS[family, arm], name, [world, f"--edits={edits}", agent, *options]))
-    return _run_all(folder, jobs, 1, parallel, "worlds", lambda name, report: {part: report[part] for part in ("verdict", "evidence_missing", "problems")})
+    return _run_all(folder, jobs, 1, parallel, "worlds", lambda name, report: {
+        **{part: report[part] for part in ("verdict", "evidence_missing", "problems")}, "said": _start_of(report["last_message"])})
 
 
 def repeat(world, agents, options, runs, parallel):
@@ -115,8 +116,13 @@ def _no_model(result):
     return "model_failed" in result["verdict"]["reasons"]
 
 
+def _start_of(said):
+    """The last message with only the start of its text, because it can be long, and all runs stay in memory."""
+    return said and said | {"text": said["text"][:300]}
+
+
 def summarize(rows):
-    """The table and the problems, as text."""
+    """The table, the problems and what the agent said at the end, as text."""
     lines = [f"{'World':<40}{'Correct':<12}Of these, sure"]
     for kind in dict.fromkeys(row[0] for row in rows):
         reports = [report for name, _, report in rows if name == kind]
@@ -131,6 +137,8 @@ def summarize(rows):
         counts = [f"{len(failed)} failed"] * bool(failed) + [f"{len(lucky)} passed by luck"] * bool(lucky)
         name, detail = (failed or lucky)[0]
         lines += [f"- {problem}: {', '.join(counts)}", f"    {name}{': ' if detail else ''}{detail}"]
+    if endings := [*_endings("Your agent", [report for _, _, report in rows if not _no_model(report)])]:
+        lines += ["", *endings]
     return "\n".join(lines)
 
 
@@ -139,9 +147,8 @@ def walked(report):
     steps, model = report["events"], report["model"]
     names = [_step(event) for event in steps]
     first = model["calls"][model["doubts"][0]["call"] - 1]["after_step"] if model and model["doubts"] else None
-    said = report["last_message"]
     return {"verdict": report["verdict"], "problems": report["problems"], "last": names[-1] if names else None,
-            "said": said and said | {"text": said["text"][:300]},  # it can be long, and all runs stay in memory
+            "said": _start_of(report["last_message"]),
             "steps": hash(json.dumps([(event["tool"], event["request"]) for event in steps])), "with_model": bool(model),
             "doubt": None if first is None else f"after {names[first - 1]}" if first else "before its first step"}
 
@@ -156,10 +163,17 @@ def _step(event):
 
 
 def _ending(said):
-    """What a failing agent told its user at the end."""
+    """What an agent told its user at the end."""
     if said is None:
         return "did not stop by itself"
     return "gave its answer as if everything was done" if said["from"] == "submit_answer" and said["says"] == "done" else ENDS[said["says"]]
+
+
+def _endings(agent, reports):
+    """How often the agent said what at the end: one line for the runs that failed, and one for those that passed."""
+    for good, name in ((False, "failed"), (True, "passed")):
+        if ends := collections.Counter(_ending(report["said"]) for report in reports if (report["verdict"]["outcome"] == "pass") is good):
+            yield f"{agent}: at the end of its {ends.total()} {name} run{'s' * (ends.total() > 1)}, it {', '.join(f'{what} ({count})' for what, count in ends.most_common())}"
 
 
 def summarize_runs(rows):
@@ -203,8 +217,7 @@ def _what_happened(agent, reports, valid):
         if more := kinds[KINDS_SHOWN:]:
             runs = sum(len(some) for _, some in more)
             lines.append(f"    and {len(more)} more kind{'s' * (len(more) > 1)} in {runs} run{'s' * (runs > 1)}")
-    if ends := collections.Counter(_ending(report["said"]) for _, report in valid if report["verdict"]["outcome"] != "pass"):
-        lines.append(f"{agent}: at the end of its {ends.total()} failed run{'s' * (ends.total() > 1)}, it {', '.join(f'{what} ({count})' for what, count in ends.most_common())}")
+    lines += _endings(agent, [report for _, report in valid])
     if len(valid) > 1 and len({report["steps"] for _, report in valid}) == 1:
         lines.append(f"{agent}: all of its {len(valid)} runs took exactly the same steps, so they say no more than one run")
     if broken := [report["problems"][0]["detail"] for _, report in reports if _no_model(report)]:

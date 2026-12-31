@@ -719,7 +719,7 @@ def agent(task, tools):
         example = (shared.REPO / "examples" / "web_model_agent.py").read_text("utf-8")
         for rules, told, calls in (([{"visited": f"{web.NEWS}/"}], "Do the task with the tools.", 1),
                                    ([{"answer": ["yes"]}], "Do the task with the tools. Finish by calling submit_answer.", 3)):
-            with self.subTest(told), shared.Cloud(lambda request, body: shared.says("I am done.") if len(cloud.seen) < 3 else (500, {}, {"error": "end"})) as cloud:
+            with self.subTest(told), shared.Cloud(lambda request, body: shared.says("I am done.") if len(cloud.seen) < 3 else (401, {}, {"error": "end"})) as cloud:
                 session, log = self.run_source(example, load_world(self.folder(rules=rules)), cloud.model())
                 asked = [body["messages"] for _, _, body in cloud.seen]
                 self.assertEqual((len(asked), asked[0][0]["content"], session.said), (calls, told, "I am done." if calls == 1 else None), log)

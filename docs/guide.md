@@ -532,7 +532,7 @@ Many cloud models can search the web, open links or run code by themselves, whic
 | Tokens in one answer | 8,192, unless the agent asks for another number |
 | Time | 300 seconds, or what you set with `--seconds` |
 
-An agent that needs more calls or tokens ends as `over_budget`. If the service itself fails, the run counts as `invalid_trial`. Model calls do not move the simulated clock. The report lists each call with its tokens, time and reply, and says whether the service is on another computer (`external`).
+An agent that needs more calls or tokens ends as `over_budget`. If the service is busy or breaks down for a moment, Riftis asks it again after 5 seconds and once more after another 30, if the run has that much time left. The agent notices only that the answer took longer, and it counts as one call. The report says how often that happened (`tried_again`), and each call lists the reasons (`failed_tries`). If the service still fails, or for a reason that waiting cannot change, such as a wrong key, the run counts as `invalid_trial`. Model calls do not move the simulated clock. The report lists each call with its tokens, time and reply, and says whether the service is on another computer (`external`).
 
 ### A first evaluation: Qwen3.5-4B
 
@@ -631,8 +631,8 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - The model channel was tried with one real model, Qwen3.5-4B (Q4_K_M) on llama.cpp. The evaluation ran the example agent in the Windows sandbox. In the container, the example agent and two agents built on the `openai` 3.76.1 and `anthropic` 2.25.0 packages ran `lake_wins` with both edits twice each. No real cloud service has been tried.
 - Some models search the web even if nobody asks them to. Riftis cannot see that, so do not choose one of those.
 - Answers arrive in one piece. A request for streaming is refused, and so are other interfaces, such as OpenAI's Responses.
-- If the model service is busy or fails once, the run ends. Riftis does not try again. Only `check` and `build` try each question three times.
-- The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time.
+- If the model service stays busy for longer than the two pauses of 5 and 30 seconds, the run ends without a result. The pauses use up the time of the run, so an agent can run out of time because of the service; the problem then says so, but `test` still counts that run as failed. Riftis does not read how long a service asks it to wait.
+- The token limit relies on the numbers that the service reports. Before a call, Riftis can only estimate its size, at four bytes a token, so one call with unusual text can go several times over the limit. The run ends after it. A service may still charge for a call that ran out of time, broke off before any answer came or ended with an error. Riftis counts such a call only if the service says what it cost, and it can make up to three of them for one call of the agent.
 - The report keeps the model's replies, but not the requests.
 - Only one language model has been evaluated systematically, a small one. In the shopping worlds it had one agent, one prompt and one run per world. The numbers describe that combination in these simulated worlds, not other models or real shops.
 - Nobody knows yet whether results in Riftis predict what an agent does on the real web. `experiments/real_web/` has the questions, the tools and a small pilot, but the main runs have not been done.

@@ -3,12 +3,15 @@ import contextlib
 import http.server
 import json
 import socket
+import ssl
+import struct
 import threading
 import time
 import unittest
+from unittest import mock
 
 from riftis import model as channel
-from riftis.model import BudgetSpent, Model, ModelFailed, TimeUp
+from riftis.model import BudgetSpent, Busy, Model, ModelFailed, TimeUp
 
 KEY = "sk-test/7f3a+KEY"
 CHAT, MESSAGES = "/v1/chat/completions", "/v1/messages"
@@ -234,7 +237,7 @@ class Replies(unittest.TestCase):
                 self.assertEqual(len(model.calls), 1)
                 json.dumps(model.calls)
                 if name in ("too long", "cut off"):
-                    self.assertIn(name, model.calls[0]["problem"])
+                    self.assertIn({"cut off": "IncompleteRead(2 bytes read, 997 more expected)"}.get(name, name), model.calls[0]["problem"])
         with socket.create_server(("127.0.0.1", 0)) as closed:
             address = f"http://127.0.0.1:{closed.getsockname()[1]}/v1"
         model = Model(address, "m")
@@ -289,6 +292,127 @@ class Replies(unittest.TestCase):
                 while threading.active_count() > before and time.monotonic() - began < 4:
                     time.sleep(0.05)
                 self.assertEqual(threading.active_count(), before, "the waiting call was left behind")
+
+
+def hang_up(reset, first=b""):
+    """The service closes the connection after these bytes, or breaks it off."""
+    def answer(request, body):
+        request.wfile.write(first)
+        request.wfile.flush()
+        if reset:
+            time.sleep(.1)  # so that the first bytes arrive before
+            request.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+            request.connection.close()
+        request.close_connection = True
+    return answer
+
+
+HALF = b"HTTP/1.1 200 OK\r\nContent-Length: 999\r\n\r\n" + b"x" * 400
+
+
+class TryingAgain(unittest.TestCase):
+    def ask(self, *answers, waits=(.01, .01), seconds=5, body=HELLO, **options):
+        """Ask a service that gives these answers one after the other, and then the last one again and again."""
+        with Cloud(lambda request, body: (one(request, body) if callable(one := answers[min(len(cloud.seen), len(answers)) - 1]) else one)) as cloud:
+            self.model, self.cloud = cloud.model(**options), cloud
+            return self.model.call(CHAT, body, seconds, waits=waits)
+
+    def test_a_failure_that_can_pass_is_tried_again(self):
+        failures = {f"status {status}": (status, {}, {"error": {"message": "wait", "code": "busy"}}) for status in (408, 409, 429, 500, 502, 503, 504, 520, 529)}
+        failures |= {"status 502": (200, {}, {"error": {"code": 502}}), "RemoteDisconnected": hang_up(False), "IncompleteRead(400": hang_up(False, HALF),
+                     "IncompleteRead(0": hang_up(True, HALF)}
+        for reason, failure in failures.items():
+            for times in (1, 2):
+                with self.subTest(reason, times=times):
+                    self.assertEqual(self.ask(*[failure] * times, says()), (200, says()))
+                    record, = self.model.calls  # for the agent it was one call
+                    self.assertEqual((record["status"], record["reply"], len(record["failed_tries"]), len(self.cloud.seen)), (200, says(), times, times + 1))
+                    self.assertNotIn("problem", record)
+                    self.assertTrue(all(reason in one for one in record["failed_tries"]), record)
+                    self.assertEqual([(path, body["messages"]) for path, _, body in self.cloud.seen], [(CHAT, HELLO["messages"])] * (times + 1))
+            with self.subTest(reason, times="always"), self.assertRaises(Busy):
+                self.ask(failure)
+            self.assertEqual((len(self.cloud.seen), len(self.model.calls), len(self.model.calls[0]["failed_tries"])), (3, 1, 2))
+
+    def test_a_service_that_starts_late_is_found(self):
+        with socket.create_server(("127.0.0.1", 0)) as closed:
+            address = f"http://127.0.0.1:{closed.getsockname()[1]}/v1"
+        model = Model(address, "m")
+        with self.assertRaises(Busy):
+            model.call(CHAT, HELLO, 9, waits=(.01,))
+        self.assertIn("Refused", model.calls[0]["failed_tries"][0])
+        self.assertIn("Refused", model.calls[0]["problem"])
+        self.assertEqual(model.tokens, 0)
+
+    def test_a_failure_that_stays_is_not_tried_again(self):
+        failures = {status: (status, {}, {"error": "no"}) for status in (401, 402, 403, 404, 405, 307, 600)}
+        failures |= {"an error inside": (200, {}, {"error": {"code": 401}}), "no answer": (200, {}, {"choices": None}), "a list": (200, {}, []),
+                     "an odd code": (200, {}, {"error": {"code": [502]}}), "a text": (200, {}, {"error": "502"}), "a truth": (200, {}, {"error": {"code": True}}),
+                     "a huge code": (200, {}, {"error": {"code": 10 ** 4000}}), "not json": (200, {}, b"<h1>Sign in</h1>"), "deep": (200, {}, b"[" * 100_000)}
+        for name, failure in failures.items():
+            with self.subTest(name):
+                with self.assertRaises(ModelFailed) as caught:
+                    self.ask(failure)
+                self.assertNotIsInstance(caught.exception, Busy)
+                self.assertEqual(len(self.cloud.seen), 1)
+                self.assertNotIn("failed_tries", self.model.calls[0])
+        self.assertEqual((self.ask((400, {}, {"error": "no"}))[0], len(self.cloud.seen)), (400, 1))  # the agent has to repair it
+        with mock.patch.object(Model, "_send", side_effect=ssl.SSLCertVerificationError("wrong name")) as sent, self.assertRaises(ModelFailed) as caught:
+            Model("https://example.com/v1", "m").call(CHAT, HELLO, 5, waits=(.01,))
+        self.assertEqual((sent.call_count, type(caught.exception)), (1, ModelFailed))
+
+    def test_nobody_waits_without_asking_for_it(self):
+        # `check` and `build` have tries of their own, and would otherwise ask nine times.
+        with self.assertRaises(ModelFailed):
+            self.ask((503, {}, {}), waits=())
+        self.assertEqual(len(self.cloud.seen), 1)
+
+    def test_all_tries_together_keep_to_the_time(self):
+        began = time.monotonic()
+        with self.assertRaises(Busy):  # there is no time for the pause, so it does not even begin
+            self.ask((503, {}, {}), waits=(3,), seconds=2)
+        self.assertLess(time.monotonic() - began, 1)
+        self.assertEqual(len(self.cloud.seen), 1)
+        began = time.monotonic()
+        with self.assertRaises(TimeUp):
+            self.ask((503, {}, {}), lambda request, body: time.sleep(3), waits=(.5, .5), seconds=1)
+        self.assertLess(time.monotonic() - began, 2)
+        self.assertTrue(.9 < self.model.calls[0]["seconds"] < 1.4, self.model.calls)
+
+    def test_every_answer_that_cost_tokens_counts(self):
+        used = {"usage": {"prompt_tokens": 100, "completion_tokens": 20}}
+        for failure, sent, received in (((500, {}, used), 100, 20), ((500, {}, {}), 0, 0), ((200, {}, {"error": {"code": 502}} | used), 100, 20), ((200, {}, {"error": {"code": 502}}), 0, 0),
+                                        (hang_up(False), 0, 0), (hang_up(False, HALF), None, 100), (hang_up(True, HALF), None, 0)):
+            with self.subTest(sent=sent, received=received):
+                self.ask(failure, failure, says(), body={"messages": [{"role": "user", "content": "x" * 4000}]})
+                record, = self.model.calls
+                if sent is None:  # estimated from the size of the request, once for each try
+                    self.assertTrue(2000 < record["input_tokens"] - 7 < 2100, record)
+                else:
+                    self.assertEqual(record["input_tokens"], 2 * sent + 7)
+                self.assertEqual(record["output_tokens"], 2 * received + 3)
+                self.assertEqual(self.model.tokens, record["input_tokens"] + record["output_tokens"])
+
+    def test_a_new_try_may_only_use_the_tokens_that_are_left(self):
+        failure = (500, {}, {"usage": {"prompt_tokens": 400, "completion_tokens": 100}})
+        self.ask(failure, says(), max_tokens=1200)
+        first, second = (body["max_completion_tokens"] for _, _, body in self.cloud.seen)
+        self.assertEqual(first - second, 500)
+
+    def test_tokens_that_the_service_wasted_are_not_the_agents_failure(self):
+        failure = (500, {}, {"usage": {"prompt_tokens": 400, "completion_tokens": 100}})
+        with self.assertRaises(ModelFailed):  # and not BudgetSpent, which would count against the agent
+            self.ask(failure, says(), max_tokens=500)
+        self.assertEqual(len(self.cloud.seen), 1)
+
+    def test_the_key_stays_out_of_the_failed_tries(self):
+        with mock.patch.object(Model, "_send", side_effect=[OSError(f"no way to {KEY}" + "x" * 999), (200, says(), 9)]):
+            model = Model("https://example.com/v1", "m", KEY)
+            model.call(CHAT, HELLO, 5, waits=(.01,))
+        text, = model.calls[0]["failed_tries"]
+        self.assertNotIn(KEY, text)
+        self.assertIn("no way to [key]", text)
+        self.assertLessEqual(len(text), 300)
 
 
 class Budget(unittest.TestCase):

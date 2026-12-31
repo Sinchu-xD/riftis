@@ -183,8 +183,14 @@ def _failure(session, decided, before, log, calls):
             return "Saw the full prices, but chose a dearer shop", detail
 
 
+def tried_again(calls):
+    """How often Riftis had to ask the model service again."""
+    return sum(len(call.get("failed_tries", ())) for call in calls)
+
+
 def _broken_run(reason, log, calls):
     detail = {"agent_crashed": (log.strip().splitlines() or [""])[-1],
+              "time_limit": f"a part of it went by because the model service failed {times} time{'s' * (times > 1)}" if (times := tried_again(calls)) else "",
               "model_failed": next((c.get("problem") or f"status {c['status']}" for c in reversed(calls)), "")}.get(reason, "")
     return BROKEN[reason], short(detail) if detail else ""
 

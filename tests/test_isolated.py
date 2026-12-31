@@ -520,13 +520,28 @@ class ModelChannel(Sandboxed):
 
     def test_a_broken_or_slow_service_never_counts_against_the_agent(self):
         for answer, reason, seconds in (((500, {}, b"oops"), "model_failed", 20), (lambda request, body: time.sleep(4), "time_limit", 2)):
-            with self.subTest(reason), Cloud(answer) as cloud:
+            with self.subTest(reason), Cloud(answer) as cloud, mock.patch.object(isolated, "WAITS", (.1, .1)):
                 began = time.monotonic()
                 current, _, model = self.ask(cloud, "tools.model(messages=HELLO); tools['submit_answer']('lake')", seconds=seconds)
                 self.assertLess(time.monotonic() - began, 12)
                 self.assertEqual((current.verdict().outcome, current.verdict().reasons), ("invalid_trial", (reason,)))
-                self.assertEqual(len(model.calls), 1)
+                self.assertEqual((len(model.calls), len(cloud.seen)), (1, 3 if reason == "model_failed" else 1))
                 self.assertLess(model.calls[0]["seconds"], 3)  # the call ends with the run, not when the service answers
+
+    def test_a_service_that_is_busy_for_a_moment_does_not_end_the_run(self):
+        answers = [(529, {}, {"error": "overloaded"}), (429, {}, {}), says(), (503, {}, {}), says()]
+        with Cloud(lambda request, body: answers[len(cloud.seen) - 1]) as cloud, mock.patch.object(isolated, "WAITS", (.1, .2)):
+            current, log, model = self.ask(cloud, "\n for _ in range(2): print(tools.model(messages=HELLO) == " + repr(says()) + ")\n tools['submit_answer']('lake')")
+        self.assertTrue(current.verdict().passed, log)
+        self.assertEqual(log.split(), ["True", "True"])  # the agent sees nothing of it
+        self.assertEqual([call.get("failed_tries") for call in model.calls], [["status 529", "status 429"], ["status 503"]])
+
+    def test_waiting_for_a_busy_service_ends_with_the_run(self):
+        with Cloud((503, {}, {})) as cloud, mock.patch.object(isolated, "WAITS", (60,)):
+            began = time.monotonic()
+            current, _, _ = self.ask(cloud, "tools.model(messages=HELLO)", seconds=20)
+            self.assertLess(time.monotonic() - began, 12)
+        self.assertEqual((current.verdict().reasons, len(cloud.seen)), (("model_failed",), 1))
 
     def test_a_model_call_that_uses_up_the_time_is_reported_as_such(self):
         # Normally the clock of the run rings at the same moment and decides the reason. Here it does not ring.
@@ -585,6 +600,16 @@ class CommandLine(unittest.TestCase):
         self.assertIsNone(json.loads(poor.stdout)["last_message"])
         self.assertEqual(silent["last_message"], {"from": "model", "says": "unclear", "quote": None, "text": "lake"})
         self.assertNotIn(KEY, good.stdout + good.stderr + poor.stdout + poor.stderr)
+        self.assertEqual(report["model"]["tried_again"], 0)
+
+    def test_the_report_says_how_often_the_model_service_was_asked_again(self):
+        with Cloud(lambda request, body: (503, {}, {}) if len(cloud.seen) == 1 else says("lake")) as cloud, agent_file(
+                "def agent(task, tools): tools['submit_answer'](tools.model(messages=[{'role': 'user', 'content': task}])['choices'][0]['message']['content'])") as path:
+            began = time.monotonic()
+            done = self.riftis("--sandbox", self.sandbox, "--agent", path, "--model", "small", "--model-url", cloud.url)
+        report = json.loads(done.stdout)
+        self.assertGreater(time.monotonic() - began, 5)  # it gave the service a moment
+        self.assertEqual((report["verdict"]["outcome"], report["model"]["tried_again"], report["model"]["calls"][0]["failed_tries"]), ("pass", 1, ["status 503"]))
 
     def test_the_time_limit(self):
         with agent_file("import time\ndef agent(task, tools): time.sleep(9); tools['submit_answer']('lake')") as path:

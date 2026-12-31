@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from . import container
-from .model import BudgetSpent, ModelFailed, TimeUp
+from .model import WAITS, BudgetSpent, ModelFailed, TimeUp
 
 MAX_LINE = 1024 * 1024  # every model request repeats the whole conversation
 MAX_LOG = 64 * 1024
@@ -71,7 +71,7 @@ def _serve(session, worker, model, deadline, late):
                     return "worker_stopped"
             case {"model": str(path), "body": dict(body)} if model:
                 try:
-                    status, reply = model.call(path, body, deadline - time.monotonic(), len(session.events))
+                    status, reply = model.call(path, body, deadline - time.monotonic(), len(session.events), WAITS)
                 except BudgetSpent:
                     session.ended = "over_budget"
                     return None

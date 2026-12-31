@@ -153,6 +153,9 @@ class Explaining(unittest.TestCase):
                                  ("bad_message", ("The agent sent broken messages", ""))):
             self.assertEqual(told(LAKE, "", "help", broken=reason, log="Traceback\nKeyError: 1\n\n", calls=calls), [expected])
         self.assertEqual(told(LAKE, "", broken="model_failed", calls=calls[:1])[0][1], "'status 503'")
+        for tries, times in (([["a"]], "1 time'"), ([["a", "b"], ["c"]], "3 times'")):
+            detail = told(LAKE, "", broken="time_limit", calls=[{"failed_tries": some} for some in tries] + calls)[0][1]
+            self.assertEqual(detail, "'a part of it went by because the model service failed " + times)
         self.assertEqual([told(LAKE, "", broken=reason)[0][1] for reason in ("agent_crashed", "model_failed")], ["", ""])
         spent = Session(World(LAKE))
         spent.ended = "over_budget"

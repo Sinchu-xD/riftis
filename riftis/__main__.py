@@ -12,7 +12,7 @@ from pathlib import Path
 from .builder import build, save
 from .core import load_scenario
 from .drafting import CannotBuild
-from .explain import doubts, explain, explain_web, last_message
+from .explain import doubts, explain, explain_web, last_message, tried_again
 from .model import MAX_CALLS, MAX_TOKENS, Model
 from .policies import RESERVE, STATIC, TIMED
 from .proofread import NotRead, exact_findings, read_with, tokens_for
@@ -250,7 +250,7 @@ def main():
     about = {"agent": args.policy or args.agent, "isolated": not args.policy,
              "sandbox": None if args.policy else args.sandbox, "agent_log": log, "run_id": session.run_id,
              "model": model and {"name": model.name, "host": model.host, "external": model.external,
-                                 "tokens": model.tokens, "calls": model.calls,
+                                 "tokens": model.tokens, "tried_again": tried_again(model.calls), "calls": model.calls,
                                  "doubts": [{"call": number, "text": text} for number, text in doubts(model.calls)]}}
     found = (explain_web if websites else explain)(session, log or "", model.calls if model else ())
     result = {"verdict": asdict(session.verdict()), "problems": [{"problem": problem, "detail": detail} for problem, detail in found],

@@ -9,6 +9,7 @@ import json
 import queue
 import re
 import socket
+import ssl
 import threading
 import time
 from urllib.parse import urlsplit
@@ -17,6 +18,7 @@ MAX_CALLS = 50
 MAX_TOKENS = 100_000
 OUTPUT_TOKENS = 8192  # for a request that sets no limit of its own
 MAX_REPLY = 1024 * 1024
+WAITS = (5, 30)  # seconds before each new try, if the service failed in a way that can pass
 MAX_DEPTH = 20  # the report indents each level, so a deeply nested reply would grow a thousandfold in it
 THIS_COMPUTER = {"127.0.0.1", "::1", "localhost"}
 BOTH = {"messages", "tools", "tool_choice", "temperature", "top_p", "max_tokens"}
@@ -46,6 +48,10 @@ class ModelFailed(Exception):
     """The model service did not work. That is not the agent's fault, so the run does not count."""
 
 
+class Busy(ModelFailed):
+    """The service may work again in a moment."""
+
+
 class BudgetSpent(Exception):
     pass
 
@@ -71,8 +77,11 @@ class Model:
         self._scheme, self._address, self._path = parts.scheme, (parts.hostname, parts.port), parts.path.rstrip("/")
         self._key, self._lock = key, threading.Lock()
 
-    def call(self, path, body, seconds, step=0):
-        """Pass on one request. Returns the status and the JSON body for the agent."""
+    def call(self, path, body, seconds, step=0, waits=()):
+        """Pass on one request. Returns the status and the JSON body for the agent.
+
+        `waits` are the pauses before new tries, if the service is busy. All of them together stay within `seconds`.
+        """
         if len(self.calls) >= self.max_calls:
             raise BudgetSpent
         record = {"after_step": step, "path": path if path in FIELDS else "other", "status": None, "seconds": 0.0,
@@ -87,36 +96,65 @@ class Model:
             record |= {"status": 400, "problem": problem}
             return 400, _error(problem, "not_allowed")
         body = {"model": self.name} | {name: value for name, value in body.items() if name in FIELDS[path]}
-        # A rough count, about four bytes a token, keeps one huge request from going far over the limit.
-        left = self.max_tokens - self.tokens - len(json.dumps(body)) // 4
-        if left < 1:
+        if self._left(body) < 1:
             record["problem"] = "token limit reached"
             raise BudgetSpent
-        limits = [name for name in ("max_tokens", "max_completion_tokens") if name in body]
-        for name in limits or ["max_completion_tokens"]:
-            body[name] = min(body.get(name, OUTPUT_TOKENS), left)
         began = time.monotonic()
         try:
-            status, reply, size = self._send(path, json.dumps(body).encode(), seconds)
+            for wait in (*waits, None):
+                try:
+                    return self._try(path, body, seconds - (time.monotonic() - began), record)
+                except Busy as error:
+                    # A broken answer costs tokens too. If none are left, that was the service and not the agent.
+                    if wait is None or wait >= seconds - (time.monotonic() - began) or self._left(body) < 1:
+                        raise
+                    record.setdefault("failed_tries", []).append(str(error))
+                    for name in ("problem", "reply"):
+                        record.pop(name, None)
+                    record["status"] = None
+                time.sleep(wait)
+        finally:
+            record["seconds"] = round(time.monotonic() - began, 2)
+
+    def _left(self, body):
+        """The tokens that are left for an answer. A rough count, about four bytes a token, keeps one huge request from going far over the limit."""
+        return self.max_tokens - self.tokens - len(json.dumps(body)) // 4
+
+    def _try(self, path, body, seconds, record):
+        limits = [name for name in ("max_tokens", "max_completion_tokens") if name in body]
+        left = self._left(body)
+        data = json.dumps(body | {name: min(body.get(name, OUTPUT_TOKENS), left) for name in limits or ["max_completion_tokens"]}).encode()
+        try:
+            status, reply, size = self._send(path, data, seconds)
         except TimeUp:
-            record |= {"seconds": round(time.monotonic() - began, 2), "problem": "no answer before the time was up"}
+            record["problem"] = "no answer before the time was up"
             raise
         except (OSError, http.client.HTTPException, ValueError, RecursionError) as error:
-            record |= {"seconds": round(time.monotonic() - began, 2), "problem": self._without_key(repr(error))[:300]}
-            raise ModelFailed from error
-        record |= {"status": status, "seconds": round(time.monotonic() - began, 2), "reply": reply}
-        # Some services say 200 and send only an error.
+            if cut_off := isinstance(error, http.client.IncompleteRead):
+                self._count(record, len(data) // 4, len(error.partial) // 4)
+            record["problem"] = self._without_key(repr(error))[:300]
+            can_pass = cut_off or isinstance(error, OSError) and not isinstance(error, ssl.SSLCertVerificationError)
+            raise (Busy if can_pass else ModelFailed)(record["problem"]) from error
+        record |= {"status": status, "reply": reply}
         if 200 <= status < 300 and isinstance(reply, dict) and isinstance(reply.get(ANSWER[path]), list):
-            record["input_tokens"], record["output_tokens"] = _usage(reply, len(json.dumps(body)), size)
-            with self._lock:  # `build` makes several calls at the same time
-                self.tokens += record["input_tokens"] + record["output_tokens"]
+            self._count(record, *_usage(reply, len(data), size))
             return 200, reply
+        self._count(record, *_usage(reply, 0, 0))  # an error costs only what the service says
+        detail = reply.get("error") if isinstance(reply, dict) else None
+        code = (detail.get("code") or detail.get("type")) if isinstance(detail, dict) else None
         if status in (400, 413, 422):  # the request itself was wrong, which an agent may be able to repair
-            detail = reply.get("error") if isinstance(reply, dict) else None
-            code = (detail.get("code") or detail.get("type")) if isinstance(detail, dict) else None
             # The full text can name the account, so it stays in the report.
             return 400, _error("the model service refused this request", str(code or "invalid_request")[:100])
-        raise ModelFailed(f"status {status}")
+        if 200 <= status < 300 and type(code) is int:  # some services say 200 and send only an error
+            status = code
+        # The openai and anthropic packages try again after the same ones.
+        raise (Busy if status in (408, 409, 429) or 500 <= status < 600 else ModelFailed)(f"status {status}")
+
+    def _count(self, record, sent, received):
+        record["input_tokens"] += sent
+        record["output_tokens"] += received
+        with self._lock:  # `build` makes several calls at the same time
+            self.tokens += sent + received
 
     def _send(self, path, data, seconds):
         """Make one request within `seconds` in all. A socket's own limit starts again with every byte."""
@@ -154,11 +192,14 @@ class Model:
             headers["Authorization"] = f"Bearer {self._key}"
         connection.request("POST", self._path + path.removeprefix("/v1"), data, headers)
         with connection.getresponse() as response:
-            raw = response.read(MAX_REPLY + 1)
+            try:
+                raw = response.read(MAX_REPLY + 1)
+            except ConnectionError as error:
+                raise http.client.IncompleteRead(b"") from error
             if len(raw) > MAX_REPLY:
                 raise ValueError("the reply is too long")
             if response.length:  # read() does not report this itself
-                raise ValueError("the reply was cut off")
+                raise http.client.IncompleteRead(raw, response.length)
             try:
                 reply = json.loads(self._without_key(json.dumps(json.loads(raw))))
                 if _deeper(reply, MAX_DEPTH):
@@ -252,7 +293,7 @@ def _deeper(value, levels):
 
 def _usage(reply, sent, received):
     """Input and output tokens as the service counted them, or an estimate if it did not."""
-    usage = reply.get("usage")
+    usage = reply.get("usage") if isinstance(reply, dict) else None
     usage = usage if isinstance(usage, dict) else {}
 
     def total(*names):

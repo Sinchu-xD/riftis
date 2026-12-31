@@ -8,10 +8,10 @@ import threading
 import time
 
 from .checks import no_repeats
-from .model import BudgetSpent, ModelFailed, TimeUp
+from .model import WAITS, BudgetSpent, ModelFailed, TimeUp
 
 ANSWER_TOKENS = 32_000  # that the model may use to think and to answer
-SECONDS, WAITS = 900, (5, 30)  # for one call, and before each new try if the service did not work
+SECONDS = 900  # for one call
 MAX_REASON, MAX_EARLIER = 4000, 300  # characters of what is wrong with an answer, and of what was wrong with one before
 KINDS = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
 

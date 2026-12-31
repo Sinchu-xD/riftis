@@ -39,7 +39,7 @@ COPY --from=build /init /sbin/init
 # own does, so the agent finds no list of the sites. Only this small container may set addresses, and it gives up that right
 # before it reads anything. The agent's container joins its network, which leads nowhere, and cannot change it.
 ADDRESSES = r"""
-import ctypes, fcntl, os, signal, socket, struct, sys
+import ctypes, fcntl, os, re, signal, socket, struct, sys
 seconds, *pairs = sys.argv[1:]
 names = dict(pair.split("=") for pair in pairs)
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as any_socket:
@@ -53,6 +53,7 @@ if ctypes.CDLL(None).capset(struct.pack("Ii", 0x20080522, 0), bytes(24)):
 signal.signal(signal.SIGALRM, lambda *_: os._exit(0))  # without this, the first process of a container ignores the alarm
 signal.alarm(int(seconds))
 print("ready", flush=True)
+own, unknown = socket.gethostname(), set()
 while True:
     asked, client = server.recvfrom(512)
     place, labels = 12, []
@@ -62,10 +63,16 @@ while True:
     kind = asked[place + 1:place + 5]
     if len(kind) < 4:
         continue
-    address = names.get(b".".join(labels).decode("latin-1").lower())
+    name = b".".join(labels).decode("latin-1").lower()
+    address = names.get(name)
     # There are only IPv4 addresses, each good for 5 minutes. Any other name does not exist.
     found = b"\xc0\x0c\0\1\0\1\0\0\1\x2c\0\4" + socket.inet_aton(address) if address and kind == b"\0\1\0\1" else b""
     server.sendto(asked[:2] + (b"\x81\x80" if address else b"\x81\x83") + struct.pack(">4H", 1, bool(found), 0, 0) + asked[12:place + 5] + found, client)
+    # Riftis hears which sites were looked for in vain. The agent can send anything, so only real names count, and only the first 50.
+    # Every Python web server asks for the name of the container itself, also the one that shows the sites.
+    if not address and name != own and kind in (b"\0\1\0\1", b"\0\x1c\0\1") and len(unknown) < 50 and len(name) < 254 and re.fullmatch(r"[a-z0-9_-]+(\.[a-z0-9_-]+)*", name) and name not in unknown:
+        unknown.add(name)
+        print(name, flush=True)
 """
 
 # Packages are installed before the run, while there is a network but no agent. Only ready-made packages are allowed,
@@ -111,8 +118,9 @@ os.execvpe("timeout", ["timeout", "-s", "KILL", seconds, *clock, sys.executable,
 class Worker:
     """A running container and the three pipes that connect it to Riftis."""
 
-    def __init__(self, name, client):
+    def __init__(self, name, client, unknown_sites):
         self._name, self._client = name, client
+        self.unknown_sites = unknown_sites  # that the agent looked for; complete when the container is gone
         self.stdin, self.stdout, self.stderr = client.stdin, io.BufferedReader(client.stdout), io.BufferedReader(client.stderr)
 
     def kill(self):
@@ -175,13 +183,14 @@ def start(arguments, folder, seconds, image=None, hosts=()):
     # The limit inside the container only matters if Riftis is killed and cannot stop the container itself.
     # -S matters: without it, Python would run a package's own start-up file before the filter exists.
     with contextlib.ExitStack() as cleanup:
-        network = ["--network", f"container:{cleanup.enter_context(_addresses(hosts, seconds))}"] if hosts else NETWORK
+        unknown = []
+        network = ["--network", f"container:{cleanup.enter_context(_addresses(hosts, seconds, unknown))}"] if hosts else NETWORK
         _checked("create", "--rm", "--interactive", "--pull", "never", "--name", name, *network, *LIMITS, image,
                  "python", "-I", "-S", "-c", BOOT, str(seconds + 5), str(len(files)), *arguments)
         client = cleanup.enter_context(subprocess.Popen(
             ["docker", "start", "--attach", "--interactive", name], bufsize=0,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
-        worker = Worker(name, client)
+        worker = Worker(name, client, unknown)
         cleanup.callback(worker.kill)
         try:
             rest = memoryview(files)
@@ -207,22 +216,30 @@ def _pick_addresses(hosts):
 
 
 @contextlib.contextmanager
-def _addresses(hosts, seconds):
-    """A container without any way out in which each of these websites has its own address. Gives its name."""
+def _addresses(hosts, seconds, unknown):
+    """A container without any way out in which each of these websites has its own address. Gives its name.
+
+    The list `unknown` gets the names of other sites that somebody looks for in there. It is complete at the end.
+    """
     addresses, name = _pick_addresses(hosts), _new_name(seconds)
     with subprocess.Popen(
             ["docker", "run", "--rm", "--pull", "never", "--name", name, *NETWORK, "--read-only", "--cap-drop", "ALL", "--cap-add", "NET_ADMIN",
              "--security-opt", "no-new-privileges", "--security-opt", "seccomp=builtin", "--memory", "64m", "--cpus", "0.5", "--pids-limit", "8", "--log-driver", "none",
              IMAGE, "python", "-I", "-S", "-c", ADDRESSES, str(seconds + 30), *(f"{host}={address}" for host, address in addresses.items())],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as client:
+        reader = threading.Thread(target=lambda: unknown.extend(line.decode().strip() for line in client.stdout))
         try:
             if client.stdout.readline() != b"ready\n":
                 raise OSError(f"the websites got no addresses: {client.stderr.read().decode(errors='replace')}")
+            reader.start()
             yield name
         finally:
             with contextlib.suppress(OSError, subprocess.TimeoutExpired):  # then it ends at its own time limit
                 _docker("rm", "--force", name)
+                client.wait(2)  # it still has to pass on the last names
             client.kill()
+            if reader.ident:
+                reader.join()
 
 
 def _new_name(seconds):

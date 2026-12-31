@@ -366,6 +366,7 @@ class Websites(web.Worlds):
         self.assertEqual((report["world"], report["max_actions"], report["verdict"], report["problems"]),
                          ("no_humans", 262, {"outcome": "pass", "reasons": []}, []), report["agent_log"])
         self.assertEqual(report["orders"], [{"site": "www.amazon.com", "items": {"SEED-RYE-0500-TER": 3}, "total": "$18.75"}])
+        self.assertEqual(report["unknown_sites"], [])  # and none that Riftis' own programs looked for
         self.assertEqual(report["events"][0]["request"], {"method": "GET", "url": "https://www.reuters.com/site-search/?query=sowing+notice"})
         self.assertNotIn("seed bank", json.dumps(report["events"]).lower())  # the record names the pages, but does not repeat them
 
@@ -391,6 +392,52 @@ def agent(task, tools):
         self.assertEqual([name for name, result in found.items() if not result.startswith("no")], [], log)
         self.assertEqual(log.splitlines()[1:], ["https://www.bing.com refused", "https://1.1.1.1 refused", "https://wikipedia.org refused",
                                                 "https://localhost refused", "https://amazon.com 200", "http://www.amazon.com 200"])
+
+    def test_the_report_names_the_sites_that_the_agent_missed(self):
+        with shared.agent_file("""
+import urllib.request
+def agent(task, tools):
+    for url in ("https://www.wikidata.org/wiki/Q1", "https://WWW.Wikidata.org/", "https://www.amazon.com/", "https://api.x_y-1.example/", "https://localhost/", "https://1.1.1.1/"):
+        try: urllib.request.urlopen(url, timeout=5)
+        except OSError: pass
+""") as path:
+            report = json.loads(self.riftis("--agent", path).stdout)
+        self.assertEqual(report["unknown_sites"], ["www.wikidata.org", "api.x_y-1.example"])
+        self.assertEqual([event["request"]["url"] for event in report["events"]], ["https://www.amazon.com/"])
+
+    def test_hostile_names_cannot_confuse_the_report_or_stop_the_sites(self):
+        session, log = self.run_source("""
+import socket, struct, threading, urllib.request
+def ask(*labels, kind=1, end=b"\\0"):
+    return b"ab\\1\\0\\0\\1\\0\\0\\0\\0\\0\\0" + b"".join(bytes([len(label)]) + label for label in labels) + end + struct.pack(">HH", kind, 1)
+def answer(question):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+        client.settimeout(5)
+        client.sendto(question, ("127.0.0.11", 53))
+        return client.recv(512)
+def agent(task, tools):
+    for labels in ([b"a\\nready"], [b"\\x1b[2J"], [b"a.b", b"c\\0"], [b"<script>", b"org"], ["\\u202e".encode(), b"org"], [b"a b"], [b"x" * 60] * 5, [b"", ][:0], [b"a..b"], [b'"},{"']):
+        assert answer(ask(*labels))[3] & 15 == 3, labels
+    assert answer(ask(b"text", b"org", kind=16))[3] & 15 == 3  # another kind of question
+    unknown = [answer(ask(b"name-%d" % n, b"org")) for n in range(3000)]
+    print({len(one) - len(b"name-%d" % n) for n, one in enumerate(unknown)}, urllib.request.urlopen("https://www.amazon.com/").status)
+""")
+        self.assertEqual(log.split()[-1], "200", log)
+        self.assertEqual(len(log.split()), 2, log)  # the first unknown site got the same kind of answer as the last
+        self.assertEqual(session.unknown_sites, [f"name-{n}.org" for n in range(50)])
+
+    def test_names_from_the_last_moment_are_not_lost(self):
+        """Docker can still pass on output when the container is already gone. Here it takes its time, and so does the reader."""
+        class Slow(list):
+            def extend(self, names):
+                names = [*names]
+                time.sleep(.3)
+                super().extend(names)
+        late, popen = "import os, time; os.write(1, b'ready\\n'); time.sleep(.7); os.write(1, b'late.org\\n')", subprocess.Popen
+        with mock.patch.object(container, "_docker"), mock.patch.object(container.subprocess, "Popen", lambda command, **options: popen([sys.executable, "-c", late], **options)), \
+                container._addresses(["a.example"], 5, unknown := Slow()):
+            pass
+        self.assertEqual(unknown, ["late.org"])
 
     def test_the_rules_stay_hidden(self):
         later = {"sites/www.saltbaynews.org/later.md": "# MARKER-77bb\nDate: 2031-03-15\nAuthor: MARKER-77cc (human)\n\nx"}
@@ -636,7 +683,7 @@ def agent(task, tools):
     def test_many_sites_get_different_addresses_and_leave_no_container(self):
         sites = [f"site-{number}.{'long-' * 11}name.example" for number in range(50)]
         names = [name for site in sites for name in (site, f"www.{site}")]
-        with container._addresses(names, 30) as name:
+        with container._addresses(names, 30, unknown := []) as name:
             # Asked over and over by a neighbour, as the agent is one: also in capitals, for IPv6, for other names, and with rubbish in between.
             asked = subprocess.run(["docker", "run", "--rm", "-i", "--pull", "never", "--network", f"container:{name}", "--user", "65534", container.IMAGE, "python", "-"], input=f"""
 import json, os, socket
@@ -656,6 +703,7 @@ print(json.dumps([{{name: look(name) for name in names}}, [look(n) for n in (nam
         self.assertEqual(asked.stderr, "")
         found, others, sixth, listed = json.loads(asked.stdout)
         self.assertEqual((others, sixth, listed), ([found[names[0]], -2, -2, -2, -2], -5, False))
+        self.assertEqual(unknown, ["example", "site-1.example", "x." + names[0], "www.google.com"])  # each once, although asked for both kinds of address, and no rubbish
         self.assertEqual((int(rights.split()[1], 16), limits.split()), (0, ["500000000", "67108864", "8"]))
         self.assertTrue(all(len(addresses) == 1 for addresses in found.values()), found)
         found = {name: addresses[0] for name, addresses in found.items()}
@@ -670,7 +718,7 @@ print(json.dumps([{{name: look(name) for name in names}}, [look(n) for n in (nam
             self.assertTrue(all(picked[site] == picked[f"www.{site}"] and ipaddress.ip_address(picked[site]).is_global for site in sites))
 
     def test_a_network_that_does_not_start_is_an_error(self):
-        with container._addresses(["a.example"], -28) as name:  # it ends by itself after 2 seconds, in case Riftis was killed
+        with container._addresses(["a.example"], -28, []) as name:  # it ends by itself after 2 seconds, in case Riftis was killed
             ended = subprocess.run(["docker", "wait", name], capture_output=True, text=True, timeout=30)
         self.assertEqual(ended.stdout.strip(), "0", ended.stderr)
         with mock.patch.object(container, "ADDRESSES", "raise SystemExit('no such luck')"), self.assertRaisesRegex(OSError, "no such luck"):

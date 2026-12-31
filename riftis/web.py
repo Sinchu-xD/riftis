@@ -88,6 +88,7 @@ class WebSession(Run):
         self._given = Counter()  # (tool, number of the reply): how often the agent got it
         self._uses = Counter()  # position of a rule: how many calls it is about
         self.visits = {name: Visit() for name in world.sites}
+        self.unknown_sites = []  # that the agent looked for in vain
         self._opened = set()
 
     @property

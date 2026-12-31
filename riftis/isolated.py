@@ -27,6 +27,8 @@ def run_isolated(session, agent_file, function="agent", seconds=60, start=contai
         shutil.copy(agent_file, Path(folder) / "agent.py")
         log, late = bytearray(), threading.Event()
         with start(["worker.py", function], folder, seconds) as worker:
+            if session.hosts:
+                session.unknown_sites = worker.unknown_sites
             reader = threading.Thread(target=_collect, args=(worker.stderr, log))
             reader.start()
             timer = threading.Timer(seconds, lambda: (late.set(), worker.kill()))

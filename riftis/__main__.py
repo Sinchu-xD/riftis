@@ -259,7 +259,7 @@ def main():
         del result["verdict"]["excess_paise"]  # only for the price worlds
         report = {"world": world.id, "digest": world.digest, "max_actions": session.max_actions,
                   "asked": [{"what": what, "found": found} for what, found in world.asked], **about,
-                  "orders": session.orders(), "memory": {name: [*records.values()] for name, records in session.memory.items()}, **result}
+                  "unknown_sites": session.unknown_sites, "orders": session.orders(), "memory": {name: [*records.values()] for name, records in session.memory.items()}, **result}
     else:
         scenario = world.scenario
         report = {"scenario": scenario.id, "revision": scenario.revision, "digest": scenario.digest,

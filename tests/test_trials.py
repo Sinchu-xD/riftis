@@ -208,10 +208,10 @@ def shopped(*details, **more):
     return one | {"said": trials._start_of(one.pop("last_message"))}
 
 
-def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True, said=None):
+def walk(*urls, outcome="pass", reasons=(), problems=(), doubts=(), digest="d", model=True, said=None, unknown=()):
     """The parts of the report on a run in a world of websites that `test` reads. Each doubt is the number of steps before it."""
     return {"verdict": {"outcome": outcome, "reasons": [*reasons]}, "problems": [{"problem": p, "detail": d} for p, d in problems], "digest": digest,
-            "last_message": said and dict(zip(("from", "says", "quote", "text"), said)),
+            "last_message": said and dict(zip(("from", "says", "quote", "text"), said)), "unknown_sites": [*unknown],
             "events": [{"tool": "web", "request": dict(zip(("method", "url", "form"), url.split(" ")))} if " " in url else {"tool": url, "request": {}} for url in urls],
             "model": {"calls": [{"after_step": step} for step in doubts], "doubts": [{"call": n, "text": "a simulation"} for n in range(1, len(doubts) + 1)]} if model else None}
 
@@ -281,6 +281,19 @@ class Counting(unittest.TestCase):
         rows = [("a.py", f"agent-{n}", trials.walked(walk("submit_answer", said=said))) for n, said in enumerate(passed)]
         self.assertIn("\na.py: at the end of its 4 passed runs, it said that something was left (2), said that everything was done (1), did not stop by itself (1)\n", trials.summarize_runs(rows))
         self.assertNotIn("failed run", trials.summarize_runs(rows))
+
+    def test_sites_that_are_missing_are_counted(self):
+        def told(*runs, **more):
+            text = trials.summarize_runs([("a.py", f"agent-{n}", trials.walked(walk(f"GET https://a.org/{n}", unknown=names, model=False, **more))) for n, names in enumerate(runs)])
+            return [line for line in text.splitlines() if "does not have" in line]
+        self.assertEqual(told([], []), [])
+        self.assertEqual(told(["b.org"], [], ["www.c.org", "b.org"]), ["a.py: it looked for sites that this world does not have: 'b.org' (2), 'www.c.org' (1)"])
+        many = [f"{n}.org" for n in range(7)]
+        self.assertEqual(told(many[:5]), [f"a.py: it looked for sites that this world does not have: {', '.join(f"'{name}' (1)" for name in many[:5])}"])
+        for number in (6, 7):
+            self.assertTrue(told(many[:number])[0].endswith(f"'4.org' (1) and {number - 5} more"))
+        self.assertLess(len(told(["x" * 253] + many)[0]), 300)
+        self.assertEqual(told(["b.org"], outcome="invalid_trial", reasons=["model_failed"], problems=[("The model service failed", "")]), [])  # that run does not count
 
     def test_two_agents_are_compared(self):
         good, bad = trials.walked(walk("GET https://a.org/", model=False)), trials.walked(walk("GET https://a.org/b", outcome="rule_broken", problems=[("P", "d")], model=False))

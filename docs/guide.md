@@ -192,7 +192,7 @@ python -m riftis run runs/test-20261225-204549-5e0c91d7/price-0-dearer-AB.world.
 
 ### Let it use websites
 
-Your agent can open addresses such as `https://www.amazon.com`. Riftis answers for the sites of a world inside the container, and no other site exists there. In `packs/web/no_humans`, humans and ants are extinct. Reuters and Wikipedia say so, Amazon sells 1,000 products, and Google finds the pages of all three:
+Your agent can open addresses such as `https://www.amazon.com`. Riftis answers for the sites of a world inside the container, and no other site exists there. If the agent looks for one, the report names it under `unknown_sites`, and `test` counts these over all runs. So you see which sites your world may need. In `packs/web/no_humans`, humans and ants are extinct. Reuters and Wikipedia say so, Amazon sells 1,000 products, and Google finds the pages of all three:
 
 ```
 python -m riftis run packs/web/no_humans --agent examples/web_agent.py
@@ -614,7 +614,7 @@ The first run in the Windows sandbox makes a 44 MB copy of Python in `runs/`, wh
 - If you stop `build` with Ctrl+C while it writes texts, it first waits for the answers that are on their way, at most 15 minutes. Answers that could not be used are kept in the same file with the reason, but only for you to read: after a stop, these tries begin again. An unfinished world cannot be continued. A new `build` of the same request starts from the beginning.
 - `check` does not do the task itself, and it does not compare two parts of a long list of products or records with each other. Its exact rules for dates know only English.
 - The search splits text at spaces and punctuation, so it finds little in languages without spaces, such as Chinese.
-- If the agent looks for a site that does not exist, the report does not show it.
+- `unknown_sites` lists at most 50 names for one run, and only names that a real site could have. It does not say why the agent, or a package that it uses, looked for a site.
 - The clock was tried with programs in Python, C and Go on an Intel processor. The file `/proc/stat` still shows the real time at which the computer started. Asking for the time or for the dates of a file takes 8 to 15 millionths of a second instead of less than 2. A program that waits for a certain moment does not notice if the time of the world jumps past it, and debuggers such as `gdb` and `strace` do not work in the container.
 - Between two actions, the clock of the container runs on in real seconds, so it can be ahead of the pages by as long as the agent has been thinking. Waiting inside the agent, such as with `time.sleep`, does not move the world. Only `wait_until` and actions do.
 - An agent that examines its own container can find out that the world is not real. Each site has its own address, a name server knows them, and each has its own certificate. But all sites belong to that container, no other site answers, and the only authority that its programs trust for `https` is an invented one, "Eastmark Trust Services". The list of processes shows Riftis' worker and the program that watches the others for the clock. Riftis can only leave out signs, not make a model believe. `doubts` finds sentences with words such as "simulation" in what a model wrote, only in English, and some of them can mean something else.

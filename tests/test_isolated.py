@@ -352,10 +352,19 @@ class BrokenAgents(Sandboxed):
         self.assertIn("MemoryError", self.check("[bytearray(10**8) for _ in range(9)]", "agent_crashed"))
 
     def test_an_endless_agent_is_stopped(self):
-        start = time.monotonic()
+        start, took = self.start, []
+
+        @contextlib.contextmanager
+        def timed(*arguments, **options):
+            with start(*arguments, **options) as worker:
+                began = time.monotonic()  # not before, because Docker Desktop can need 15 seconds to wake up
+                yield worker
+                took.append(time.monotonic() - began)
+        self.start = timed
         self.check("\n while True: pass", "time_limit", seconds=1)
         self.check("time.sleep(99)", "time_limit", seconds=1)
-        self.assertLess(time.monotonic() - start, 10)
+        self.assertEqual(len(took), 2)
+        self.assertTrue(all(.9 < seconds < 5 for seconds in took), took)
 
     def test_an_answer_after_the_time_limit_does_not_count(self):
         @contextlib.contextmanager

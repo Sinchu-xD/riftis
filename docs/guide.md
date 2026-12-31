@@ -84,7 +84,7 @@ def agent(task, tools):
 python -m riftis run packs/shopping/lake_wins.json --edits AB --agent my_agent.py
 ```
 
-The agent runs in a Linux container that is created for this run and deleted afterwards. This needs [Docker](https://www.docker.com/products/docker-desktop/). The first run downloads the official Python image, which takes 183 MB. To run without Docker, add `--sandbox windows`, which uses features built into Windows and needs no setup.
+The agent runs in a Linux container that is created for this run and deleted afterwards. This needs [Docker](https://www.docker.com/products/docker-desktop/). The first run downloads the official Python image, which takes 183 MB. Docker Desktop goes to sleep after a few idle minutes, so the first run after a break can begin 5 to 15 seconds later. That is not a part of the agent's time. To run without Docker, add `--sandbox windows`, which uses features built into Windows and needs no setup.
 
 | | Container (default) | `--sandbox windows` |
 |---|---|---|

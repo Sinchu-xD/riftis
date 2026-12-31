@@ -250,6 +250,11 @@ def _forget_dead_runs():
 def _get_image():
     found = _docker("image", "inspect", IMAGE)
     if found.returncode and "no such image" in found.stderr.lower():
+        # Docker Desktop stops its engine after a few idle minutes. Until something wakes it, it says this about every image.
+        # Removing a container that does not exist wakes it. A download would too, but it takes longer and needs the internet.
+        _docker("rm", "--force", _new_name(0))
+        found = _docker("image", "inspect", IMAGE)
+    if found.returncode and "no such image" in found.stderr.lower():
         # Once, before any agent runs. Docker shows its progress.
         if subprocess.run(["docker", "pull", IMAGE], stdout=subprocess.DEVNULL).returncode:
             raise OSError("Docker could not download the Python image")

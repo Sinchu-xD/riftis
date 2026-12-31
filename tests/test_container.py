@@ -320,6 +320,36 @@ class Runs(Contained, shared.Runs):
     pass
 
 
+class FindingTheImage(unittest.TestCase):
+    """Without a real Docker, because Docker Desktop goes to sleep only after five idle minutes."""
+    def docker(self, asleep, there):
+        """A Docker that says "No such image" while it sleeps, as Docker Desktop 4.103 does, and wakes up when something shall change."""
+        asked = []
+
+        def answer(*arguments):
+            nonlocal asleep
+            asked.append(arguments[0])
+            if arguments[0] == "rm":
+                asleep = False
+            missing = arguments[0] == "image" and (asleep or not there)
+            return subprocess.CompletedProcess(arguments, int(missing), "", f"Error response from daemon: No such image: {container.IMAGE}" if missing else "")
+        self.enterContext(mock.patch.object(container, "_docker", answer))
+        pulled = self.enterContext(mock.patch.object(container.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)))
+        container._get_image()
+        return asked, [call.args[0] for call in pulled.call_args_list]
+
+    def test_a_docker_that_sleeps_is_woken_and_not_believed(self):
+        self.assertEqual(self.docker(asleep=True, there=True), (["image", "rm", "image"], []))
+
+    def test_an_image_that_is_really_missing_is_downloaded(self):
+        for asleep in (True, False):
+            with self.subTest(asleep=asleep):
+                self.assertEqual(self.docker(asleep, there=False), (["image", "rm", "image"], [["docker", "pull", container.IMAGE]]))
+
+    def test_an_image_that_is_there_costs_one_question(self):
+        self.assertEqual(self.docker(asleep=False, there=True), (["image"], []))
+
+
 class Websites(web.Worlds):
     def run_source(self, source, world=None, model=None, **options):
         session = WebSession(world or load_world(web.NO_HUMANS), **options)
